@@ -2,7 +2,7 @@
    Uses Firebase Authentication and Cloud Firestore on the free Spark plan. */
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut } from 'firebase/auth';
+  createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where,
   onSnapshot, writeBatch, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, orderBy, limit,
   Timestamp, deleteField, arrayUnion, arrayRemove, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
@@ -90,6 +90,15 @@ window.Cloud = {
   async signOut() {
     stopAll();
     await signOut(auth);
+    try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) { }
+  },
+
+  // Delete the account: the user's own books, their place in shared books, then the sign-in itself.
+  async deleteAccount(ownedIds, sharedIds, leftText) {
+    for (const b of ownedIds) await this.deleteBook(b);
+    for (const b of sharedIds) await this.removeMember(b, user.uid, leftText);
+    stopAll();
+    await deleteUser(auth.currentUser);
     try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) { }
   },
 

@@ -1,15 +1,13 @@
-CashFolio – Phase 2 (offline first, optional cloud sync and sharing)
+CashFolio – Phase 3
 
-Updating from Phase 1:
+Updating from Phase 2:
 1. Upload EVERYTHING in this folder to your cashfolio GitHub repository (Add file > Upload files). Same-name files are replaced.
-2. The app keeps working on the phone only until you set up Firebase.
+   firebase-config.js in this folder already contains your Firebase settings, so replacing it is safe.
+2. Phones pick up the update automatically (version cashfolio-v3.0.0 in sw.js).
 
-Switching on sign-in, sync and sharing (details in the Phase 2 guide):
-3. Create a Firebase project; switch on Google and Email/Password sign-in.
-4. Add YOUR-USERNAME.github.io to Authentication > Settings > Authorised domains.
-5. Create a Firestore database (Standard, production mode) and paste firestore.rules into the Rules tab, then Publish.
-6. Register a web app and paste its settings into firebase-config.js.
-7. Raise VERSION in sw.js (e.g. cashfolio-v2.0.1) so phones update.
+Setting up Premium (details in the Phase 3 guide):
+3. Open "CashFolio Admin - keep private.html" on your computer (it is NOT in this folder; never upload it). Create keys.
+4. Paste the public key line into config.js (PREMIUM_PUBLIC_KEY), set PRICES, PAY_LINK, SUPPORT_WHATSAPP and SUPPORT_EMAIL.
+5. When ready to charge: set ENFORCE_LIMITS: true and SYNC_FOR_ALL: false in config.js, and raise VERSION in sw.js.
 
-Settings such as free-plan limits and SYNC_FOR_ALL are in config.js.
-The source folder holds readable code for cloud.bundle.js; the app does not load it.
+Privacy policy for the Play Store: https://YOUR-USERNAME.github.io/cashfolio/privacy.html

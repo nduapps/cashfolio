@@ -1,4 +1,4 @@
-/* CashFolio – Phase 2 (offline first, optional cloud sync, sharing and approvals) */
+/* CashFolio – Phase 3 (offline first, cloud sync, sharing, approvals, statements, recurring, budgets, Premium) */
 (() => {
 'use strict';
 const C = window.CONFIG, EN = window.STR_EN;
@@ -188,10 +188,10 @@ const isF = () => ['q', 'per', 'dir', 'cat', 'pm', 'veh', 'st'].some(k => flt[k]
 
 /* ---------- free-plan limits ---------- */
 function blocked(kind) {
-  if (!C.ENFORCE_LIMITS || C.IS_PREMIUM) return false;
+  if (!C.ENFORCE_LIMITS || isPremium()) return false;
   const n = { books: all('book').filter(b => roleOf(b) === 'owner').length, vehicles: all('vehicle').length, reminders: all('rem').length }[kind];
   if (n < C.FREE_LIMITS[kind]) return false;
-  openSheet(`<h2>${esc(t('limit_title'))}</h2><p>${esc(t('limit_' + kind, { n: C.FREE_LIMITS[kind] }))}</p><p class="note">${esc(t('limit_premium'))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`);
+  openSheet(`<h2>${esc(t('limit_title'))}</h2><p>${esc(t('limit_' + kind, { n: C.FREE_LIMITS[kind] }))}</p><p class="note">${esc(t('limit_premium'))}</p><div class="acts"><button data-close>${esc(t('close'))}</button><button class="primary" id="lGo">${esc(t('go_premium'))}</button></div>`, s => { s.querySelector('#lGo').onclick = premiumSheet; });
   return true;
 }
 
@@ -259,7 +259,7 @@ function renderBooks() {
   const [a, z] = monthRange(0), byC = {};
   for (const e of all('entry')) {
     const b = items[e.book];
-    if (!b || b.archived || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
+    if (!b || b.archived || e.xfer || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
     const c = b.currency || S.currency;
     byC[c] = byC[c] || { i: 0, o: 0 };
     if (e.dir === 'in') byC[c].i += e.amt; else byC[c].o += e.amt;
@@ -342,12 +342,14 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   let h = `<p class="count">${esc(t('showing', { n: nf.format(desc.length), t: nf.format(total) }))}</p>`, d = '';
   const pendN = all('entry', b.id).filter(e => e.status === 'pending' && (isOwnerB(b) || e.by === (me && me.uid))).length;
   if (pendN) h += `<div class="alert"><span>${esc(t(isOwnerB(b) ? 'pending_owner' : 'pending_mine', { n: pendN }))}</span><button id="revBtn">${esc(t(flt.st === 'pending' ? 'show_all' : 'review'))}</button></div>`;
+  const over = budgetRows(b).filter(r => r.pct >= 1);
+  if (over.length) h += `<div class="alert"><span>${esc(t('over_budget_banner', { c: over.map(r => r.cat).join(', ') }))}</span></div>`;
   if (hiddenN > 0) h += `<p class="hid">${esc(t(showAll ? 'hidden_shown' : 'hidden_n', { n: hiddenN }))} <button class="link" id="togAll">${esc(t(showAll ? 'hide' : 'show'))}</button></p>`;
   if (!desc.length) h += `<div class="empty">${esc(total ? t('no_match') : t('no_entries'))}</div>`;
   for (const e of desc.slice(0, limit)) {
     if (e.date !== d) { d = e.date; h += `<div class="day">${esc(fmtDate(d))}</div>`; }
     const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
-    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
   h += `<div class="tools"><button id="csv">${esc(t('export_csv'))}</button>${isF() ? `<button id="clr">${esc(t('clear_filters'))}</button>` : ''}</div>`;
@@ -398,6 +400,7 @@ function renderReports() {
   else k = [[t('net_for_period'), money(s.n, c)], [t('total_in'), money(s.i, c)], [t('total_out'), money(s.o, c)]];
   let h = `<div class="card"><h3>${esc(b.name)}</h3><p class="sub">${esc(perOpts(false).find(p => p[0] === rptPer)[1])}</p><div class="kpis">${k.map(([x, v]) => `<div class="kpi"><span>${esc(x)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>`;
   const outs = f.filter(e => e.dir === 'out'), ins = f.filter(e => e.dir === 'in');
+  if (ds.includes('out')) h += budgetHtml(b);
   if (ds.includes('out')) { const top = group(outs, e => e.cat)[0]; h += `<div class="card"><h3>${esc(top ? t('biggest_cost', { c: top[0] }) : t('no_spending'))}</h3><p class="sub">${esc(t('out_by_cat', { x: dirLabel(b, 'out') }))}</p>${bars(group(outs, e => e.cat), '', c)}</div>`; }
   if (ds.includes('in')) h += `<div class="card"><h3>${esc(t('in_by_cat', { x: dirLabel(b, 'in') }))}</h3>${bars(group(ins, e => e.cat), 'g', c)}</div>`;
   const ms = [], d0 = new Date();
@@ -409,6 +412,7 @@ function renderReports() {
     const txt = b.mode === 'in' ? t('collected_x', { x: money(m.i, c) }) : b.mode === 'out' ? t('spent_x', { x: money(m.o, c) }) : t('in_out_net', { i: money(m.i, c), o: money(m.o, c), n: money(m.n, c), l: b.mode === 'ie' ? t('profit') : t('net') });
     return `<div class="mrow"><b>${esc(lbl)}</b><div>${bi}${bo}</div><small>${esc(txt)}</small></div>`;
   }).join('')}</div>`;
+  h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
   h += `<div class="card"><h3>${esc(t('by_pay_mode'))}</h3>${bars(group(f, e => e.pm), ds.includes('out') ? '' : 'g', c)}</div>`;
   if (b.vehicles) all('vehicle', b.id).forEach(v => { const vs = vstats(v, f); h += `<div class="card"><h3>${esc(v.name)}</h3>${kpis(vs, b)}${bars(group(f.filter(e => e.veh === v.id && e.dir === 'out'), e => e.cat), '', c)}</div>`; });
   $('#rBody').innerHTML = h;
@@ -426,7 +430,7 @@ function currencyOptions(sel) {
 function opt(v, l, sel) { return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }
 function renderSettings() {
   $('#ttl').textContent = t('settings');
-  const plan = C.IS_PREMIUM ? t('plan_premium') : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
+  const plan = isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
   $('#sBody').innerHTML = accountHtml() + `
 <div class="sec"><h3>${esc(t('s_general'))}</h3>
 <label class="row"><span>${esc(t('language'))}</span><select id="sLang">${opt('en', 'English', S.lang)}${opt('fr', 'Français (' + t('incomplete') + ')', S.lang)}</select></label>
@@ -447,10 +451,10 @@ function renderSettings() {
 <div class="row"><span class="danger">${esc(t('erase_all'))}<small>${esc(t('erase_note'))}</small></span><button id="erase" class="danger">${esc(t('erase'))}</button></div></div>
 <div class="sec"><h3>${esc(t('s_app'))}</h3>
 ${installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : `<p class="note">${esc(t('install_manual'))}</p>`}
-<div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span></div>
+<div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span><button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button></div>
 <div class="row"><span>${esc(t('intro'))}</span><button id="introBtn">${esc(t('show'))}</button></div>
-<div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span></div>
-<p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)} · ${esc(t('phase2'))}</p></div>`;
+<div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
+<p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)}</p></div>`;
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
   bind('sLang', e => { S.lang = e.target.value; L = LANGS[S.lang] || EN; saveS(); applyI18n(); relist(); });
   bind('sCur', e => { S.currency = e.target.value; saveS(); toast(t('saved')); });
@@ -466,6 +470,7 @@ ${installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button i
   pc('instBtn', doInstall); pc('introBtn', () => showIntro(0));
   pc('gIn', async () => { try { await Cloud.google(); } catch (e) { toast(cloudErr(e)); } });
   pc('eIn', () => emailForm('in')); pc('sOut', signOutAsk);
+  pc('planBtn', premiumSheet); pc('delAcc', deleteAccountForm);
   pc('mvAll', () => moveToCloud(all('book').filter(b => !b.cloud).map(b => b.id)));
   $('#restF').onchange = restore;
 }
@@ -530,6 +535,7 @@ ${edit ? `<label class="sw"><span>${esc(t('veh_tracking'))}<small>${esc(t('veh_t
 ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('approval_note'))}</small></span><input type="checkbox" role="switch" id="bAp"${ap.on ? ' checked' : ''}></label>
 <label class="f" id="apW">${esc(t('approval_from'))} (${esc(b.currency)})<input id="bApT" inputmode="decimal" value="${ap.threshold || C.APPROVAL_DEFAULT}"></label>` : ''}
 <label class="f" id="budW">${esc(t('monthly_budget'))}<input id="bBud" inputmode="decimal" value="${b.budget || ''}" placeholder="${esc(t('optional'))}"></label>
+<div class="f" id="cbW"><span>${esc(t('cat_budgets'))}${C.ENFORCE_LIMITS && !isPremium() ? ' · ' + esc(t('premium_word')) : ''}</span><small class="note">${esc(t('cat_budgets_note'))}</small><div class="cbud">${catsOf(b, 'out').map(cname => `<label><span>${esc(cname)}</span><input data-cb="${esc(cname)}" inputmode="decimal" value="${(b.catBudgets || {})[cname] || ''}" placeholder="—"></label>`).join('')}</div></div>
 <label class="f" id="catInW">${esc(t('cats_for', { x: t('in_word') }))}<textarea id="bCatIn">${esc(((b.cats || {}).in || []).join('\n'))}</textarea></label>
 <label class="f" id="catOutW">${esc(t('cats_for', { x: t('out_word') }))}<textarea id="bCatOut">${esc(((b.cats || {}).out || []).join('\n'))}</textarea></label>` : ''}
 <p class="err" id="bErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t(edit ? 'save' : 'create_book'))}</button></div></form>`, s => {
@@ -537,6 +543,7 @@ ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('a
       s.querySelectorAll('#mCards button').forEach(x => x.classList.toggle('on', x.dataset.md === mode));
       if (edit) {
         s.querySelector('#budW').hidden = mode !== 'out';
+        s.querySelector('#cbW').hidden = mode === 'in';
         s.querySelector('#catInW').hidden = mode === 'out';
         s.querySelector('#catOutW').hidden = mode === 'in';
         const apS = s.querySelector('#bAp'); if (apS) s.querySelector('#apW').hidden = !apS.checked || mode === 'in';
@@ -564,6 +571,9 @@ ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('a
         const lines = id => s.querySelector('#' + id).value.split('\n').map(x => x.trim()).filter(Boolean);
         rec.cats = { in: lines('bCatIn'), out: lines('bCatOut') };
         if (b.cloud) rec.approval = { on: s.querySelector('#bAp').checked, threshold: num(val(s, 'bApT')) || C.APPROVAL_DEFAULT };
+        const cb = {}; s.querySelectorAll('[data-cb]').forEach(x => { const v = num(x.value); if (v > 0) cb[x.dataset.cb] = v; });
+        if (Object.keys(cb).length && JSON.stringify(cb) !== JSON.stringify(b.catBudgets || {}) && !premiumGate()) return;
+        rec.catBudgets = cb;
         if (rec.mode !== b.mode) showAll = false;
         closeSheet(); put(rec, t('log_settings')); toast(t('saved'));
         return;
@@ -588,6 +598,9 @@ function bookMenu(id) {
   if (own) h += btn('mS', t('book_settings'));
   if (b.cloud) h += btn('mM', t(own ? 'members_share' : 'members')) + btn('mL', t('activity'));
   else if (cloudOn) h += btn('mU', t(me ? 'move_cloud' : 'signin_to_share'));
+  if (canEdit(b)) h += btn('mR', t('recurring'));
+  if (canEdit(b) && dirsOf(b).includes('out') && xferTargets(id).length) h += btn('mT', t('transfer_title'));
+  h += btn('mP', t('pdf_statement'));
   h += btn('mC', t('export_csv'));
   if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
   else h += btn('mX', t('leave_book'), 'danger');
@@ -599,6 +612,9 @@ function bookMenu(id) {
     on('mL', () => activitySheet(id));
     on('mU', () => { closeSheet(); if (me) moveToCloud([id]); else signInSheet(); });
     on('mC', () => { closeSheet(); exportCSV(id); });
+    on('mR', () => recurringSheet(id));
+    on('mT', () => transferForm(id));
+    on('mP', () => pdfForm(id));
     on('mA', () => { closeSheet(); put(Object.assign({}, b, { archived: !b.archived }), t(b.archived ? 'unarchived' : 'archived')); toast(t(b.archived ? 'unarchived' : 'archived')); });
     on('mX', () => leaveBook(id));
     on('mD', () => {
@@ -689,7 +705,13 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       const sv = s.querySelector('#eSvc'); if (sv && /servic|entretien/i.test(v)) sv.checked = true;
     });
     chipPick(s, 'ePm', 'm', v => { pm = v; });
-    if (e.id) s.querySelector('#eDel').onclick = () => { const copy = Object.assign({}, items[e.id]); closeSheet(); remove([e.id], t('log_deleted', { x: entryDesc(b, copy) })); toast(t('entry_deleted'), t('undo'), () => put(Object.assign(copy, { hasReceipt: false }), t('log_added', { x: entryDesc(b, copy) }))); };
+    if (e.id) s.querySelector('#eDel').onclick = () => {
+      const copy = Object.assign({}, items[e.id]), twin = copy.xfer && Object.values(items).find(x => x.kind === 'entry' && x.xfer === copy.xfer && x.id !== copy.id);
+      if (twin && items[twin.book] && canModify(items[twin.book], twin)) {
+        ask(t('delete_twin_q', { b: items[twin.book].name }), t('delete_both'), () => { remove([copy.id], t('log_deleted', { x: entryDesc(b, copy) })); remove([twin.id], t('log_deleted', { x: entryDesc(items[twin.book], twin) })); toast(t('entry_deleted')); });
+        return;
+      }
+      closeSheet(); remove([e.id], t('log_deleted', { x: entryDesc(b, copy) })); toast(t('entry_deleted'), t('undo'), () => put(Object.assign(copy, { hasReceipt: false }), t('log_added', { x: entryDesc(b, copy) }))); };
     const finish = forced => {
       const o = collect(), err = m => { s.querySelector('#eErr').textContent = m; };
       if (!(o.amt > 0)) return err(t('err_amount'));
@@ -697,6 +719,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (b.vehicles) { rec.veh = o.veh || ''; rec.odo = o.odo || null; rec.qty = o.qty || null; rec.svc = !!o.svc; }
       else if (e.id) ['veh', 'odo', 'qty', 'svc'].forEach(k => { if (e[k] != null) rec[k] = e[k]; });
       if (e.by) { rec.by = e.by; rec.byName = e.byName; }
+      ['xfer', 'xbook', 'rid'].forEach(k => { if (e[k]) rec[k] = e[k]; });
       rec.hasReceipt = !!(rData || (e.hasReceipt && !rDrop));
       if (b.cloud) {
         const need = needsApproval(b, rec);
@@ -711,6 +734,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       put(rec, t(logKey, { x: entryDesc(b, rec) }));
       if (rData) storeReceipt(b, rec.id, rData);
       else if (rDrop && e.hasReceipt) dropReceipt(b, rec.id);
+      setTimeout(() => budgetWarn(b, rec), 1200);
       toast(t(forced === 'approved' ? 'approved_t' : forced === 'rejected' ? 'rejected_t' : rec.status === 'pending' ? 'sent_approval' : e.id ? 'entry_updated' : 'entry_saved'));
     };
     s.querySelector('#ef').onsubmit = ev => { ev.preventDefault(); finish(''); };
@@ -730,6 +754,255 @@ function entryView(e) {
   });
 }
 
+
+/* ---------- Phase 3: Premium ---------- */
+function isPremium() {
+  if (C.IS_PREMIUM) return true;
+  const p = S.premium;
+  if (!p || !p.u || p.u < today()) return false;
+  return !p.e || !!(me && me.email && me.email.toLowerCase() === p.e.toLowerCase());
+}
+function premiumGate() { if (!C.ENFORCE_LIMITS || isPremium()) return true; premiumSheet(); return false; }
+const b64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+async function verifyCode(code) {
+  const parts = String(code || '').replace(/\s+/g, '').split('.');
+  if (parts.length !== 2 || !C.PREMIUM_PUBLIC_KEY || !(window.crypto && crypto.subtle)) return null;
+  try {
+    const key = await crypto.subtle.importKey('jwk', C.PREMIUM_PUBLIC_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(parts[1]), new TextEncoder().encode(parts[0]));
+    if (!ok) return null;
+    const d = JSON.parse(new TextDecoder().decode(b64u(parts[0])));
+    return d && /^\d{4}-\d{2}-\d{2}$/.test(d.u) ? d : null;
+  } catch (e) { return null; }
+}
+function premiumSheet() {
+  const p = S.premium, active = isPremium();
+  const perks = arr('premium_perks').map(x => `<li>${esc(x)}</li>`).join('');
+  const wa = C.SUPPORT_WHATSAPP ? `https://wa.me/${encodeURIComponent(C.SUPPORT_WHATSAPP)}?text=${encodeURIComponent(t('wa_paid', { a: C.APP_NAME, e: me ? me.email : '' }))}` : '';
+  openSheet(`<h2>${esc(t(active ? 'premium_active' : 'go_premium'))}</h2>
+${active && p ? `<p class="note">${esc(t('premium_until', { d: fmtDate(p.u) }))}${p.e ? ' · ' + esc(p.e) : ''}</p>` : `<p class="note">${esc(t('premium_intro'))}</p>`}
+<ul class="perks">${perks}</ul>
+${active ? '' : `<div class="kpis">${C.PRICES && C.PRICES.monthly ? `<div class="kpi"><span>${esc(t('monthly'))}</span><b>${esc(C.PRICES.monthly)}</b></div>` : ''}${C.PRICES && C.PRICES.yearly ? `<div class="kpi"><span>${esc(t('yearly'))}</span><b>${esc(C.PRICES.yearly)}</b></div>` : ''}</div>
+<ol class="steps"><li>${esc(t('pay_step1'))}</li><li>${esc(t('pay_step2'))}</li><li>${esc(t('pay_step3'))}</li></ol>
+<div class="tools">${C.PAY_LINK ? `<a class="btnlink primary" href="${esc(C.PAY_LINK)}" target="_blank" rel="noopener">${esc(t('pay_now'))}</a>` : ''}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
+${C.SUPPORT_EMAIL ? `<p class="note">${esc(t('or_email', { e: C.SUPPORT_EMAIL }))}</p>` : ''}`}
+<label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}"></textarea></label>
+<p class="err" id="pErr"></p>
+<div class="acts"><button type="button" data-close>${esc(t('close'))}</button><button class="primary" id="pGo">${esc(t('unlock'))}</button></div>`, s => {
+    s.querySelector('#pGo').onclick = async () => {
+      const err = m => { s.querySelector('#pErr').textContent = m; };
+      const d = await verifyCode(s.querySelector('#pCode').value);
+      if (!d) return err(t(C.PREMIUM_PUBLIC_KEY ? 'code_bad' : 'code_not_ready'));
+      if (d.u < today()) return err(t('code_expired'));
+      if (d.e && !(me && me.email && me.email.toLowerCase() === d.e.toLowerCase())) return err(t('code_email', { e: d.e }));
+      S.premium = { u: d.u, e: d.e || '', p: d.p || '' }; saveS();
+      closeSheet(); relist(); toast(t('premium_on', { d: fmtDate(d.u) }));
+    };
+  });
+}
+
+/* ---------- Phase 3: recurring entries ---------- */
+function nextDate(r, from) {
+  const d = pd(from);
+  if (r.every === 'week') d.setDate(d.getDate() + 7);
+  else if (r.every === 'year') d.setFullYear(d.getFullYear() + 1);
+  else { const day = r.day || d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  return ymd(d);
+}
+let recurT = 0;
+const recurSoon = () => { clearTimeout(recurT); recurT = setTimeout(runRecurring, 1500); };
+function runRecurring() {
+  const td = today(), add = [];
+  for (const r of all('recur')) {
+    const b = items[r.book];
+    if (!b || b.archived || !canEdit(b) || r.paused || !r.next || r.next > td) continue;
+    if (b.cloud && !(r.by ? r.by === (me && me.uid) : isOwnerB(b))) continue; // only the person who set it up adds the entries
+    const o = Object.assign({}, r); let n = 0;
+    while (o.next <= td && n < 36) {
+      const id = r.id + '_' + o.next;
+      if (!items[id] && dirsOf(b).includes(r.dir)) {
+        const e = { id, kind: 'entry', book: b.id, dir: r.dir, amt: r.amt, date: o.next, time: '', note: r.note, cat: r.cat, pm: r.pm, rid: r.id, ts: Date.now() + n };
+        if (b.cloud && !isOwnerB(b)) e.status = needsApproval(b, e) ? 'pending' : '';
+        else if (b.cloud) e.status = '';
+        add.push(e);
+      }
+      o.next = nextDate(r, o.next); n++;
+    }
+    add.push(o);
+  }
+  if (add.length) save(add, t('log_recurring'));
+}
+const everyLabel = e => t({ week: 'every_week', month: 'every_month', year: 'every_year' }[e] || 'every_month');
+function recurringSheet(id) {
+  const b = items[id], rs = all('recur', id).sort((x, y) => (x.next || '').localeCompare(y.next || ''));
+  openSheet(`<h2>${esc(t('recurring'))}</h2><p class="note">${esc(t('recurring_note'))}</p>
+${rs.length ? rs.map(r => `<div class="rem"><span class="dot${r.paused ? ' soon' : ''}"></span><div><b>${esc(r.note || r.cat || dirLabel(b, r.dir))} · <span class="${r.dir}">${money(r.amt, b.currency)}</span></b><span>${esc(dirLabel(b, r.dir))} · ${esc(everyLabel(r.every))} · ${esc(r.paused ? t('paused') : t('next_on', { d: fmtDate(r.next) }))}</span></div>${canEdit(b) ? `<button data-rc="${esc(r.id)}">${esc(t('edit'))}</button>` : ''}</div>`).join('') : `<p class="sub">${esc(t('no_recurring'))}</p>`}
+<div class="acts">${canEdit(b) ? `<button class="primary" id="rcAdd">${esc(t('add_recurring'))}</button>` : ''}<button data-close>${esc(t('close'))}</button></div>`, s => {
+    const a = s.querySelector('#rcAdd'); if (a) a.onclick = () => { if (premiumGate()) recurForm(id); };
+    s.querySelectorAll('[data-rc]').forEach(x => x.onclick = () => recurForm(id, Object.assign({}, items[x.dataset.rc])));
+  });
+}
+function recurForm(bid, r) {
+  const b = items[bid], ds = dirsOf(b), pms = S.payModes || arr('pay_modes');
+  r = r || { dir: ds.includes('out') ? 'out' : 'in', every: 'month', next: today(), pm: pms[0] };
+  let dir = r.dir, pm = r.pm || '';
+  const cats = () => catsOf(b, dir);
+  openSheet(`<form id="rcf" novalidate><h2>${esc(t(r.id ? 'edit_recurring' : 'add_recurring'))}</h2>
+${ds.length > 1 ? `<div class="chips seg" id="rcDir"><button type="button" data-d="in" class="${dir === 'in' ? 'on' : ''}">${esc(dirLabel(b, 'in'))}</button><button type="button" data-d="out" class="${dir === 'out' ? 'on o' : ''}">${esc(dirLabel(b, 'out'))}</button></div>` : ''}
+<label class="f">${esc(t('amount'))} (${esc(b.currency)})<input id="rcAmt" inputmode="decimal" value="${r.amt ?? ''}" data-focus></label>
+<label class="f">${esc(t('remark'))}<input id="rcNote" value="${esc(r.note || '')}" placeholder="${esc(t('recurring_ph'))}"></label>
+<label class="f">${esc(t('category'))}<input id="rcCat" list="rcCatL" value="${esc(r.cat || '')}"></label><datalist id="rcCatL">${cats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+<div class="f">${esc(t('pay_mode'))}${chipsHtml('rcPm', pms, pm, 'm')}</div>
+<div class="g2"><label class="f">${esc(t('repeats'))}<select id="rcEv">${opt('week', t('every_week'), r.every)}${opt('month', t('every_month'), r.every)}${opt('year', t('every_year'), r.every)}</select></label><label class="f">${esc(t(r.id ? 'next_date' : 'first_date'))}<input type="date" id="rcNext" value="${esc(r.next || today())}"></label></div>
+${r.id ? `<label class="sw"><span>${esc(t('pause'))}</span><input type="checkbox" id="rcPause"${r.paused ? ' checked' : ''}></label>` : ''}
+<p class="note">${esc(t('recurring_how'))}</p><p class="err" id="rcErr"></p>
+<div class="acts">${r.id ? `<button type="button" class="danger" id="rcDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+    const dd = s.querySelector('#rcDir');
+    if (dd) dd.onclick = ev => { const c = ev.target.closest('[data-d]'); if (!c) return; dir = c.dataset.d; dd.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === c); x.classList.toggle('o', x === c && dir === 'out'); }); s.querySelector('#rcCatL').innerHTML = cats().map(c2 => `<option value="${esc(c2)}">`).join(''); };
+    chipPick(s, 'rcPm', 'm', v => { pm = v; });
+    if (r.id) s.querySelector('#rcDel').onclick = () => { closeSheet(); remove([r.id], t('log_recurring_del', { x: r.note || r.cat || '' })); toast(t('deleted')); };
+    s.querySelector('#rcf').onsubmit = ev => {
+      ev.preventDefault();
+      const amt = num(val(s, 'rcAmt')), next = val(s, 'rcNext') || today();
+      if (!(amt > 0)) { s.querySelector('#rcErr').textContent = t('err_amount'); return; }
+      const rec = Object.assign({}, r, { id: r.id || uid(), kind: 'recur', book: bid, dir, amt, note: val(s, 'rcNote'), cat: val(s, 'rcCat'), pm, every: val(s, 'rcEv'), next, day: pd(next).getDate() });
+      const ps = s.querySelector('#rcPause'); rec.paused = !!(ps && ps.checked);
+      closeSheet(); put(rec, t('log_recurring_save', { x: rec.note || rec.cat || '' })); runRecurring(); toast(t('saved'));
+    };
+  });
+}
+
+/* ---------- Phase 3: budgets per category ---------- */
+function budgetRows(b) {
+  const bud = b.catBudgets || {}, keys = Object.keys(bud).filter(k => bud[k] > 0);
+  if (!keys.length) return [];
+  const [a, z] = monthRange(0), spent = {};
+  all('entry', b.id).forEach(e => { if (e.dir === 'out' && counts(e) && e.date >= a && e.date <= z) spent[e.cat] = (spent[e.cat] || 0) + e.amt; });
+  return keys.map(k => ({ cat: k, budget: bud[k], spent: spent[k] || 0, pct: (spent[k] || 0) / bud[k] })).sort((x, y) => y.pct - x.pct);
+}
+function budgetHtml(b) {
+  const rows = budgetRows(b); if (!rows.length) return '';
+  return `<div class="card"><h3>${esc(t('budgets_month'))}</h3>${rows.map(r => {
+    const cls = r.pct >= 1 ? '' : r.pct >= 0.8 ? 'w' : 'g', left = r.budget - r.spent;
+    return `<div class="bar"><div class="bl"><span>${esc(r.cat)}</span><b>${money(r.spent, b.currency)} / ${money(r.budget, b.currency)}</b></div><div class="bt"><i class="${cls}" style="width:${Math.min(100, r.pct * 100).toFixed(1)}%"></i></div><small class="${left < 0 ? 'out' : 'note'}">${esc(left < 0 ? t('over_by', { x: money(-left, b.currency) }) : t('left_x', { x: money(left, b.currency) }))}</small></div>`;
+  }).join('')}</div>`;
+}
+function budgetWarn(b, e) {
+  if (e.dir !== 'out' || !e.cat || !(b.catBudgets || {})[e.cat]) return;
+  const r = budgetRows(b).find(x => x.cat === e.cat);
+  if (r && r.pct >= 1) toast(t('budget_over', { c: e.cat }));
+  else if (r && r.pct >= 0.8) toast(t('budget_near', { c: e.cat, p: Math.round(r.pct * 100) }));
+}
+
+/* ---------- Phase 3: transfers between books ---------- */
+const xferTargets = id => all('book').filter(x => x.id !== id && !x.archived && canEdit(x) && dirsOf(x).includes('in'));
+function transferForm(fromId) {
+  const from = items[fromId], tg = xferTargets(fromId);
+  if (!tg.length) { toast(t('no_targets')); return; }
+  openSheet(`<form id="xf2" novalidate><h2>${esc(t('transfer_title'))}</h2><p class="note">${esc(t('transfer_note', { b: from.name }))}</p>
+<label class="f">${esc(t('to_book'))}<select id="xTo">${tg.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.currency)})</option>`).join('')}</select></label>
+<label class="f">${esc(t('amount'))} (${esc(from.currency)})<input id="xAmt" inputmode="decimal" data-focus></label>
+<label class="f" id="xRecW" hidden><span id="xRecL"></span><input id="xRec" inputmode="decimal"></label>
+<div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="xDate" value="${today()}"></label><label class="f">${esc(t('remark'))}<input id="xNote" placeholder="${esc(t('optional'))}"></label></div>
+<p class="err" id="xErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('transfer'))}</button></div></form>`, s => {
+    const sync = () => { const to = items[val(s, 'xTo')], diff = to.currency !== from.currency; s.querySelector('#xRecW').hidden = !diff; s.querySelector('#xRecL').textContent = t('amount_received', { c: to.currency }); };
+    sync(); s.querySelector('#xTo').onchange = sync;
+    s.querySelector('#xf2').onsubmit = ev => {
+      ev.preventDefault();
+      const to = items[val(s, 'xTo')], amt = num(val(s, 'xAmt')), diff = to.currency !== from.currency, rec = diff ? num(val(s, 'xRec')) : amt;
+      if (!(amt > 0)) { s.querySelector('#xErr').textContent = t('err_amount'); return; }
+      if (!(rec > 0)) { s.querySelector('#xErr').textContent = t('err_received'); return; }
+      const x = uid(), date = val(s, 'xDate') || today(), note = val(s, 'xNote'), tm0 = nowT(), cat = t('transfer');
+      const outE = { id: uid(), kind: 'entry', book: from.id, dir: 'out', amt, date, time: tm0, cat, pm: '', note: t('transfer_to', { b: to.name }) + (note ? ' · ' + note : ''), xfer: x, xbook: to.id, ts: Date.now() };
+      const inE = { id: uid(), kind: 'entry', book: to.id, dir: 'in', amt: rec, date, time: tm0, cat, pm: '', note: t('transfer_from', { b: from.name }) + (note ? ' · ' + note : ''), xfer: x, xbook: from.id, ts: Date.now() + 1 };
+      [[from, outE], [to, inE]].forEach(([bk, e]) => { if (bk.cloud) e.status = !isOwnerB(bk) && needsApproval(bk, e) ? 'pending' : ''; });
+      closeSheet();
+      save([outE], t('log_added', { x: entryDesc(from, outE) }));
+      save([inE], t('log_added', { x: entryDesc(to, inE) }));
+      toast(t('transfer_done', { b: to.name }));
+    };
+  });
+}
+
+/* ---------- Phase 3: PDF statements ---------- */
+const loaded = {};
+function loadScript(src) {
+  if (!loaded[src]) loaded[src] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => { delete loaded[src]; rej(new Error('load')); }; document.body.appendChild(sc); });
+  return loaded[src];
+}
+function pdfForm(id) {
+  if (!premiumGate()) return;
+  let per = 'month';
+  openSheet(`<form id="pdfF" novalidate><h2>${esc(t('pdf_statement'))}</h2><p class="note">${esc(items[id].name)}</p>
+<label class="f">${esc(t('date_range'))}<select id="pdP">${perOpts(true).map(([v, l]) => opt(v, l, per)).join('')}</select></label>
+<div class="g2" id="pdC" hidden><label class="f">${esc(t('from'))}<input type="date" id="pdF"></label><label class="f">${esc(t('to'))}<input type="date" id="pdT"></label></div>
+<p class="err" id="pdErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('make_pdf'))}</button></div></form>`, s => {
+    s.querySelector('#pdP').onchange = ev => { per = ev.target.value; s.querySelector('#pdC').hidden = per !== 'custom'; };
+    s.querySelector('#pdfF').onsubmit = async ev => {
+      ev.preventDefault();
+      s.querySelector('#pdErr').textContent = t('please_wait');
+      try { await loadScript('pdf.bundle.js'); } catch (e) { s.querySelector('#pdErr').textContent = t('pdf_load_fail'); return; }
+      const [a, z] = rangeOf(per, val(s, 'pdF'), val(s, 'pdT'));
+      const label = per === 'custom' ? (fmtDate(val(s, 'pdF')) || '…') + ' – ' + (fmtDate(val(s, 'pdT')) || '…') : perOpts(true).find(p => p[0] === per)[1];
+      closeSheet();
+      try { exportPDF(id, a, z, label); } catch (e) { toast(t('pdf_fail')); }
+    };
+  });
+}
+function exportPDF(id, a, z, label) {
+  const b = items[id], c = b.currency, ds = dirsOf(b), list = sorted(modeEntries(b));
+  const nfc = new Intl.NumberFormat(NL, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const m = x => nfc.format(x), mc = x => (x < 0 ? '-' : '') + c + ' ' + nfc.format(Math.abs(x));
+  let open = 0; list.forEach(e => { if (e.date < a && counts(e)) open += e.dir === 'in' ? e.amt : -e.amt; });
+  const f = list.filter(e => e.date >= a && e.date <= z), s = sums(f);
+  let head, rows, cs, bal = open;
+  const st = e => e.status === 'pending' ? ' (' + t('st_pending') + ')' : e.status === 'rejected' ? ' (' + t('st_rejected') + ')' : '';
+  const base = e => [fmtDate(e.date), (e.note || '') + st(e), e.cat || '', e.pm || ''];
+  if (b.mode === 'mixed') {
+    head = [t('date'), t('remark'), t('category'), t('pay_mode'), t('cash_in'), t('cash_out'), t('balance')];
+    rows = [[fmtDate(a === '0000-01-01' ? (f[0] || {}).date || today() : a), t('opening_balance'), '', '', '', '', m(open)]].concat(f.map(e => { if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt; return base(e).concat([e.dir === 'in' ? m(e.amt) : '', e.dir === 'out' ? m(e.amt) : '', m(bal)]); }));
+    cs = { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } };
+  } else if (b.mode === 'ie') {
+    head = [t('date'), t('remark'), t('category'), t('pay_mode'), t('income'), t('expense')];
+    rows = f.map(e => base(e).concat([e.dir === 'in' ? m(e.amt) : '', e.dir === 'out' ? m(e.amt) : '']));
+    cs = { 4: { halign: 'right' }, 5: { halign: 'right' } };
+  } else {
+    head = [t('date'), t('remark'), t('category'), t('pay_mode'), t('amount')];
+    rows = f.map(e => base(e).concat([m(e.amt)]));
+    cs = { 4: { halign: 'right' } };
+  }
+  const summary = b.mode === 'mixed' ? [[t('opening_balance'), mc(open), open < 0 ? 'neg' : ''], [t('total_in'), mc(s.i)], [t('total_out'), mc(s.o)], [t('closing_balance'), mc(open + s.n), open + s.n < 0 ? 'neg' : '']]
+    : b.mode === 'ie' ? [[t('income'), mc(s.i)], [t('expenses'), mc(s.o)], [t('profit_loss'), mc(s.n), s.n < 0 ? 'neg' : '']]
+      : b.mode === 'in' ? [[t('total_collected'), mc(s.i)], [t('entries'), String(f.length)]] : [[t('total_spent'), mc(s.o)], [t('entries'), String(f.length)]];
+  if (!rows.length) rows = [[t('no_entries_period'), '', '', ''].concat(head.slice(4).map(() => ''))];
+  const catDir = ds.includes('out') ? 'out' : 'in';
+  const blob = window.makeStatement({
+    title: b.name, subtitle: t('pdf_sub', { p: label, c: c }), app: C.APP_NAME, statementLabel: t('pdf_statement'),
+    summary, head, rows, colStyles: cs,
+    cats: group(f.filter(e => e.dir === catDir), e => e.cat).map(([k, v]) => [k, m(v)]), catsTitle: t('out_by_cat', { x: dirLabel(b, catDir) }), amountLabel: t('amount') + ' (' + c + ')',
+    footer: t('pdf_footer', { a: C.APP_NAME, d: fmtDate(today()) }), pageLabel: t('page')
+  });
+  download(safeName(b.name) + ' statement ' + today() + '.pdf', blob, 'application/pdf');
+  toast(t('pdf_done'));
+}
+
+/* ---------- Phase 3: delete account ---------- */
+function deleteAccountForm() {
+  const word = t('delete_word');
+  const owned = all('book').filter(b => b.cloud && isOwnerB(b)), others = all('book').filter(b => b.cloud && !isOwnerB(b));
+  openSheet(`<form id="daf" novalidate><h2>${esc(t('delete_account'))}</h2><p>${esc(t('delete_account_text', { o: owned.length, s: others.length }))}</p><label class="f">${esc(t('type_word', { w: word }))}<input id="daW" autocomplete="off" data-focus></label><p class="err" id="daErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary" style="background:#c9302c;border-color:#c9302c">${esc(t('delete_account'))}</button></div></form>`, s => {
+    s.querySelector('#daf').onsubmit = async ev => {
+      ev.preventDefault();
+      const err = m => { s.querySelector('#daErr').textContent = m; };
+      if (val(s, 'daW').toUpperCase() !== word.toUpperCase()) return err(t('type_word', { w: word }));
+      if (!navigator.onLine) return err(t('need_online'));
+      err(t('please_wait'));
+      try { await Cloud.deleteAccount(owned.map(b => b.id), others.map(b => b.id), t('log_left')); location.reload(); }
+      catch (e) { err((e && /requires-recent-login/.test(e.code || '')) ? t('err_recent_login') : cloudErr(e)); }
+    };
+  });
+}
+
 /* ---------- account, sharing, activity ---------- */
 function cloudErr(e) {
   const c = (e && e.code) || '';
@@ -745,8 +1018,8 @@ function cloudErr(e) {
   return t('err_generic') + (c ? ' (' + c + ')' : '');
 }
 const syncAllowed = () => {
-  if (C.SYNC_FOR_ALL || C.IS_PREMIUM) return true;
-  openSheet(`<h2>${esc(t('limit_title'))}</h2><p>${esc(t('limit_sync'))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`);
+  if (C.SYNC_FOR_ALL || isPremium()) return true;
+  premiumSheet();
   return false;
 };
 function signInSheet() {
@@ -885,7 +1158,7 @@ function onCloud(type, d) {
     if (!cur && view === 'settings') relist(); else soon();
   } else if (type === 'items') {
     d.up.forEach(o => { items[o.id] = o; }); d.rm.forEach(id => { delete items[id]; });
-    soon();
+    soon(); recurSoon();
   } else if (type === 'bookRemoved') { purgeBook(d); soon(); }
   else if (type === 'sync') { syncPending = d.pending; status(); }
   else if (type === 'error') toast(cloudErr(d));
@@ -907,6 +1180,7 @@ function accountHtml() {
   const loc = all('book').filter(b => !b.cloud);
   return h + `<div class="row"><span>${esc(me.name)}<small>${esc(me.email)}</small></span><button id="sOut">${esc(t('sign_out'))}</button></div>
 <div class="row"><span>${esc(t('sync'))}<small>${esc(!navigator.onLine ? t('st_cloud_off') : syncPending ? t('st_syncing') : t('sync_ok'))}</small></span></div>
+<div class="row"><span class="danger">${esc(t('delete_account'))}<small>${esc(t('delete_account_note'))}</small></span><button id="delAcc" class="danger">${esc(t('delete'))}</button></div>
 ${loc.length ? `<div class="row"><span>${esc(t('move_all'))}<small>${esc(t('move_all_note', { n: loc.length }))}</small></span><button id="mvAll" class="primary">${esc(t('move'))}</button></div>` : ''}</div>`;
 }
 
@@ -1022,13 +1296,14 @@ $('#lockF').onsubmit = async ev => {
 };
 $('#forgot').onclick = () => { $('#lock').hidden = true; eraseForm(true); };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (S.pin && hiddenAt && Date.now() - hiddenAt > 60000) lock();
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  recurSoon();
+  if (S.pin && hiddenAt && Date.now() - hiddenAt > 60000) lock();
 });
 
 /* ---------- export, backup, restore, erase ---------- */
 function download(name, text, type) {
-  const blob = new Blob([text], { type }), a = document.createElement('a');
+  const blob = text instanceof Blob ? text : new Blob([text], { type }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
@@ -1165,6 +1440,7 @@ $('#pVehicles').onclick = ev => {
 };
 $('#rBook').onchange = ev => { rptBook = ev.target.value; render(); };
 $('#rPer').onchange = ev => { rptPer = ev.target.value; render(); };
+$('#rBody').onclick = ev => { if (ev.target.id === 'rPdf' && rptBook) pdfForm(rptBook); };
 $('#scrim').onclick = ev => { if (ev.target.id === 'scrim' || ev.target.closest('[data-close]')) closeSheet(); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetOpen) closeSheet(); });
 addEventListener('online', () => { status(); if (view === 'settings' && !cur) relist(); }); addEventListener('offline', () => { status(); if (view === 'settings' && !cur) relist(); });
@@ -1197,6 +1473,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   checkJoin();
   applyTheme(); applyI18n(); render();
   loadCloud();
+  setTimeout(runRecurring, 800);
   if (!storageOK) toast(t('storage_fail'));
   if (S.pin) lock();
   else if (!S.onboarded) showIntro(0);

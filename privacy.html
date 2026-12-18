@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFolio – Privacy policy</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ed);--mute:light-dark(#59625e,#9fb3a8);--g:#00995a;--line:light-dark(#e1e7e3,#1f3a2c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--g);color:#fff;padding:28px 20px}
+header h1{margin:0;font-size:30px;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:8px 20px 48px}
+h2{font-size:20px;margin:28px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--g)}
+li{margin:4px 0}
+.note{color:var(--mute);font-size:15px}
+a{color:var(--g)}
+</style>
+</head>
+<body>
+<header><h1><span class="app">CashFolio</span> privacy policy</h1><p>Last updated <span id="upd">18 December 2026</span></p></header>
+<main>
+<p><strong>In short:</strong> your records stay on your phone unless you choose to sign in and keep a book in the cloud. <span class="app">CashFolio</span> has no ads, does not sell data and does not track you.</p>
+
+<h2>Who we are</h2>
+<p><span class="app">CashFolio</span> is a money-tracking app for cash in, cash out, income and expenses, with optional vehicle tracking. Contact: <span class="contact"></span>.</p>
+
+<h2>What the app stores</h2>
+<ul>
+<li><strong>Books and entries you create</strong>: names, amounts, dates, remarks, categories, payment modes, vehicle details, reminders and receipt photos you add.</li>
+<li><strong>Settings</strong>: language, currency, units, theme and, if you set one, a scrambled (hashed) version of your PIN. The PIN itself is never stored.</li>
+<li><strong>If you sign in</strong>: your name, email address and an account identifier from Google or from the email sign-in.</li>
+</ul>
+
+<h2>Where it is stored</h2>
+<ul>
+<li><strong>Phone-only books</strong> are stored only on your device, in the browser’s storage. They are not sent anywhere.</li>
+<li><strong>Cloud books</strong> (only if you sign in and choose the cloud) are stored in Google Firebase (Cloud Firestore and Firebase Authentication), provided by Google. Data travels encrypted. Only you and the people you invite to a book can see it. See <a href="https://firebase.google.com/support/privacy" rel="noopener">Firebase privacy information</a>.</li>
+<li><strong>Shared books</strong>: members of a book see its entries, receipt photos, member names and the activity log (who changed what, and when).</li>
+</ul>
+
+<h2>What we do not do</h2>
+<ul>
+<li>No advertising and no advertising identifiers.</li>
+<li>No analytics or tracking tools.</li>
+<li>We do not sell or rent your data, and we do not read your records.</li>
+<li>The app does not use your location, contacts or microphone. The camera is used only when you choose to take a receipt photo.</li>
+</ul>
+
+<h2>Payments</h2>
+<p>If you buy Premium, payment is handled by the payment provider (for example Paystack or Google Play). We receive only what is needed to confirm payment and send your unlock code, such as your email and payment reference. We never see your card details.</p>
+
+<h2>Keeping and deleting your data</h2>
+<ul>
+<li><strong>Phone-only data</strong>: delete it any time in Settings, Erase all data, or by uninstalling the app or clearing its storage.</li>
+<li><strong>Your account and cloud data</strong>: in Settings, Account and sync, tap <strong>Delete my account</strong>. This deletes your sign-in, the cloud books you own (for everyone they are shared with) and removes you from books others shared with you. It happens straight away.</li>
+<li>You can also ask us to delete your account and data by contacting <span class="contact"></span>. We act on requests within 30 days.</li>
+<li>Backup files you save are yours; delete them from wherever you keep them.</li>
+</ul>
+
+<h2>Children</h2>
+<p><span class="app">CashFolio</span> is meant for adults managing money. It is not directed at children under 13.</p>
+
+<h2>Security</h2>
+<p>Cloud data is protected by Firebase security rules so that only members of a book can read it, and only owners and editors can change it. You can add a PIN lock on your phone. No system is perfectly secure, so keep backups and protect your Google account.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be posted on this page with a new date.</p>
+
+<p class="note"><a href="./">Back to <span class="app">CashFolio</span></a></p>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const C = window.CONFIG || {};
+  const name = C.APP_NAME || 'CashFolio';
+  document.querySelectorAll('.app').forEach(el => { el.textContent = name; });
+  document.title = name + ' – Privacy policy';
+  const contact = C.SUPPORT_EMAIL || '';
+  document.querySelectorAll('.contact').forEach(el => {
+    if (contact) { const a = document.createElement('a'); a.href = 'mailto:' + contact; a.textContent = contact; el.appendChild(a); }
+    else el.textContent = 'the email address shown in the app listing';
+  });
+}
+</script>
+</body>
+</html>
