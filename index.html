@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CashFolio</title>
+<meta name="description" content="Simple cashbook for money in, money out, income and expenses, with optional vehicle tracking. Works offline.">
+<meta name="theme-color" content="#00995a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="back" id="back" hidden data-i18n-aria="back">←</button>
+  <h1 id="ttl">CashFolio</h1>
+  <span class="pill" id="pill"></span>
+  <button class="dots" id="bmenu" hidden data-i18n-aria="book_options">⋮</button>
+</div></header>
+
+<main id="vBooks">
+  <section class="hero"><div class="wrap">
+    <small data-i18n="this_month_all"></small>
+    <div class="big" id="hNet"></div>
+    <div class="split"><div><span data-i18n="money_in"></span><b id="hIn"></b></div><div><span data-i18n="money_out"></span><b id="hOut"></b></div><div><span data-i18n="books"></span><b id="hN"></b></div></div>
+    <div class="other" id="hOther"></div>
+  </div></section>
+  <div class="wrap">
+    <div id="hAlert"></div>
+    <button class="add" id="addBook"><span data-i18n="add_book"></span><i>+</i></button>
+    <ul class="list" id="books"></ul>
+    <div class="empty" id="hEmpty" hidden><p data-i18n="no_books"></p><button id="demo" data-i18n="try_sample"></button></div>
+    <div id="arch"></div>
+  </div>
+</main>
+
+<main id="vBook" hidden>
+  <section class="hero"><div class="wrap">
+    <small id="bSub"></small>
+    <div class="big" id="bBig"></div>
+    <div class="split" id="bSplit"></div>
+  </div></section>
+  <nav class="wrap tabs" id="btabs"><button data-s="entries" data-i18n="entries"></button><button data-s="vehicles" data-i18n="vehicles_rem"></button></nav>
+  <div class="wrap">
+    <div id="pEntries">
+      <div class="filters" id="fBox">
+        <select id="fPer" data-i18n-aria="date_range"></select>
+        <select id="fDir" data-i18n-aria="entry_type"></select>
+        <select id="fCat" data-i18n-aria="category"></select>
+        <select id="fPm" data-i18n-aria="pay_mode"></select>
+        <select id="fVeh" data-i18n-aria="vehicle"></select>
+      </div>
+      <div class="g2" id="custom" hidden><label class="f"><span data-i18n="from"></span><input type="date" id="fFrom"></label><label class="f"><span data-i18n="to"></span><input type="date" id="fTo"></label></div>
+      <input type="search" id="fQ" data-i18n-ph="search_ph" data-i18n-aria="search">
+      <div id="ents"></div>
+    </div>
+    <div id="pVehicles" hidden></div>
+  </div>
+  <div class="fab"><div id="fab"></div></div>
+</main>
+
+<main id="vReports" hidden>
+  <div class="wrap">
+    <div class="filters rsel"><select id="rBook" data-i18n-aria="book"></select><select id="rPer" data-i18n-aria="date_range"></select></div>
+    <div id="rBody"></div>
+  </div>
+</main>
+
+<main id="vSettings" hidden><div class="wrap" id="sBody"></div></main>
+
+<nav class="bnav" id="bnav">
+  <button data-v="books" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 0v9l2.5-1.6L13 11V2z"/></svg><span data-i18n="books"></span></button>
+  <button data-v="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg><span data-i18n="reports"></span></button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-1.9-.3a7 7 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1a7 7 0 0 1-1.5.6l-.3 1.9h-2.4l-.3-1.9a7 7 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6a7 7 0 0 1-.6-1.5l-1.9-.3v-2.4l1.9-.3a7 7 0 0 1 .6-1.5L4.6 7l1.6-1.6 1.6 1.1a7 7 0 0 1 1.5-.6l.3-1.9h2.4l.3 1.9a7 7 0 0 1 1.5.6l1.6-1.1L19 7l-1.1 1.6a7 7 0 0 1 .6 1.5l1.9.3z"/></svg><span data-i18n="settings"></span></button>
+</nav>
+
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<div class="cover" id="lock" hidden>
+  <form id="lockF" class="lockbox" novalidate>
+    <div class="logo">+−</div>
+    <h2 data-i18n="enter_pin"></h2>
+    <input type="password" id="lockPin" inputmode="numeric" autocomplete="off" maxlength="8" data-i18n-aria="pin">
+    <p class="err" id="lockErr"></p>
+    <button class="primary" data-i18n="unlock"></button>
+    <button type="button" class="link" id="forgot" data-i18n="forgot_pin"></button>
+  </form>
+</div>
+
+<div class="cover" id="onb" hidden><div class="onbox" id="onbBox"></div></div>
+
+<noscript>CashFolio needs JavaScript switched on.</noscript>
+<script src="config.js"></script>
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
