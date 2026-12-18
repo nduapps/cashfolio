@@ -1,6 +1,6 @@
 /* Offline support. Raise VERSION every time you upload changed files. */
-const VERSION = 'cashfolio-v1.0.0';
-const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'db.js', 'app.js', 'lang/en.js', 'lang/fr.js',
+const VERSION = 'cashfolio-v2.0.0';
+const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'firebase-config.js', 'cloud.bundle.js', 'db.js', 'app.js', 'lang/en.js', 'lang/fr.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); });

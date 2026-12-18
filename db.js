@@ -1,6 +1,6 @@
 /* Storage on the phone (IndexedDB). Works with no internet. */
 window.DB = (() => {
-  const NAME = 'cashlog', VER = 1;
+  const NAME = 'cashlog', VER = 2;
   let dbp = null;
   function open() {
     if (dbp) return dbp;
@@ -10,6 +10,7 @@ window.DB = (() => {
         const d = r.result;
         if (!d.objectStoreNames.contains('items')) d.createObjectStore('items', { keyPath: 'id' });
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
+        if (!d.objectStoreNames.contains('files')) d.createObjectStore('files');
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -33,6 +34,10 @@ window.DB = (() => {
     clear: () => tx('items', 'readwrite', s => { s.clear(); }),
     getMeta: k => tx('meta', 'readonly', s => s.get(k)),
     setMeta: (k, v) => tx('meta', 'readwrite', s => { s.put(v, k); }),
-    clearMeta: () => tx('meta', 'readwrite', s => { s.clear(); })
+    clearMeta: () => tx('meta', 'readwrite', s => { s.clear(); }),
+    getFile: k => tx('files', 'readonly', s => s.get(k)),
+    putFile: (k, v) => tx('files', 'readwrite', s => { s.put(v, k); }),
+    delFile: k => tx('files', 'readwrite', s => { s.delete(k); }),
+    clearFiles: () => tx('files', 'readwrite', s => { s.clear(); })
   };
 })();

@@ -1,0 +1,118 @@
+rules_version = '2';
+// CashFolio security rules. Paste all of this into Firebase console > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function bookDoc(b) { return get(/databases/$(database)/documents/books/$(b)).data; }
+    function role(b) { return signedIn() ? bookDoc(b).members.get(request.auth.uid, null) : null; }
+    function isOwner(b) { return role(b) == 'owner'; }
+    function canWrite(b) { return role(b) in ['owner', 'editor']; }
+    function isMember(b) { return role(b) in ['owner', 'editor', 'viewer']; }
+    function membersInSync(d) { return d.memberUids.toSet() == d.members.keys().toSet(); }
+
+    // Books: only members can see a book. Only the owner changes settings or members.
+    match /books/{b} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid] == 'owner'
+        && request.resource.data.memberUids == [request.auth.uid];
+
+      allow update: if signedIn() && (ownerUpdate() || leaving() || joining(b));
+
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      function ownerUpdate() {
+        return resource.data.members.get(request.auth.uid, null) == 'owner'
+          && request.resource.data.owner == resource.data.owner
+          && request.resource.data.members.get(resource.data.owner, null) == 'owner'
+          && request.resource.data.members.values().hasOnly(['owner', 'editor', 'viewer'])
+          && membersInSync(request.resource.data);
+      }
+      function leaving() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return resource.data.members.get(request.auth.uid, null) in ['editor', 'viewer']
+          && changed.hasOnly(['members', 'memberUids', 'names', 'upd'])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && !(request.auth.uid in request.resource.data.members)
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
+          && membersInSync(request.resource.data);
+      }
+      function joining(b) {
+        let inv = get(/databases/$(database)/documents/invites/$(request.resource.data.joinCode)).data;
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return inv.book == b
+          && inv.expires > request.time
+          && !(request.auth.uid in resource.data.memberUids)
+          && changed.hasOnly(['members', 'memberUids', 'names', 'joinCode', 'upd'])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.members[request.auth.uid] == inv.role
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
+          && membersInSync(request.resource.data);
+      }
+
+      // Entries, vehicles and reminders
+      match /items/{id} {
+        allow read: if isMember(b);
+
+        allow create: if canWrite(b)
+          && request.resource.data.book == b
+          && request.resource.data.by == request.auth.uid
+          && (isOwner(b) || statusOk(b, request.resource.data));
+
+        allow update: if canWrite(b)
+          && request.resource.data.book == b
+          && (isOwner(b) || (
+               request.resource.data.by == resource.data.by
+               && (resource.data.kind in ['vehicle', 'rem']
+                   || (resource.data.by == request.auth.uid && resource.data.get('status', '') in ['', 'pending']))
+               && statusOk(b, request.resource.data)));
+
+        allow delete: if isOwner(b) || (canWrite(b)
+          && (resource.data.kind in ['vehicle', 'rem']
+              || (resource.data.by == request.auth.uid && resource.data.get('status', '') in ['', 'pending'])));
+      }
+
+      // Activity log: members add lines; nobody can change them; the owner can clear them when deleting the book.
+      match /log/{id} {
+        allow read: if isMember(b);
+        allow create: if isMember(b) && request.resource.data.uid == request.auth.uid;
+        allow delete: if isOwner(b);
+      }
+
+      // Receipt photos (compressed, under about 300 KB)
+      match /receipts/{id} {
+        allow read: if isMember(b);
+        allow create, update: if canWrite(b)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 400000;
+        allow delete: if isOwner(b) || (canWrite(b) && resource.data.by == request.auth.uid);
+      }
+    }
+
+    // Large expenses in a book with approval switched on must wait for the owner.
+    function needsApproval(b, d) {
+      let ap = bookDoc(b).get('approval', {});
+      return ap.get('on', false) == true && d.kind == 'entry' && d.dir == 'out' && d.amt >= ap.get('threshold', 0);
+    }
+    function statusOk(b, d) {
+      let st = d.get('status', '');
+      return (needsApproval(b, d) && st == 'pending') || (!needsApproval(b, d) && st == '');
+    }
+
+    // Invite links: anyone signed in who has the code can read it; only the book owner creates them.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.role in ['editor', 'viewer']
+        && get(/databases/$(database)/documents/books/$(request.resource.data.book)).data.members.get(request.auth.uid, null) == 'owner';
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+  }
+}

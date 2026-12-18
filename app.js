@@ -1,4 +1,4 @@
-/* CashFolio – Phase 1 (offline, one user, data on the phone) */
+/* CashFolio – Phase 2 (offline first, optional cloud sync, sharing and approvals) */
 (() => {
 'use strict';
 const C = window.CONFIG, EN = window.STR_EN;
@@ -35,9 +35,23 @@ const ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6
 const DEF = { lang: C.DEFAULT_LANG, currency: C.DEFAULT_CURRENCY, dist: 'km', vol: 'L', econ: 'kmL', datef: 'long', theme: 'system', pin: null, salt: null, payModes: null, onboarded: false, lastBackup: 0, persisted: false };
 let S = Object.assign({}, DEF), items = {}, storageOK = true;
 let cur = null, view = 'books', sub = 'entries', rptBook = null, rptPer = 'month', limit = 200, showAll = false, showArch = false, lastView = '';
-const F0 = { q: '', per: 'all', dir: '', cat: '', pm: '', veh: '', from: '', to: '' };
+const F0 = { q: '', per: 'all', dir: '', cat: '', pm: '', veh: '', from: '', to: '', st: '' };
 let flt = Object.assign({}, F0);
 let installEvt = null, hiddenAt = 0;
+let me = null, syncPending = false, cloudOn = false, cloudFail = false, joinCode = null;
+const counts = e => !e.status || e.status === 'approved';
+const roleOf = b => b && b.cloud ? (b.role || 'viewer') : 'owner';
+const isOwnerB = b => roleOf(b) === 'owner';
+const canEdit = b => roleOf(b) === 'owner' || roleOf(b) === 'editor';
+const shared = b => !!(b && b.cloud && Object.keys(b.members || {}).length > 1);
+function canModify(b, e) {
+  const r = roleOf(b);
+  if (r === 'owner') return true;
+  if (r !== 'editor') return false;
+  if (e.kind !== 'entry') return true;
+  return e.by === (me && me.uid) && (!e.status || e.status === 'pending');
+}
+function needsApproval(b, e) { const ap = b.approval || {}; return !!(b.cloud && ap.on && e.dir === 'out' && e.amt >= (ap.threshold || 0)); }
 
 /* ---------- formatting ---------- */
 const locale = () => S.lang === 'fr' ? 'fr-FR' : 'en-GB';
@@ -97,15 +111,34 @@ const all = (kind, book) => Object.values(items).filter(x => x.kind === kind && 
 const lastTs = b => { let m = 0; for (const x of Object.values(items)) if (x.kind === 'entry' && x.book === b && (x.upd || 0) > m) m = x.upd; return m; };
 const bookList = () => all('book').sort((a, b) => (lastTs(b.id) || b.created || 0) - (lastTs(a.id) || a.created || 0));
 function storageFail() { if (storageOK) { storageOK = false; toast(t('storage_fail')); } }
-function save(list) {
-  const now = Date.now();
-  list.forEach(o => { o.upd = now; items[o.id] = o; });
+function save(list, logText) {
+  const now = Date.now(), local = [], cloud = {};
+  list.forEach(o => {
+    o.upd = now; items[o.id] = o;
+    const bk = o.kind === 'book' ? o : items[o.book];
+    if (bk && bk.cloud && window.Cloud) { if (o.kind === 'book') Cloud.saveBook(o, logText); else (cloud[o.book] = cloud[o.book] || []).push(o); }
+    else local.push(o);
+  });
+  for (const b in cloud) Cloud.saveItems(b, cloud[b], logText);
   render();
-  DB.putMany(list).catch(storageFail);
-  askPersist();
+  if (local.length) { DB.putMany(local).catch(storageFail); askPersist(); }
 }
-const put = o => save([o]);
-function remove(ids) { ids.forEach(id => delete items[id]); render(); DB.delMany(ids).catch(storageFail); }
+const put = (o, logText) => save([o], logText);
+function remove(ids, logText) {
+  const local = [], cloud = {};
+  ids.forEach(id => {
+    const o = items[id]; if (!o) return;
+    const bk = o.kind === 'book' ? o : items[o.book];
+    if (bk && bk.cloud && o.kind !== 'book' && window.Cloud) {
+      const c = cloud[o.book] = cloud[o.book] || { ids: [], rc: [] };
+      c.ids.push(id); if (o.hasReceipt) c.rc.push(id);
+    } else { local.push(id); if (o.hasReceipt) DB.delFile(id).catch(() => { }); }
+    delete items[id];
+  });
+  for (const b in cloud) Cloud.deleteItems(b, cloud[b].ids, cloud[b].rc, logText);
+  render();
+  if (local.length) DB.delMany(local).catch(storageFail);
+}
 function saveS() { DB.setMeta('settings', S).catch(storageFail); }
 async function askPersist() {
   if (S.persisted || !navigator.storage || !navigator.storage.persist) return;
@@ -122,7 +155,7 @@ function catsOf(b, d) {
 }
 const ekey = e => e.date + ' ' + (e.time || '00:00') + ' ' + String(e.ts || 0).padStart(15, '0');
 const sorted = l => l.slice().sort((a, b) => ekey(a).localeCompare(ekey(b)));
-const sums = l => { let i = 0, o = 0; l.forEach(e => { if (e.dir === 'in') i += e.amt; else o += e.amt; }); return { i, o, n: i - o }; };
+const sums = l => { let i = 0, o = 0; l.forEach(e => { if (!counts(e)) return; if (e.dir === 'in') i += e.amt; else o += e.amt; }); return { i, o, n: i - o }; };
 const modeEntries = b => all('entry', b.id).filter(e => dirsOf(b).includes(e.dir));
 function headline(b, l) {
   const s = sums(l);
@@ -148,15 +181,15 @@ function rangeOf(per, from, to) {
 function applyF(l) {
   const [a, z] = rangeOf(flt.per, flt.from, flt.to), q = flt.q.trim().toLowerCase(), qn = q.replace(/[,\s]/g, '');
   return l.filter(e => e.date >= a && e.date <= z && (!flt.dir || e.dir === flt.dir) && (!flt.cat || e.cat === flt.cat) &&
-    (!flt.pm || (e.pm || '') === flt.pm) && (!flt.veh || e.veh === flt.veh) &&
+    (!flt.pm || (e.pm || '') === flt.pm) && (!flt.veh || e.veh === flt.veh) && (!flt.st || (e.status || '') === flt.st) &&
     (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q) || (qn && String(e.amt).includes(qn))));
 }
-const isF = () => ['q', 'per', 'dir', 'cat', 'pm', 'veh'].some(k => flt[k] !== F0[k]);
+const isF = () => ['q', 'per', 'dir', 'cat', 'pm', 'veh', 'st'].some(k => flt[k] !== F0[k]);
 
 /* ---------- free-plan limits ---------- */
 function blocked(kind) {
   if (!C.ENFORCE_LIMITS || C.IS_PREMIUM) return false;
-  const n = { books: all('book').length, vehicles: all('vehicle').length, reminders: all('rem').length }[kind];
+  const n = { books: all('book').filter(b => roleOf(b) === 'owner').length, vehicles: all('vehicle').length, reminders: all('rem').length }[kind];
   if (n < C.FREE_LIMITS[kind]) return false;
   openSheet(`<h2>${esc(t('limit_title'))}</h2><p>${esc(t('limit_' + kind, { n: C.FREE_LIMITS[kind] }))}</p><p class="note">${esc(t('limit_premium'))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`);
   return true;
@@ -195,10 +228,12 @@ const dueRems = () => all('rem').filter(r => { const b = items[r.book]; return b
 
 /* ---------- render ---------- */
 function status() {
-  const p = $('#pill'), off = !navigator.onLine;
-  p.textContent = off ? t('st_offline') : t('st_device');
+  const p = $('#pill'), off = !navigator.onLine, anyCloud = me && all('book').some(b => b.cloud);
+  p.textContent = anyCloud ? (off ? t('st_cloud_off') : syncPending ? t('st_syncing') : t('st_synced')) : (off ? t('st_offline') : t('st_device'));
   p.classList.toggle('off', off);
 }
+let rT = 0;
+const soon = () => { cancelAnimationFrame(rT); rT = requestAnimationFrame(render); };
 function render() {
   status();
   if (cur && !items[cur]) cur = null;
@@ -237,13 +272,15 @@ function renderBooks() {
   $('#hOther').innerHTML = cs.filter(c => c !== main).map(c => `<span>${esc(c)}: ${esc(t('in_short'))} ${money(byC[c].i, c)} · ${esc(t('out_short'))} ${money(byC[c].o, c)}</span>`).join('');
   let al = '';
   const due = dueRems();
+  const pend = all('entry').filter(e => e.status === 'pending' && items[e.book] && isOwnerB(items[e.book]) && !items[e.book].archived).length;
+  if (pend) al += `<div class="alert"><span><b>${esc(t('pending_alert', { n: pend }))}</b></span></div>`;
   if (due.length) al += `<div class="alert"><span><b>${esc(t('rem_alert', { n: due.length }))}</b> ${due.slice(0, 3).map(r => esc(r.title)).join(', ')}${due.length > 3 ? '…' : ''}</span></div>`;
-  if (all('entry').length >= 5 && Date.now() - (S.lastBackup || 0) > C.BACKUP_NUDGE_DAYS * 864e5) al += `<div class="alert"><span>${esc(S.lastBackup ? t('backup_nudge_old', { d: ago(S.lastBackup) }) : t('backup_nudge'))}</span><button id="nudgeBk">${esc(t('backup_now'))}</button></div>`;
+  if (all('entry').filter(e => items[e.book] && !items[e.book].cloud).length >= 5 && Date.now() - (S.lastBackup || 0) > C.BACKUP_NUDGE_DAYS * 864e5) al += `<div class="alert"><span>${esc(S.lastBackup ? t('backup_nudge_old', { d: ago(S.lastBackup) }) : t('backup_nudge'))}</span><button id="nudgeBk">${esc(t('backup_now'))}</button></div>`;
   if (installEvt) al += `<div class="alert" style="background:var(--mist);color:var(--gd)"><span>${esc(t('install_hint'))}</span><button id="instBtn2">${esc(t('install'))}</button></div>`;
   $('#hAlert').innerHTML = al;
   const row = b => {
     const h = headline(b, modeEntries(b));
-    return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${esc(t('mode_' + b.mode))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
+    return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${b.cloud ? esc(t(roleOf(b) === 'owner' ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b))) + ' · ' : ''}${esc(t('mode_' + b.mode))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
   };
   $('#books').innerHTML = act.map(row).join('');
   $('#hEmpty').hidden = bl.length > 0;
@@ -266,7 +303,7 @@ function renderBook() {
   const allE = sorted(all('entry', b.id)), vis = allE.filter(e => showAll || ds.includes(e.dir));
   const hiddenN = allE.length - allE.filter(e => ds.includes(e.dir)).length;
   let bal = 0; const balMap = {};
-  vis.forEach(e => { bal += e.dir === 'in' ? e.amt : -e.amt; balMap[e.id] = bal; });
+  vis.forEach(e => { if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt; balMap[e.id] = bal; });
   const f = applyF(vis), s = sums(f), c = b.currency;
   const [ma, mz] = monthRange(0), mon0 = sums(vis.filter(e => e.date >= ma && e.date <= mz));
   const filt = isF() ? ' ' + t('filtered') : '';
@@ -294,7 +331,7 @@ function renderBook() {
   fillSel('#fVeh', [['', t('all_vehicles')]].concat(vs.map(v => [v.id, v.name])), flt.veh);
   $('#custom').hidden = flt.per !== 'custom';
   // buttons
-  $('#fab').innerHTML = ds.map(d => `<button class="${d === 'in' ? 'cin' : 'cout'}" data-dir="${d}">${d === 'in' ? '+' : '−'} ${esc(dirLabel(b, d))}</button>`).join('');
+  $('#fab').innerHTML = !canEdit(b) ? '' : ds.map(d => `<button class="${d === 'in' ? 'cin' : 'cout'}" data-dir="${d}">${d === 'in' ? '+' : '−'} ${esc(dirLabel(b, d))}</button>`).join('');
   if (sub === 'entries') renderEntries(b, f, balMap, vis.length, hiddenN);
   else renderVehicles(b);
 }
@@ -303,12 +340,14 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   const vn = {}; all('vehicle', b.id).forEach(v => vn[v.id] = v.name);
   const desc = f.slice().reverse();
   let h = `<p class="count">${esc(t('showing', { n: nf.format(desc.length), t: nf.format(total) }))}</p>`, d = '';
+  const pendN = all('entry', b.id).filter(e => e.status === 'pending' && (isOwnerB(b) || e.by === (me && me.uid))).length;
+  if (pendN) h += `<div class="alert"><span>${esc(t(isOwnerB(b) ? 'pending_owner' : 'pending_mine', { n: pendN }))}</span><button id="revBtn">${esc(t(flt.st === 'pending' ? 'show_all' : 'review'))}</button></div>`;
   if (hiddenN > 0) h += `<p class="hid">${esc(t(showAll ? 'hidden_shown' : 'hidden_n', { n: hiddenN }))} <button class="link" id="togAll">${esc(t(showAll ? 'hide' : 'show'))}</button></p>`;
   if (!desc.length) h += `<div class="empty">${esc(total ? t('no_match') : t('no_entries'))}</div>`;
   for (const e of desc.slice(0, limit)) {
     if (e.date !== d) { d = e.date; h += `<div class="day">${esc(fmtDate(d))}</div>`; }
-    const meta = [tm(e.time), e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
-    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+    const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
+    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
   h += `<div class="tools"><button id="csv">${esc(t('export_csv'))}</button>${isF() ? `<button id="clr">${esc(t('clear_filters'))}</button>` : ''}</div>`;
@@ -328,14 +367,14 @@ function renderVehicles(b) {
   if (!vs.length) h += `<div class="empty">${esc(t('no_vehicles'))}</div>`;
   for (const v of vs) {
     const s = vstats(v);
-    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b)}<div class="btns"><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
+    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b)}<div class="btns"${canEdit(b) ? '' : ' hidden'}><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
   }
-  h += `<div class="tools"><button class="primary" data-act="addVeh">${esc(t('add_vehicle'))}</button>${vs.length ? `<button data-act="addRem">${esc(t('add_reminder'))}</button>` : ''}</div>`;
-  if (vs.length) h += `<div class="card"><h3>${esc(t('service_rems'))}</h3>${rs.length ? rs.map(([r, s]) => `<div class="rem"><span class="dot ${s.st}"></span><div><b>${esc(r.title)}</b><span class="${s.st === 'over' ? 'over' : ''}">${esc(items[r.veh] ? items[r.veh].name : '')} · ${esc(s.why)}</span></div><button data-act="done" data-id="${esc(r.id)}">${esc(t('done'))}</button><button class="dots" data-act="editRem" data-id="${esc(r.id)}" aria-label="${esc(t('edit'))}">⋮</button></div>`).join('') : `<p class="sub">${esc(t('no_rems'))}</p>`}</div>`;
+  if (canEdit(b)) h += `<div class="tools"><button class="primary" data-act="addVeh">${esc(t('add_vehicle'))}</button>${vs.length ? `<button data-act="addRem">${esc(t('add_reminder'))}</button>` : ''}</div>`;
+  if (vs.length) h += `<div class="card"><h3>${esc(t('service_rems'))}</h3>${rs.length ? rs.map(([r, s]) => `<div class="rem"><span class="dot ${s.st}"></span><div><b>${esc(r.title)}</b><span class="${s.st === 'over' ? 'over' : ''}">${esc(items[r.veh] ? items[r.veh].name : '')} · ${esc(s.why)}</span></div>${canEdit(b) ? `<button data-act="done" data-id="${esc(r.id)}">${esc(t('done'))}</button><button class="dots" data-act="editRem" data-id="${esc(r.id)}" aria-label="${esc(t('edit'))}">⋮</button>` : ''}</div>`).join('') : `<p class="sub">${esc(t('no_rems'))}</p>`}</div>`;
   $('#pVehicles').innerHTML = h;
 }
 
-function group(l, key) { const m = {}; l.forEach(e => { const k = key(e) || t('uncat'); m[k] = (m[k] || 0) + e.amt; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
+function group(l, key) { const m = {}; l.forEach(e => { if (!counts(e)) return; const k = key(e) || t('uncat'); m[k] = (m[k] || 0) + e.amt; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
 function bars(rows, cls, c) {
   if (!rows.length) return `<p class="sub">${esc(t('nothing_yet'))}</p>`;
   const mx = Math.max(1, ...rows.map(r => r[1]));
@@ -388,7 +427,7 @@ function opt(v, l, sel) { return `<option value="${esc(v)}"${v === sel ? ' selec
 function renderSettings() {
   $('#ttl').textContent = t('settings');
   const plan = C.IS_PREMIUM ? t('plan_premium') : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
-  $('#sBody').innerHTML = `
+  $('#sBody').innerHTML = accountHtml() + `
 <div class="sec"><h3>${esc(t('s_general'))}</h3>
 <label class="row"><span>${esc(t('language'))}</span><select id="sLang">${opt('en', 'English', S.lang)}${opt('fr', 'Français (' + t('incomplete') + ')', S.lang)}</select></label>
 <label class="row"><span>${esc(t('default_currency'))}<small>${esc(t('default_currency_note'))}</small></span><select id="sCur">${currencyOptions(S.currency)}</select></label>
@@ -410,8 +449,8 @@ function renderSettings() {
 ${installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : `<p class="note">${esc(t('install_manual'))}</p>`}
 <div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span></div>
 <div class="row"><span>${esc(t('intro'))}</span><button id="introBtn">${esc(t('show'))}</button></div>
-<div class="row"><span>${esc(t('privacy'))}<small>${esc(t('privacy_text'))}</small></span></div>
-<p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)} · ${esc(t('phase1'))}</p></div>`;
+<div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span></div>
+<p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)} · ${esc(t('phase2'))}</p></div>`;
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
   bind('sLang', e => { S.lang = e.target.value; L = LANGS[S.lang] || EN; saveS(); applyI18n(); relist(); });
   bind('sCur', e => { S.currency = e.target.value; saveS(); toast(t('saved')); });
@@ -425,6 +464,9 @@ ${installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button i
   pc('pinSet', () => pinForm(false)); pc('pinChg', () => pinForm(true)); pc('pinOff', pinOffForm);
   pc('bkup', backup); pc('rest', () => $('#restF').click()); pc('erase', eraseForm);
   pc('instBtn', doInstall); pc('introBtn', () => showIntro(0));
+  pc('gIn', async () => { try { await Cloud.google(); } catch (e) { toast(cloudErr(e)); } });
+  pc('eIn', () => emailForm('in')); pc('sOut', signOutAsk);
+  pc('mvAll', () => moveToCloud(all('book').filter(b => !b.cloud).map(b => b.id)));
   $('#restF').onchange = restore;
 }
 function fmtDateAs(f) { const o = S.datef; S.datef = f; const r = fmtDate(today()); S.datef = o; return r; }
@@ -475,13 +517,18 @@ function bookForm(b) {
   const tpls = arr('tpl');
   b = b ? Object.assign({}, b) : { currency: S.currency, mode: 'mixed', vehicles: false, tpl: 'personal' };
   let mode = b.mode, tpl = b.tpl, veh = !!b.vehicles;
+  const ap = b.approval || {};
+  const offerCloud = !edit && cloudOn && me && (C.SYNC_FOR_ALL || C.IS_PREMIUM);
   const tplChips = Object.keys(tpls).map(k => `<button type="button" data-tp="${k}" class="${k === tpl ? 'on' : ''}">${esc(tpls[k].name)}</button>`).join('');
   openSheet(`<form id="bf" novalidate><h2>${esc(t(edit ? 'book_settings' : 'new_book'))}</h2>
 <label class="f">${esc(t('book_name'))}<input id="bName" value="${esc(b.name || '')}" placeholder="${esc(t('book_name_ph'))}" ${edit ? '' : 'data-focus'}></label>
 <label class="f">${esc(t('currency'))}<select id="bCur">${currencyOptions(b.currency)}</select></label>
 ${edit ? '' : `<div class="f">${esc(t('template'))}<div class="chips" id="tChips">${tplChips}</div></div>`}
 <div class="f">${esc(t('use_for'))}${modeCards(mode)}</div>
+${offerCloud ? `<label class="sw"><span>${esc(t('keep_cloud'))}<small>${esc(t('keep_cloud_note'))}</small></span><input type="checkbox" role="switch" id="bCloud" checked></label>` : ''}
 ${edit ? `<label class="sw"><span>${esc(t('veh_tracking'))}<small>${esc(t('veh_tracking_note'))}</small></span><input type="checkbox" role="switch" id="bVeh"${veh ? ' checked' : ''}></label>
+${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('approval_note'))}</small></span><input type="checkbox" role="switch" id="bAp"${ap.on ? ' checked' : ''}></label>
+<label class="f" id="apW">${esc(t('approval_from'))} (${esc(b.currency)})<input id="bApT" inputmode="decimal" value="${ap.threshold || C.APPROVAL_DEFAULT}"></label>` : ''}
 <label class="f" id="budW">${esc(t('monthly_budget'))}<input id="bBud" inputmode="decimal" value="${b.budget || ''}" placeholder="${esc(t('optional'))}"></label>
 <label class="f" id="catInW">${esc(t('cats_for', { x: t('in_word') }))}<textarea id="bCatIn">${esc(((b.cats || {}).in || []).join('\n'))}</textarea></label>
 <label class="f" id="catOutW">${esc(t('cats_for', { x: t('out_word') }))}<textarea id="bCatOut">${esc(((b.cats || {}).out || []).join('\n'))}</textarea></label>` : ''}
@@ -492,9 +539,11 @@ ${edit ? `<label class="sw"><span>${esc(t('veh_tracking'))}<small>${esc(t('veh_t
         s.querySelector('#budW').hidden = mode !== 'out';
         s.querySelector('#catInW').hidden = mode === 'out';
         s.querySelector('#catOutW').hidden = mode === 'in';
+        const apS = s.querySelector('#bAp'); if (apS) s.querySelector('#apW').hidden = !apS.checked || mode === 'in';
       }
     };
     sync();
+    const apS = s.querySelector('#bAp'); if (apS) apS.onchange = sync;
     s.querySelector('#mCards').onclick = ev => { const c = ev.target.closest('[data-md]'); if (c) { mode = c.dataset.md; sync(); } };
     if (!edit) s.querySelector('#tChips').onclick = ev => {
       const c = ev.target.closest('[data-tp]'); if (!c) return;
@@ -514,41 +563,93 @@ ${edit ? `<label class="sw"><span>${esc(t('veh_tracking'))}<small>${esc(t('veh_t
         rec.budget = num(val(s, 'bBud')) || 0;
         const lines = id => s.querySelector('#' + id).value.split('\n').map(x => x.trim()).filter(Boolean);
         rec.cats = { in: lines('bCatIn'), out: lines('bCatOut') };
+        if (b.cloud) rec.approval = { on: s.querySelector('#bAp').checked, threshold: num(val(s, 'bApT')) || C.APPROVAL_DEFAULT };
         if (rec.mode !== b.mode) showAll = false;
-      } else {
-        rec.tpl = tpl; rec.vehicles = veh; rec.archived = false;
-        rec.cats = { in: (tpls[tpl].in || []).slice(), out: (tpls[tpl].out || []).slice() };
+        closeSheet(); put(rec, t('log_settings')); toast(t('saved'));
+        return;
       }
-      closeSheet(); put(rec);
-      if (!edit) openBook(rec.id); else toast(t('saved'));
+      rec.tpl = tpl; rec.vehicles = veh; rec.archived = false;
+      rec.cats = { in: (tpls[tpl].in || []).slice(), out: (tpls[tpl].out || []).slice() };
+      const cb = s.querySelector('#bCloud'), toCloud = !!(cb && cb.checked);
+      closeSheet();
+      if (toCloud) {
+        Object.assign(rec, { cloud: true, role: 'owner', owner: me.uid, members: { [me.uid]: 'owner' }, memberUids: [me.uid], names: { [me.uid]: me.name } });
+        items[rec.id] = rec;
+        Cloud.uploadBook(rec, [], [], t('log_created')).catch(e => toast(cloudErr(e)));
+      } else put(rec);
+      openBook(rec.id);
     };
   });
 }
 function bookMenu(id) {
-  const b = items[id];
-  openSheet(`<h2>${esc(b.name)}</h2><div class="acts col"><button id="mO">${esc(t('open'))}</button><button id="mS">${esc(t('book_settings'))}</button><button id="mC">${esc(t('export_csv'))}</button><button id="mA">${esc(t(b.archived ? 'unarchive' : 'archive'))}</button><button class="danger" id="mD">${esc(t('delete_book'))}</button><button data-close>${esc(t('close'))}</button></div>`, s => {
-    s.querySelector('#mO').onclick = () => { closeSheet(); openBook(id); };
-    s.querySelector('#mS').onclick = () => bookForm(b);
-    s.querySelector('#mC').onclick = () => { closeSheet(); exportCSV(id); };
-    s.querySelector('#mA').onclick = () => { closeSheet(); put(Object.assign({}, b, { archived: !b.archived })); toast(t(b.archived ? 'unarchived' : 'archived')); };
-    s.querySelector('#mD').onclick = () => {
+  const b = items[id], own = isOwnerB(b);
+  const btn = (k, label, cls) => `<button id="${k}"${cls ? ` class="${cls}"` : ''}>${esc(label)}</button>`;
+  let h = btn('mO', t('open'));
+  if (own) h += btn('mS', t('book_settings'));
+  if (b.cloud) h += btn('mM', t(own ? 'members_share' : 'members')) + btn('mL', t('activity'));
+  else if (cloudOn) h += btn('mU', t(me ? 'move_cloud' : 'signin_to_share'));
+  h += btn('mC', t('export_csv'));
+  if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
+  else h += btn('mX', t('leave_book'), 'danger');
+  openSheet(`<h2>${esc(b.name)}</h2>${b.cloud ? `<p class="note">${esc(t(own ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b)))}</p>` : ''}<div class="acts col">${h}<button data-close>${esc(t('close'))}</button></div>`, s => {
+    const on = (k, f) => { const el = s.querySelector('#' + k); if (el) el.onclick = f; };
+    on('mO', () => { closeSheet(); openBook(id); });
+    on('mS', () => bookForm(b));
+    on('mM', () => membersSheet(id));
+    on('mL', () => activitySheet(id));
+    on('mU', () => { closeSheet(); if (me) moveToCloud([id]); else signInSheet(); });
+    on('mC', () => { closeSheet(); exportCSV(id); });
+    on('mA', () => { closeSheet(); put(Object.assign({}, b, { archived: !b.archived }), t(b.archived ? 'unarchived' : 'archived')); toast(t(b.archived ? 'unarchived' : 'archived')); });
+    on('mX', () => leaveBook(id));
+    on('mD', () => {
       const kids = Object.values(items).filter(x => x.book === id);
-      ask(t('delete_book_q', { b: b.name, n: kids.length }), t('delete'), () => { if (cur === id) cur = null; remove([id, ...kids.map(x => x.id)]); toast(t('book_deleted')); });
-    };
+      ask(t(b.cloud && shared(b) ? 'delete_shared_q' : 'delete_book_q', { b: b.name, n: kids.length }), t('delete'), () => {
+        if (!b.cloud) { if (cur === id) cur = null; remove([id, ...kids.map(x => x.id)]); toast(t('book_deleted')); return; }
+        if (!navigator.onLine) { toast(t('need_online')); return; }
+        toast(t('deleting'));
+        Cloud.deleteBook(id).then(() => { purgeBook(id); render(); toast(t('book_deleted')); }).catch(e => toast(cloudErr(e)));
+      });
+    });
   });
 }
 
+const entryDesc = (b, e) => dirLabel(b, e.dir) + ' ' + money(e.amt, b.currency) + (e.cat ? ' · ' + e.cat : '') + (e.note ? ' · ' + e.note : '');
+const okImg = d => typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
+async function compressImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let w = img.naturalWidth, h = img.naturalHeight, max = 1280, out = '';
+    for (let pass = 0; pass < 3; pass++) {
+      const k = Math.min(1, max / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k);
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(img, 0, 0, cw, ch);
+      for (let q = 0.7; q >= 0.35; q -= 0.1) { out = c.toDataURL('image/jpeg', q); if (out.length < 280000) return out; }
+      max = Math.round(max * 0.7);
+    }
+    return out.length < 390000 ? out : null;
+  } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+}
+async function loadReceipt(b, id) { try { return b.cloud ? await Cloud.getReceipt(b.id, id) : await DB.getFile(id); } catch (e) { return null; } }
+function storeReceipt(b, id, data) { if (b.cloud) Cloud.saveReceipt(b.id, id, data); else DB.putFile(id, data).catch(storageFail); }
+function dropReceipt(b, id) { if (b.cloud) Cloud.deleteReceipt(b.id, id); else DB.delFile(id).catch(() => { }); }
+function showImage(d) { if (!okImg(d)) return; openSheet(`<h2>${esc(t('receipt'))}</h2><img src="${d}" alt="${esc(t('receipt'))}" style="width:100%;border-radius:12px"><div class="acts"><button data-close>${esc(t('close'))}</button></div>`); }
+
 function entryForm(dir, e, pre) {
-  const b = items[cur], ds = dirsOf(b);
+  const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
   e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: (S.payModes || arr('pay_modes'))[0] }, e || {}, pre || {});
   dir = e.dir;
   const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = S.payModes || arr('pay_modes');
   if (b.vehicles && !e.id && !e.veh && vs.length === 1 && !pre) e.veh = vs[0].id;
   const odoV = e.odo ? Math.round(distOut(e.odo)) : '', qtyV = e.qty ? +volOut(e.qty).toFixed(2) : '';
   const both = ds.length > 1 || !ds.includes(dir);
+  const reviewing = own && b.cloud && e.status === 'pending';
   openSheet(`<form id="ef" novalidate><h2>${esc(e.id ? t('edit_entry') : dirLabel(b, dir))}</h2>
+${reviewing ? `<div class="alert"><span>${esc(t('review_note', { n: e.byName || t('member') }))}</span></div><div class="acts" style="justify-content:stretch;margin-bottom:12px"><button type="button" class="danger" id="eRej">${esc(t('reject'))}</button><button type="button" class="primary" id="eApp">${esc(t('approve'))}</button></div>` : ''}
+${e.status === 'rejected' ? `<div class="alert"><span>${esc(t('rejected_note'))}</span></div>` : ''}
 ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${dir === 'in' ? 'on' : ''}">${esc(dirLabel(b, 'in'))}</button><button type="button" data-dir="out" class="${dir === 'out' ? 'on o' : ''}">${esc(dirLabel(b, 'out'))}</button></div>` : ''}
 <label class="f">${esc(t('amount'))} (${esc(b.currency)})<input id="eAmt" inputmode="decimal" autocomplete="off" value="${e.amt ?? ''}" placeholder="0" data-focus></label>
+<p class="note" id="apNote" hidden></p>
 <div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="eDate" value="${esc(e.date)}"></label><label class="f">${esc(t('time'))}<input type="time" id="eTime" value="${esc(e.time || '')}"></label></div>
 <label class="f">${esc(t('remark'))}<input id="eNote" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label>
 <label class="f">${esc(t('category'))}<input id="eCat" list="catL" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_ph'))}"></label><datalist id="catL">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -556,31 +657,257 @@ ${chipsHtml('eCats', cats, e.cat, 'c')}
 <div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
 ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id="eVeh"><option value="">${esc(t('none'))}</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === e.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f">${esc(t('odometer'))} (${dU()})<input id="eOdo" inputmode="numeric" value="${odoV}" placeholder="${esc(t('optional'))}"></label></div>
 <div class="g2"><label class="f">${esc(t('fuel_qty'))} (${vU()})<input id="eQty" inputmode="decimal" value="${qtyV}" placeholder="${esc(t('for_economy'))}"></label><label class="sw"><span>${esc(t('is_service'))}</span><input type="checkbox" id="eSvc"${e.svc ? ' checked' : ''}></label></div>` : ''}
+<div class="f"><span id="rLbl">${esc(t('receipt_photo'))}</span><div class="rc"><img id="rImg" alt="" hidden><div class="btns"><button type="button" id="rAdd">${esc(t(e.hasReceipt ? 'change_photo' : 'add_photo'))}</button><button type="button" id="rView" hidden>${esc(t('view'))}</button><button type="button" id="rDel" class="danger"${e.hasReceipt ? '' : ' hidden'}>${esc(t('remove'))}</button></div></div><input type="file" id="rFile" accept="image/*" hidden></div>
 <p class="err" id="eErr"></p>
 <div class="acts">${e.id ? `<button type="button" class="danger" id="eDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
-    let pm = e.pm || '';
+    let pm = e.pm || '', rData = null, rDrop = false, shown = null;
     const collect = () => {
       const o = { id: e.id, ts: e.ts, dir, amt: num(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat'), pm };
       if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo'))); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
-    s.querySelectorAll('[data-dir]').forEach(x => x.onclick = () => { if (x.dataset.dir !== dir) { const o = collect(); o.dir = x.dataset.dir; if (!catsOf(b, o.dir).includes(o.cat)) o.cat = ''; entryForm(o.dir, o); } });
+    const img = s.querySelector('#rImg'), showR = d => { shown = d; img.src = d; img.hidden = false; s.querySelector('#rView').hidden = false; };
+    if (e.hasReceipt && e.id) loadReceipt(b, e.id).then(d => { if (okImg(d) && !rData && !rDrop) showR(d); });
+    const apNote = () => {
+      const o = collect(), need = !own && needsApproval(b, o);
+      const el = s.querySelector('#apNote'); el.hidden = !need; el.textContent = need ? t('needs_approval', { x: money(b.approval.threshold, b.currency) }) : '';
+      s.querySelector('#rLbl').textContent = t('receipt_photo') + (need ? ' (' + t('required') + ')' : '');
+    };
+    s.querySelector('#eAmt').oninput = apNote; apNote();
+    s.querySelector('#rAdd').onclick = () => s.querySelector('#rFile').click();
+    s.querySelector('#rFile').onchange = async ev => {
+      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      const d = await compressImage(f);
+      if (!d) { s.querySelector('#eErr').textContent = t('err_photo'); return; }
+      rData = d; rDrop = false; showR(d); s.querySelector('#rDel').hidden = false;
+    };
+    s.querySelector('#rView').onclick = () => { if (shown) { img.classList.toggle('full'); } };
+    s.querySelector('#rDel').onclick = () => { rData = null; rDrop = true; shown = null; img.hidden = true; s.querySelector('#rView').hidden = true; s.querySelector('#rDel').hidden = true; };
+    s.querySelectorAll('[data-dir]').forEach(x => x.onclick = () => { if (x.dataset.dir !== dir) { const o = collect(); o.dir = x.dataset.dir; o.status = e.status; o.hasReceipt = e.hasReceipt; o.by = e.by; o.byName = e.byName; if (!catsOf(b, o.dir).includes(o.cat)) o.cat = ''; entryForm(o.dir, o); } });
     chipPick(s, 'eCats', 'c', v => {
       s.querySelector('#eCat').value = v;
       const sv = s.querySelector('#eSvc'); if (sv && /servic|entretien/i.test(v)) sv.checked = true;
     });
     chipPick(s, 'ePm', 'm', v => { pm = v; });
-    if (e.id) s.querySelector('#eDel').onclick = () => { const copy = Object.assign({}, items[e.id]); closeSheet(); remove([e.id]); toast(t('entry_deleted'), t('undo'), () => put(copy)); };
-    s.querySelector('#ef').onsubmit = ev => {
-      ev.preventDefault();
-      const o = collect();
-      if (!(o.amt > 0)) { s.querySelector('#eErr').textContent = t('err_amount'); return; }
+    if (e.id) s.querySelector('#eDel').onclick = () => { const copy = Object.assign({}, items[e.id]); closeSheet(); remove([e.id], t('log_deleted', { x: entryDesc(b, copy) })); toast(t('entry_deleted'), t('undo'), () => put(Object.assign(copy, { hasReceipt: false }), t('log_added', { x: entryDesc(b, copy) }))); };
+    const finish = forced => {
+      const o = collect(), err = m => { s.querySelector('#eErr').textContent = m; };
+      if (!(o.amt > 0)) return err(t('err_amount'));
       const rec = { id: o.id || uid(), kind: 'entry', book: b.id, dir: o.dir, amt: o.amt, date: o.date, time: o.time, note: o.note, cat: o.cat, pm: o.pm, ts: o.ts || Date.now() };
       if (b.vehicles) { rec.veh = o.veh || ''; rec.odo = o.odo || null; rec.qty = o.qty || null; rec.svc = !!o.svc; }
       else if (e.id) ['veh', 'odo', 'qty', 'svc'].forEach(k => { if (e[k] != null) rec[k] = e[k]; });
-      closeSheet(); put(rec); toast(t(e.id ? 'entry_updated' : 'entry_saved'));
+      if (e.by) { rec.by = e.by; rec.byName = e.byName; }
+      rec.hasReceipt = !!(rData || (e.hasReceipt && !rDrop));
+      if (b.cloud) {
+        const need = needsApproval(b, rec);
+        if (own) rec.status = forced || (e.status === 'pending' && need ? 'pending' : e.status === 'rejected' ? 'rejected' : '');
+        else {
+          rec.status = need ? 'pending' : '';
+          if (need && !rec.hasReceipt) return err(t('err_receipt'));
+        }
+      }
+      const logKey = forced === 'approved' ? 'log_approved' : forced === 'rejected' ? 'log_rejected' : e.id ? 'log_edited' : 'log_added';
+      closeSheet();
+      put(rec, t(logKey, { x: entryDesc(b, rec) }));
+      if (rData) storeReceipt(b, rec.id, rData);
+      else if (rDrop && e.hasReceipt) dropReceipt(b, rec.id);
+      toast(t(forced === 'approved' ? 'approved_t' : forced === 'rejected' ? 'rejected_t' : rec.status === 'pending' ? 'sent_approval' : e.id ? 'entry_updated' : 'entry_saved'));
+    };
+    s.querySelector('#ef').onsubmit = ev => { ev.preventDefault(); finish(''); };
+    const ap = s.querySelector('#eApp'); if (ap) ap.onclick = () => finish('approved');
+    const rj = s.querySelector('#eRej'); if (rj) rj.onclick = () => finish('rejected');
+  });
+}
+function entryView(e) {
+  const b = items[e.book], vn = items[e.veh];
+  const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), e.pm || '—']];
+  if (vn) rows.push([t('vehicle'), vn.name]);
+  if (e.odo) rows.push([t('odometer'), showDist(e.odo)]);
+  if (e.byName) rows.push([t('added_by'), e.byName]);
+  if (e.status) rows.push([t('status'), t('st_' + e.status)]);
+  openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px"><p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p><div class="acts"><button data-close>${esc(t('close'))}</button></div>`, s => {
+    if (e.hasReceipt) loadReceipt(b, e.id).then(d => { if (okImg(d)) { const i = s.querySelector('#vImg'); if (i) { i.src = d; i.hidden = false; } } });
+  });
+}
+
+/* ---------- account, sharing, activity ---------- */
+function cloudErr(e) {
+  const c = (e && e.code) || '';
+  if (/popup-closed|cancelled-popup/.test(c)) return t('err_cancelled');
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return t('err_login');
+  if (/email-already-in-use/.test(c)) return t('err_email_used');
+  if (/weak-password/.test(c)) return t('err_weak');
+  if (/invalid-email/.test(c)) return t('err_email');
+  if (/unauthorized-domain/.test(c)) return t('err_domain');
+  if (/network|unavailable/.test(c)) return t('err_network');
+  if (/permission-denied/.test(c)) return t('err_denied');
+  if (/too-many-requests/.test(c)) return t('err_many');
+  return t('err_generic') + (c ? ' (' + c + ')' : '');
+}
+const syncAllowed = () => {
+  if (C.SYNC_FOR_ALL || C.IS_PREMIUM) return true;
+  openSheet(`<h2>${esc(t('limit_title'))}</h2><p>${esc(t('limit_sync'))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`);
+  return false;
+};
+function signInSheet() {
+  if (!cloudOn) { toast(t('cloud_not_set')); return; }
+  openSheet(`<h2>${esc(t('sign_in'))}</h2><p class="note">${esc(t('signin_why'))}</p><div class="acts col"><button class="primary" id="gIn">${esc(t('signin_google'))}</button><button id="eIn">${esc(t('signin_email'))}</button><button data-close>${esc(t('cancel'))}</button></div>`, s => {
+    s.querySelector('#gIn').onclick = async () => { closeSheet(); try { await Cloud.google(); } catch (e) { toast(cloudErr(e)); } };
+    s.querySelector('#eIn').onclick = () => emailForm('in');
+  });
+}
+function emailForm(mode) {
+  const up = mode === 'up';
+  openSheet(`<form id="af" novalidate><h2>${esc(t(up ? 'create_account' : 'signin_email'))}</h2>
+${up ? `<label class="f">${esc(t('your_name'))}<input id="aN" autocomplete="name" data-focus></label>` : ''}
+<label class="f">${esc(t('email'))}<input id="aE" type="email" autocomplete="email" ${up ? '' : 'data-focus'}></label>
+<label class="f">${esc(t('password'))}<input id="aP" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+<p class="err" id="aErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t(up ? 'create_account' : 'sign_in'))}</button></div>
+<div class="acts col"><button type="button" class="link" id="aSw">${esc(t(up ? 'have_account' : 'no_account'))}</button>${up ? '' : `<button type="button" class="link" id="aRs">${esc(t('forgot_password'))}</button>`}</div></form>`, s => {
+    const err = m => { s.querySelector('#aErr').textContent = m; };
+    s.querySelector('#aSw').onclick = () => emailForm(up ? 'in' : 'up');
+    const rs = s.querySelector('#aRs');
+    if (rs) rs.onclick = async () => { const em = val(s, 'aE'); if (!em) return err(t('err_email')); try { await Cloud.reset(em); err(''); toast(t('reset_sent')); } catch (e) { err(cloudErr(e)); } };
+    s.querySelector('#af').onsubmit = async ev => {
+      ev.preventDefault();
+      const em = val(s, 'aE'), pw = s.querySelector('#aP').value;
+      if (up && !val(s, 'aN')) return err(t('err_name'));
+      if (!em) return err(t('err_email'));
+      if (pw.length < 6) return err(t('err_weak'));
+      err(t('please_wait'));
+      try { if (up) await Cloud.emailUp(val(s, 'aN'), em, pw); else await Cloud.emailIn(em, pw); closeSheet(); toast(t('signed_in')); }
+      catch (e) { err(cloudErr(e)); }
     };
   });
+}
+function signOutAsk() {
+  ask(t('sign_out_q'), t('sign_out'), async () => { try { await Cloud.signOut(); } catch (e) { } location.reload(); });
+}
+async function moveToCloud(ids) {
+  if (!me) { signInSheet(); return; }
+  if (!navigator.onLine) { toast(t('need_online')); return; }
+  if (!syncAllowed()) return;
+  let moved = 0;
+  for (const id of ids) {
+    const b = items[id]; if (!b || b.cloud) continue;
+    toast(t('moving', { b: b.name }));
+    const kids = Object.values(items).filter(x => x.book === id), rc = [];
+    for (const k of kids) if (k.hasReceipt) { const d = await DB.getFile(k.id).catch(() => null); if (okImg(d)) rc.push({ id: k.id, data: d }); }
+    try {
+      await Cloud.uploadBook(b, kids, rc, t('log_moved'));
+      await DB.delMany([id, ...kids.map(k => k.id)]);
+      rc.forEach(r => DB.delFile(r.id).catch(() => { }));
+      if (items[id]) Object.assign(items[id], { cloud: true, role: 'owner', owner: me.uid, members: Object.assign({ [me.uid]: 'owner' }, items[id].members || {}), memberUids: items[id].memberUids || [me.uid], names: items[id].names || { [me.uid]: me.name } });
+      moved++;
+    } catch (e) { toast(cloudErr(e)); break; }
+  }
+  relist();
+  if (moved) toast(t('moved', { n: moved }));
+}
+function leaveBook(id) {
+  const b = items[id];
+  ask(t('leave_q', { b: b.name }), t('leave_book'), () => {
+    if (!navigator.onLine) { toast(t('need_online')); return; }
+    Cloud.removeMember(id, me.uid, t('log_left')).then(() => { purgeBook(id); render(); toast(t('left_book')); }).catch(e => toast(cloudErr(e)));
+  });
+}
+function membersSheet(id) {
+  const b = items[id]; if (!b) return;
+  const own = isOwnerB(b), mem = b.members || {}, names = b.names || {};
+  const ids = Object.keys(mem).sort((x, y) => (mem[x] === 'owner' ? -1 : 0) - (mem[y] === 'owner' ? -1 : 0));
+  const rows = ids.map(u => `<div class="row"><span>${esc(names[u] || t('member'))}${me && u === me.uid ? ' (' + esc(t('you')) + ')' : ''}<small>${esc(t('role_' + mem[u] + '_s'))}</small></span>${own && mem[u] !== 'owner' ? `<select data-role="${esc(u)}" aria-label="${esc(t('role'))}">${opt('editor', t('role_editor_s'), mem[u])}${opt('viewer', t('role_viewer_s'), mem[u])}</select><button class="dots danger" data-rm="${esc(u)}" aria-label="${esc(t('remove'))}">✕</button>` : ''}</div>`).join('');
+  openSheet(`<h2>${esc(t('members'))}</h2><p class="note">${esc(t('roles_explain'))}</p>${rows}${own ? `<div class="tools"><button class="primary" id="invE">${esc(t('invite_editor'))}</button><button id="invV">${esc(t('invite_viewer'))}</button></div>` : `<div class="tools"><button class="danger" id="lv">${esc(t('leave_book'))}</button></div>`}<div class="acts"><button data-close>${esc(t('close'))}</button></div>`, s => {
+    s.querySelectorAll('[data-role]').forEach(x => x.onchange = () => { const u = x.dataset.role; Cloud.setRole(id, u, x.value, t('log_role', { n: names[u] || t('member'), r: t('role_' + x.value + '_s') })); toast(t('saved')); });
+    s.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { const u = x.dataset.rm; ask(t('remove_member_q', { n: names[u] || t('member') }), t('remove'), () => { Cloud.removeMember(id, u, t('log_removed', { n: names[u] || t('member') })).catch(e => toast(cloudErr(e))); toast(t('member_removed')); }); });
+    const inv = async role => {
+      if (!navigator.onLine) { toast(t('need_online')); return; }
+      if (!syncAllowed()) return;
+      try { const code = await Cloud.createInvite(id, b.name, role); inviteSheet(b, role, code); } catch (e) { toast(cloudErr(e)); }
+    };
+    const ie = s.querySelector('#invE'); if (ie) ie.onclick = () => inv('editor');
+    const iv = s.querySelector('#invV'); if (iv) iv.onclick = () => inv('viewer');
+    const lv = s.querySelector('#lv'); if (lv) lv.onclick = () => leaveBook(id);
+  });
+}
+function inviteSheet(b, role, code) {
+  const link = location.origin + location.pathname + '#join-' + code;
+  const msg = t('invite_msg', { b: b.name, r: t('role_' + role + '_s'), l: link });
+  openSheet(`<h2>${esc(t('invite_ready'))}</h2><p>${esc(t('invite_explain', { r: t('role_' + role + '_s') }))}</p><input readonly id="iL" value="${esc(link)}" style="font-size:14px"><div class="tools"><button class="primary" id="iC">${esc(t('copy_link'))}</button>${navigator.share ? `<button id="iS">${esc(t('share'))}</button>` : ''}<a class="btnlink" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a></div><p class="note">${esc(t('invite_expiry'))}</p><div class="acts"><button data-close>${esc(t('done'))}</button></div>`, s => {
+    s.querySelector('#iC').onclick = async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch (e) { s.querySelector('#iL').select(); } };
+    const sh = s.querySelector('#iS'); if (sh) sh.onclick = () => navigator.share({ title: C.APP_NAME, text: msg }).catch(() => { });
+  });
+}
+function activitySheet(id) {
+  const b = items[id];
+  openSheet(`<h2>${esc(t('activity'))}</h2><p class="note">${esc(b.name)}</p><div id="aList"><p class="note">${esc(t('loading'))}</p></div><div class="acts"><button data-close>${esc(t('close'))}</button></div>`, async s => {
+    try {
+      const l = await Cloud.getLog(id), el = s.querySelector('#aList'); if (!el) return;
+      el.innerHTML = l.length ? l.map(x => `<div class="row"><span>${esc(x.text)}<small>${esc(x.name || '')} · ${esc(ago(x.at))}</small></span></div>`).join('') : `<p class="note">${esc(t('no_activity'))}</p>`;
+    } catch (e) { const el = s.querySelector('#aList'); if (el) el.innerHTML = `<p class="err">${esc(cloudErr(e))}</p>`; }
+  });
+}
+function checkJoin() {
+  const m = location.hash.match(/^#join-([a-z0-9]{8,40})$/);
+  if (m) { joinCode = m[1]; try { localStorage.setItem('cf_join', joinCode); } catch (e) { } history.replaceState(history.state, '', location.pathname + location.search); }
+  else if (!joinCode) { try { joinCode = localStorage.getItem('cf_join'); } catch (e) { } }
+}
+async function handleJoin() {
+  if (!joinCode) return;
+  if (!cloudOn) { if (!window.FIREBASE_CONFIG) { toast(t('cloud_not_set')); joinCode = null; try { localStorage.removeItem('cf_join'); } catch (e) { } } return; }
+  if (!me) {
+    openSheet(`<h2>${esc(t('join_title'))}</h2><p>${esc(t('join_signin'))}</p><div class="acts"><button data-close>${esc(t('later'))}</button><button class="primary" id="jS">${esc(t('sign_in'))}</button></div>`, s => { s.querySelector('#jS').onclick = () => signInSheet(); });
+    return;
+  }
+  const code = joinCode; joinCode = null; try { localStorage.removeItem('cf_join'); } catch (e) { }
+  let inv;
+  try { inv = await Cloud.getInvite(code); } catch (e) { toast(cloudErr(e)); return; }
+  if (!inv) { toast(t('join_bad')); return; }
+  if (inv.expired) { toast(t('join_expired')); return; }
+  if (items[inv.book]) { openBook(inv.book); return; }
+  openSheet(`<h2>${esc(t('join_title'))}</h2><p>${esc(t('join_q', { n: inv.byName || t('member'), b: inv.bookName, r: t('role_' + inv.role + '_s') }))}</p><div class="acts"><button data-close>${esc(t('cancel'))}</button><button class="primary" id="jY">${esc(t('join'))}</button></div>`, s => {
+    s.querySelector('#jY').onclick = async () => {
+      closeSheet();
+      try { await Cloud.joinBook(inv); Cloud.logJoin(inv.book, t('log_joined', { r: t('role_' + inv.role + '_s') })); toast(t('joined', { b: inv.bookName })); }
+      catch (e) { toast(cloudErr(e)); }
+    };
+  });
+}
+function purgeBook(id) { for (const x of Object.values(items)) if (x.id === id || x.book === id) delete items[x.id]; if (cur === id) cur = null; }
+function onCloud(type, d) {
+  if (type === 'auth') {
+    const was = me; me = d;
+    if (!d && was) { for (const x of Object.values(items)) { const bk = x.kind === 'book' ? x : items[x.book]; if (bk && bk.cloud) delete items[x.id]; } }
+    relist(); if (d) handleJoin();
+  } else if (type === 'books') {
+    const ids = new Set(d.map(b => b.id));
+    for (const x of all('book')) if (x.cloud && !ids.has(x.id)) purgeBook(x.id);
+    d.forEach(b => { items[b.id] = Object.assign({}, b, { kind: 'book', cloud: true, role: (b.members || {})[me && me.uid] || 'viewer' }); });
+    if (!cur && view === 'settings') relist(); else soon();
+  } else if (type === 'items') {
+    d.up.forEach(o => { items[o.id] = o; }); d.rm.forEach(id => { delete items[id]; });
+    soon();
+  } else if (type === 'bookRemoved') { purgeBook(d); soon(); }
+  else if (type === 'sync') { syncPending = d.pending; status(); }
+  else if (type === 'error') toast(cloudErr(d));
+}
+function loadCloud() {
+  const c = window.FIREBASE_CONFIG;
+  if (!c || !c.apiKey) return;
+  const sc = document.createElement('script');
+  sc.src = 'cloud.bundle.js';
+  sc.onload = () => { if (window.Cloud) { cloudOn = true; Cloud.on(onCloud); } else cloudFail = true; relist(); };
+  sc.onerror = () => { cloudFail = true; relist(); };
+  document.body.appendChild(sc);
+}
+function accountHtml() {
+  const h = `<div class="sec"><h3>${esc(t('s_account'))}</h3>`;
+  if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) return h + `<p class="note">${esc(t('cloud_not_set'))}</p></div>`;
+  if (!cloudOn) return h + `<p class="note">${esc(t(cloudFail ? 'cloud_failed' : 'cloud_loading'))}</p></div>`;
+  if (!me) return h + `<p class="note">${esc(t('signin_why'))}</p><div class="tools"><button class="primary" id="gIn">${esc(t('signin_google'))}</button><button id="eIn">${esc(t('signin_email'))}</button></div></div>`;
+  const loc = all('book').filter(b => !b.cloud);
+  return h + `<div class="row"><span>${esc(me.name)}<small>${esc(me.email)}</small></span><button id="sOut">${esc(t('sign_out'))}</button></div>
+<div class="row"><span>${esc(t('sync'))}<small>${esc(!navigator.onLine ? t('st_cloud_off') : syncPending ? t('st_syncing') : t('sync_ok'))}</small></span></div>
+${loc.length ? `<div class="row"><span>${esc(t('move_all'))}<small>${esc(t('move_all_note', { n: loc.length }))}</small></span><button id="mvAll" class="primary">${esc(t('move'))}</button></div>` : ''}</div>`;
 }
 
 function vehForm(v) {
@@ -591,12 +918,12 @@ function vehForm(v) {
 <label class="f">${esc(t('plate'))}<input id="vPlate" value="${esc(v.plate || '')}" placeholder="${esc(t('optional'))}"></label>
 <label class="f">${esc(t('odo_now'))} (${dU()})<input id="vOdo" inputmode="numeric" value="${v.odo ? Math.round(distOut(v.odo)) : ''}" placeholder="${esc(t('optional'))}"></label>
 <p class="err" id="vErr"></p><div class="acts">${v.id ? `<button type="button" class="danger" id="vDel">${esc(t('remove'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
-    if (v.id) s.querySelector('#vDel').onclick = () => { const rs = all('rem', v.book).filter(r => r.veh === v.id); ask(t('remove_vehicle_q', { v: v.name, n: rs.length }), t('remove'), () => remove([v.id, ...rs.map(r => r.id)])); };
+    if (v.id) s.querySelector('#vDel').onclick = () => { const rs = all('rem', v.book).filter(r => r.veh === v.id); ask(t('remove_vehicle_q', { v: v.name, n: rs.length }), t('remove'), () => remove([v.id, ...rs.map(r => r.id)], t('log_vehicle_removed', { v: v.name }))); };
     s.querySelector('#vf').onsubmit = ev => {
       ev.preventDefault();
       const n = val(s, 'vName'); if (!n) { s.querySelector('#vErr').textContent = t('err_name'); return; }
       const o = distIn(num(val(s, 'vOdo'))) || 0;
-      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate: val(s, 'vPlate'), odo: o, start: v.id ? (v.start || o) : o }));
+      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate: val(s, 'vPlate'), odo: o, start: v.id ? (v.start || o) : o }), t('log_vehicle', { v: n }));
     };
   });
 }
@@ -607,7 +934,7 @@ function odoForm(v) {
       const o = distIn(num(val(s, 'oOdo')));
       if (!(o > 0)) { s.querySelector('#oErr').textContent = t('err_reading'); return; }
       if (o < vehOdo(v) - 0.5) { s.querySelector('#oErr').textContent = t('err_lower'); return; }
-      closeSheet(); put(Object.assign({}, v, { odo: o })); toast(t('odo_updated'));
+      closeSheet(); put(Object.assign({}, v, { odo: o }), t('log_odo', { v: v.name, n: showDist(o) })); toast(t('odo_updated'));
     };
   });
 }
@@ -634,14 +961,14 @@ ${r.id ? '' : `<div class="chips" id="rPre">${pre.map((p, i) => `<button type="b
       s.querySelector('#rDate').value = p[3] ? addMonths(today(), p[3]) : '';
       pc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === c));
     };
-    if (r.id) s.querySelector('#rDel').onclick = () => { closeSheet(); remove([r.id]); toast(t('rem_deleted')); };
+    if (r.id) s.querySelector('#rDel').onclick = () => { closeSheet(); remove([r.id], t('log_rem_deleted', { x: r.title })); toast(t('rem_deleted')); };
     s.querySelector('#rf').onsubmit = ev => {
       ev.preventDefault();
       const ti = val(s, 'rTitle'), d = val(s, 'rDate'), k = distIn(num(val(s, 'rKm')));
       if (!ti) { s.querySelector('#rErr').textContent = t('err_what'); return; }
       if (!d && !k) { s.querySelector('#rErr').textContent = t('err_due'); return; }
       closeSheet();
-      put(Object.assign({}, r, { id: r.id || uid(), kind: 'rem', book: b.id, veh: val(s, 'rVeh'), title: ti, cat: val(s, 'rCat'), dueDate: d, dueKm: k || null, everyKm: distIn(num(val(s, 'rEk'))) || null, everyMonths: num(val(s, 'rEm')) || null }));
+      put(Object.assign({}, r, { id: r.id || uid(), kind: 'rem', book: b.id, veh: val(s, 'rVeh'), title: ti, cat: val(s, 'rCat'), dueDate: d, dueKm: k || null, everyKm: distIn(num(val(s, 'rEk'))) || null, everyMonths: num(val(s, 'rEm')) || null }), t('log_rem', { x: ti }));
     };
   });
 }
@@ -650,7 +977,7 @@ function doneRem(r) {
   let again = false;
   if (r.everyKm && v) { o.dueKm = vehOdo(v) + r.everyKm; again = true; }
   if (r.everyMonths) { o.dueDate = addMonths(today(), r.everyMonths); again = true; }
-  if (again) put(o); else remove([r.id]);
+  if (again) put(o, t('log_rem_done', { x: r.title })); else remove([r.id], t('log_rem_done', { x: r.title }));
   toast(t(again ? 'rem_next' : 'rem_done'), t('log_cost'), () => entryForm('out', null, { cat: r.cat || '', veh: r.veh, note: r.title, odo: v ? vehOdo(v) : null, svc: /servic|oil|entretien|vidange/i.test(r.title + ' ' + (r.cat || '')) }));
 }
 
@@ -709,17 +1036,17 @@ const safeName = s => String(s).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'C
 function exportCSV(id) {
   const b = items[id], vn = {}; all('vehicle', id).forEach(v => vn[v.id] = v.name);
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
-  const rows = [[t('date'), t('time'), t('entry_type'), t('amount'), t('currency'), t('category'), t('pay_mode'), t('remark')].concat(b.vehicles ? [t('vehicle'), t('odometer') + ' (' + dU() + ')', t('fuel_qty') + ' (' + vU() + ')'] : []).concat(b.mode === 'mixed' ? [t('balance')] : [])];
+  const rows = [[t('date'), t('time'), t('entry_type'), t('amount'), t('currency'), t('category'), t('pay_mode'), t('remark')].concat(b.vehicles ? [t('vehicle'), t('odometer') + ' (' + dU() + ')', t('fuel_qty') + ' (' + vU() + ')'] : []).concat(b.mode === 'mixed' ? [t('balance')] : []).concat(b.cloud ? [t('status'), t('added_by')] : [])];
   let bal = 0;
   for (const e of sorted(all('entry', id))) {
-    bal += e.dir === 'in' ? e.amt : -e.amt;
-    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo)) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []));
+    if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt;
+    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo)) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []));
   }
   download(safeName(b.name) + ' ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 }
 function backup() {
   const s = Object.assign({}, S); delete s.pin; delete s.salt;
-  download(safeName(C.APP_NAME) + ' backup ' + today() + '.json', JSON.stringify({ app: 'cashlog', v: 1, exported: new Date().toISOString(), settings: s, items: Object.values(items) }), 'application/json');
+  download(safeName(C.APP_NAME) + ' backup ' + today() + '.json', JSON.stringify({ app: 'cashlog', v: 2, exported: new Date().toISOString(), settings: s, items: Object.values(items).filter(x => x.kind !== 'book' || !x.cloud || isOwnerB(x)) }), 'application/json');
   S.lastBackup = Date.now(); saveS(); render(); relist(); toast(t('backup_done'));
 }
 async function restore(ev) {
@@ -727,7 +1054,7 @@ async function restore(ev) {
   try {
     const d = JSON.parse(await f.text());
     const src = Array.isArray(d.items) ? d.items : Object.values(d.items || {});
-    const list = src.filter(x => x && x.id && x.kind && (!items[x.id] || (x.upd || 0) > (items[x.id].upd || 0)));
+    const list = src.filter(x => x && x.id && x.kind && !items[x.id]).map(x => { const o = Object.assign({}, x); ['cloud', 'role', 'members', 'memberUids', 'owner', 'names', 'joinCode', 'approval'].forEach(k => delete o[k]); return o; });
     if (!list.length) { toast(t('restore_none')); return; }
     list.forEach(o => items[o.id] = o);
     await DB.putMany(list);
@@ -820,14 +1147,16 @@ $('#fTo').onchange = ev => { flt.to = ev.target.value; render(); };
 $('#fQ').oninput = ev => { flt.q = ev.target.value; limit = 200; render(); };
 $('#ents').onclick = ev => {
   const e = ev.target.closest('[data-e]');
-  if (e) return entryForm(null, Object.assign({}, items[e.dataset.e]));
+  if (e) { const it = items[e.dataset.e]; return canModify(items[cur], it) ? entryForm(null, Object.assign({}, it)) : entryView(it); }
   const id = ev.target.id;
+  if (id === 'revBtn') { flt.st = flt.st === 'pending' ? '' : 'pending'; render(); return; }
   if (id === 'more') { limit += 200; render(); }
   else if (id === 'csv') exportCSV(cur);
   else if (id === 'clr') { flt = Object.assign({}, F0); $('#fQ').value = ''; render(); }
   else if (id === 'togAll') { showAll = !showAll; flt.dir = ''; render(); }
 };
-$('#ents').onkeydown = ev => { const e = ev.target.closest('[data-e]'); if (e && ev.key === 'Enter') entryForm(null, Object.assign({}, items[e.dataset.e])); };
+$('#ents').onkeydown = ev => { const e = ev.target.closest('[data-e]'); if (e && ev.key === 'Enter') e.click(); };
+addEventListener('hashchange', () => { checkJoin(); handleJoin(); });
 $('#fab').onclick = ev => { const b = ev.target.closest('[data-dir]'); if (b) entryForm(b.dataset.dir); };
 $('#pVehicles').onclick = ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
@@ -838,7 +1167,7 @@ $('#rBook').onchange = ev => { rptBook = ev.target.value; render(); };
 $('#rPer').onchange = ev => { rptPer = ev.target.value; render(); };
 $('#scrim').onclick = ev => { if (ev.target.id === 'scrim' || ev.target.closest('[data-close]')) closeSheet(); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetOpen) closeSheet(); });
-addEventListener('online', status); addEventListener('offline', status);
+addEventListener('online', () => { status(); if (view === 'settings' && !cur) relist(); }); addEventListener('offline', () => { status(); if (view === 'settings' && !cur) relist(); });
 setInterval(() => { if (!cur && view === 'books') renderBooks(); }, 60000);
 
 /* ---------- service worker (offline + updates) ---------- */
@@ -865,9 +1194,12 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     (await DB.all()).forEach(o => { items[o.id] = o; });
   } catch (e) { storageOK = false; }
   L = LANGS[S.lang] || EN;
+  checkJoin();
   applyTheme(); applyI18n(); render();
+  loadCloud();
   if (!storageOK) toast(t('storage_fail'));
   if (S.pin) lock();
   else if (!S.onboarded) showIntro(0);
+  if (joinCode && !window.FIREBASE_CONFIG) handleJoin();
 })();
 })();

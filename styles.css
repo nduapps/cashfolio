@@ -145,3 +145,12 @@ main{padding-bottom:90px}
 .onbox p{color:var(--mute);margin:0}
 .dotsrow{display:flex;gap:6px;justify-content:center}
 .dotsrow i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dotsrow i.on{background:var(--g)}
+
+/* phase 2 */
+.tag.pend{background:var(--wbg);color:var(--warn)}
+.tag.rej{background:transparent;border:1px solid var(--r);color:var(--r)}
+.amt.muted{opacity:.55;text-decoration:line-through}
+.rc{display:grid;gap:8px}
+.rc img{max-height:140px;max-width:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);justify-self:start}
+.rc img.full{max-height:none;width:100%}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);color:inherit;text-decoration:none;background:var(--card)}
