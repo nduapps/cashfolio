@@ -200,3 +200,14 @@ main{padding-bottom:90px}
 .faq p{margin:0 0 12px;color:var(--mute)}
 .help-btns{margin:14px 0 4px}
 #sBody>.sec.fold:first-child{margin-top:14px}
+
+/* plans comparison */
+table.plans{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:15px}
+table.plans th,table.plans td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.plans th[scope=row]{text-align:left;font-weight:500}
+table.plans thead th{font-size:14px;color:var(--mute);font-weight:700}
+table.plans thead th:last-child,table.plans td:last-child{color:var(--g);font-weight:600}
+table.plans td.yes{color:var(--g);font-weight:700}
+table.plans td.no{color:var(--mute)}
+.linkbtn{border:0;background:none;color:var(--g);padding:0;font-weight:600;cursor:pointer;min-height:0}
+table.plans thead th:first-child{text-align:left}

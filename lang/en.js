@@ -50,6 +50,16 @@ window.STR_EN = {
     ['How do I keep my records safe?', 'Either sign in and keep books in the cloud, or use Back up now under Backup and data and keep the file somewhere safe, such as Google Drive or email.'],
     ['I forgot my PIN. What can I do?', 'For safety there is no way around the PIN. Tap Forgot PIN? on the lock screen to erase the app on this phone, then sign in again or restore your backup file.']
   ],
+  yes: 'Yes', no: 'No',
+  compare_plans: 'Compare Free and Premium', compare_plans_sub: 'See what each plan includes', compare: 'Compare', feature: 'Feature',
+  plan_free_s: 'Free', plan_premium_s: 'Premium', unlimited: 'Unlimited',
+  pl_books: 'Books you create', pl_shared: 'Books shared with you', pl_entries: 'Entries', pl_modes: 'All book types and templates',
+  pl_reports: 'Reports, daily totals, search', pl_budget: 'Monthly budget per book', pl_transfer: 'Transfers and carry forward',
+  pl_csv: 'CSV export and backup', pl_offline: 'Offline use, PIN lock, dark theme', pl_cloud: 'Cloud sync, sharing and approvals',
+  pl_vehicles: 'Vehicles', pl_rems: 'Vehicle reminders', pl_pdf: 'PDF statements (preview, save, share)',
+  pl_recur: 'Recurring entries', pl_catbud: 'Budgets for each category',
+  pl_price: 'Premium: {p}', pl_note_android: 'Good news: every feature is free in the Android app for now.',
+  pl_note_all_free: 'Good news: every feature is free for everyone at the moment.', pl_note_you_premium: 'You have Premium, so everything is unlocked. Thank you!',
   // home
   this_month_all: 'This month, all books', this_month_counted: 'This month, counted books', not_in_total: 'Not in totals',
   not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',

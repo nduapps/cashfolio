@@ -476,6 +476,7 @@ function renderSettings() {
 <div class="sec" data-k="app"><h3>${esc(t('s_plan_app'))}</h3>
 ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : STANDALONE ? `<p class="note">${esc(t('installed_ok'))}</p>` : `<p class="note">${esc(t(IS_IOS ? 'install_ios' : 'install_manual'))}</p>`}
 <div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span>${S.android ? '' : `<button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button>`}</div>
+<div class="row"><span>${esc(t('compare_plans'))}<small>${esc(t('compare_plans_sub'))}</small></span><button id="cmpBtn">${esc(t('compare'))}</button></div>
 </div>` + helpHtml() + `
 <div class="sec" data-k="about"><h3>${esc(t('s_about'))}</h3>
 <div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
@@ -497,7 +498,7 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   pc('instBtn', doInstall); pc('introBtn', () => showIntro(0));
   pc('gIn', async () => { try { await Cloud.google(); } catch (e) { toast(cloudErr(e)); } });
   pc('eIn', () => emailForm('in')); pc('sOut', signOutAsk);
-  pc('planBtn', premiumSheet); pc('delAcc', deleteAccountForm);
+  pc('planBtn', premiumSheet); pc('cmpBtn', plansSheet); pc('delAcc', deleteAccountForm);
   pc('mvAll', () => moveToCloud(all('book').filter(b => !b.cloud).map(b => b.id)));
   $('#restF').onchange = restore;
 }
@@ -850,13 +851,45 @@ async function verifyCode(code) {
     return d && /^\d{4}-\d{2}-\d{2}$/.test(d.u) ? d : null;
   } catch (e) { return null; }
 }
+/* Free and Premium side by side, built from config.js so it always matches what the app enforces */
+function plansSheet() {
+  const L = C.FREE_LIMITS || {}, Y = 'y', N = 'n', cloudFree = !!C.SYNC_FOR_ALL;
+  const rows = [
+    [t('pl_books'), L.books, t('unlimited')],
+    [t('pl_shared'), t('unlimited'), t('unlimited')],
+    [t('pl_entries'), t('unlimited'), t('unlimited')],
+    [t('pl_modes'), Y, Y],
+    [t('pl_reports'), Y, Y],
+    [t('pl_budget'), Y, Y],
+    [t('pl_transfer'), Y, Y],
+    [t('pl_csv'), Y, Y],
+    [t('pl_offline'), Y, Y],
+    [t('pl_cloud'), cloudFree ? Y : N, Y],
+    [t('pl_vehicles'), L.vehicles, t('unlimited')],
+    [t('pl_rems'), L.reminders, t('unlimited')],
+    [t('pl_pdf'), N, Y],
+    [t('pl_recur'), N, Y],
+    [t('pl_catbud'), N, Y]
+  ];
+  const cell = v => v === Y ? `<td class="yes" aria-label="${esc(t('yes'))}">✓</td>` : v === N ? `<td class="no" aria-label="${esc(t('no'))}">—</td>` : `<td>${esc(String(v))}</td>`;
+  const pr = C.PRICES || {}, price = [pr.monthly, pr.yearly].filter(Boolean).join(' · ');
+  const note = playFree() ? t('pl_note_android') : !C.ENFORCE_LIMITS ? t('pl_note_all_free') : isPremium() ? t('pl_note_you_premium') : '';
+  const canBuy = !S.android && !isPremium() && C.ENFORCE_LIMITS;
+  openSheet(`<h2>${esc(t('compare_plans'))}</h2>${note ? `<div class="alert">${esc(note)}</div>` : ''}
+<table class="plans"><thead><tr><th>${esc(t('feature'))}</th><th>${esc(t('plan_free_s'))}</th><th>${esc(t('plan_premium_s'))}</th></tr></thead>
+<tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${cell(r[1])}${cell(r[2])}</tr>`).join('')}</tbody></table>
+${price && !S.android ? `<p class="note">${esc(t('pl_price', { p: price }))}</p>` : ''}
+<div class="acts"><button type="button" data-close>${esc(t('close'))}</button>${canBuy ? `<button class="primary" id="plGo">${esc(t('go_premium'))}</button>` : ''}</div>`, s => {
+    const g = s.querySelector('#plGo'); if (g) g.onclick = premiumSheet;
+  });
+}
 function premiumSheet() {
   const p = S.premium, active = isPremium();
   const perks = arr('premium_perks').map(x => `<li>${esc(x)}</li>`).join('');
   const wa = C.SUPPORT_WHATSAPP ? `https://wa.me/${encodeURIComponent(C.SUPPORT_WHATSAPP)}?text=${encodeURIComponent(t('wa_paid', { a: C.APP_NAME, e: me ? me.email : '' }))}` : '';
   openSheet(`<h2>${esc(t(active ? 'premium_active' : 'go_premium'))}</h2>
 ${active && p ? `<p class="note">${esc(t('premium_until', { d: fmtDate(p.u) }))}${p.e ? ' · ' + esc(p.e) : ''}</p>` : `<p class="note">${esc(t('premium_intro'))}</p>`}
-<ul class="perks">${perks}</ul>
+<ul class="perks">${perks}</ul><p><button type="button" class="linkbtn" id="pCmp">${esc(t('compare_plans'))} →</button></p>
 ${active ? '' : `<div class="kpis">${C.PRICES && C.PRICES.monthly ? `<div class="kpi"><span>${esc(t('monthly'))}</span><b>${esc(C.PRICES.monthly)}</b></div>` : ''}${C.PRICES && C.PRICES.yearly ? `<div class="kpi"><span>${esc(t('yearly'))}</span><b>${esc(C.PRICES.yearly)}</b></div>` : ''}</div>
 <ol class="steps"><li>${esc(t('pay_step1'))}</li><li>${esc(t('pay_step2'))}</li><li>${esc(t('pay_step3'))}</li></ol>
 <div class="tools">${C.PAY_LINK ? `<a class="btnlink primary" href="${esc(C.PAY_LINK)}" target="_blank" rel="noopener">${esc(t('pay_now'))}</a>` : ''}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
@@ -864,6 +897,7 @@ ${C.SUPPORT_EMAIL ? `<p class="note">${esc(t('or_email', { e: C.SUPPORT_EMAIL })
 <label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}"></textarea></label>
 <p class="err" id="pErr"></p>
 <div class="acts"><button type="button" data-close>${esc(t('close'))}</button><button class="primary" id="pGo">${esc(t('unlock'))}</button></div>`, s => {
+    s.querySelector('#pCmp').onclick = plansSheet;
     s.querySelector('#pGo').onclick = async () => {
       const err = m => { s.querySelector('#pErr').textContent = m; };
       const d = await verifyCode(s.querySelector('#pCode').value);
