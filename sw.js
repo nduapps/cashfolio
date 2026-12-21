@@ -1,5 +1,5 @@
 /* Offline support. Raise VERSION every time you upload changed files. */
-const VERSION = 'cashfolio-v4.5.0';
+const VERSION = 'cashfolio-v4.5.1';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'firebase-config.js', 'cloud.bundle.js', 'pdf.bundle.js', 'vendor/pdfview.js', 'vendor/pdfview.worker.js', 'privacy.html', 'terms.html', 'get.html', 'delete-account.html', 'db.js', 'app.js', 'lang/en.js', 'lang/fr.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 

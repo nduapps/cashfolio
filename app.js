@@ -509,7 +509,7 @@ function secSub(k) {
   return ({
     account: me ? me.email : t('sub_account_out'), pref: t('sub_pref'), pay: (S.payModes || arr('pay_modes')).slice(0, 3).join(', ') + '…',
     units: t('sub_units'), security: t('pin_lock') + ': ' + t(S.pin ? 'on_s' : 'off_s'), data: S.lastBackup ? t('last_backup', { d: ago(S.lastBackup) }) : t('never_backed'),
-    app: t('sub_app'), help: t('sub_help'), about: t('sub_about')
+    app: t('sub_app'), help: t(C.SUPPORT_WHATSAPP ? 'sub_help' : 'sub_help_email'), about: t('sub_about')
   })[k] || '';
 }
 function foldSettings() {
@@ -903,7 +903,7 @@ ${active && p ? `<p class="note">${esc(t('premium_until', { d: fmtDate(p.u) }))}
 ${active ? '' : `<div class="kpis">${C.PRICES && C.PRICES.monthly ? `<div class="kpi"><span>${esc(t('monthly'))}</span><b>${esc(C.PRICES.monthly)}</b></div>` : ''}${C.PRICES && C.PRICES.yearly ? `<div class="kpi"><span>${esc(t('yearly'))}</span><b>${esc(C.PRICES.yearly)}</b></div>` : ''}</div>
 <ol class="steps"><li>${esc(t('pay_step1'))}</li><li>${esc(t('pay_step2'))}</li><li>${esc(t('pay_step3'))}</li></ol>
 <div class="tools">${C.PAY_LINK ? `<a class="btnlink primary" href="${esc(C.PAY_LINK)}" target="_blank" rel="noopener">${esc(t('pay_now'))}</a>` : ''}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
-${C.SUPPORT_EMAIL ? `<p class="note">${esc(t('or_email', { e: C.SUPPORT_EMAIL }))}</p>` : ''}`}
+${C.SUPPORT_EMAIL ? `<p class="note">${esc(t(wa ? 'or_email' : 'email_receipt', { e: C.SUPPORT_EMAIL }))}</p>` : ''}`}
 <label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}"></textarea></label>
 <p class="err" id="pErr"></p>
 <div class="acts"><button type="button" data-close>${esc(t('close'))}</button><button class="primary" id="pGo">${esc(t('unlock'))}</button></div>`, s => {
@@ -1699,17 +1699,27 @@ addEventListener('online', () => { status(); if (view === 'settings' && !cur) re
 setInterval(() => { if (!cur && view === 'books') renderBooks(); }, 60000);
 
 /* ---------- service worker (offline + updates) ---------- */
+// A new version shows a bar that stays until Reload is tapped. The app also checks for updates
+// whenever it comes back to the screen, so installed apps don't wait days to notice one.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let wantReload = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (wantReload) location.reload(); });
   addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then(reg => {
-      const offer = w => toast(t('update_ready'), t('reload'), () => { wantReload = true; w.postMessage('skip'); });
+      const offer = w => {
+        const bar = $('#updBar'); if (!bar) return;
+        bar.querySelector('span').textContent = t('update_ready'); bar.querySelector('button').textContent = t('reload');
+        bar.hidden = false;
+        $('#updGo').onclick = () => { wantReload = true; bar.hidden = true; w.postMessage('skip'); setTimeout(() => location.reload(), 3000); };
+      };
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) offer(nw); });
       });
+      const check = () => { if (navigator.onLine) reg.update().catch(() => { }); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
     }).catch(() => { });
   });
 }

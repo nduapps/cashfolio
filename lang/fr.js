@@ -614,5 +614,7 @@ window.STR_FR = {
  share_app: "",
  share_app_sub: "",
  share_app_text: "",
- ago_hr1: ""
+ ago_hr1: "",
+ sub_help_email: "",
+ email_receipt: ""
 };

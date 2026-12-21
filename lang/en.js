@@ -31,7 +31,7 @@ window.STR_EN = {
   cf_log: 'Started this book with the balance from {b}', cf_log_old: 'Continued in a new book: {b}', cf_done: '{b} is ready',
   s_plan_app: 'Plan and app', s_help: 'Help and support', s_about: 'About', terms: 'Terms of use', terms_note: 'The rules for using the app', version: 'Version',
   sub_account_out: 'Sign in to sync and share', sub_pref: 'Language, currency, date, theme', sub_units: 'Distance, fuel, fuel economy',
-  sub_app: 'Plan, install', sub_help: 'Common questions, WhatsApp, email', sub_about: 'Privacy, terms, version', on_s: 'On', off_s: 'Off',
+  sub_app: 'Plan, install', sub_help: 'Common questions, WhatsApp, email', sub_help_email: 'Common questions and email support', sub_about: 'Privacy, terms, version', on_s: 'On', off_s: 'Off',
   faq_title: 'Tap a question to see the answer.', help_whatsapp: 'Chat on WhatsApp', help_email: 'Send an email',
   help_none: 'Support contacts have not been set up yet.',
   wa_help: 'Hello, I need help with {v}: ', mail_help_subject: '{a} help', mail_help_body: '\n\n---\n{v}',
@@ -168,7 +168,7 @@ window.STR_EN = {
   plan: 'Plan', plan_premium: 'Premium', plan_testing: 'Testing: all features open, no limits',
   plan_free_limits: 'Free: {b} books, {v} vehicle, {r} reminders', intro: 'Show the introduction again',
   privacy: 'Privacy', privacy_text: 'Your records stay on this phone. Nothing is sent anywhere.',
-  update_ready: 'A new version is ready.',
+  update_ready: 'A new version of CashFolio is ready.',
 
   // ---- Phase 2: cloud, sharing, approvals ----
   st_cloud_off: 'Offline · will sync later', st_syncing: 'Syncing…', st_synced: 'Synced', sync: 'Sync', sync_ok: 'Everything is up to date',
@@ -230,7 +230,7 @@ window.STR_EN = {
   premium_perks: ['Unlimited books, vehicles and reminders', 'Cloud sync across phones, and sharing with others', 'Approval rule for large expenses', 'PDF statements', 'Recurring entries', 'Monthly budgets for each category'],
   monthly: 'Monthly', yearly: 'Yearly',
   pay_step1: 'Pay with the button below (card, bank transfer or USSD).', pay_step2: 'Send your payment receipt and the email you sign in with.',
-  pay_step3: 'You receive an unlock code. Paste it below.', pay_now: 'Pay now', send_receipt: 'Send receipt on WhatsApp', or_email: 'Or email {e}',
+  pay_step3: 'You receive an unlock code. Paste it below.', pay_now: 'Pay now', send_receipt: 'Send receipt on WhatsApp', or_email: 'Or email {e}', email_receipt: 'Email your receipt to {e}',
   wa_paid: 'Hello, I have paid for {a} Premium. My sign-in email is: {e}', unlock_code: 'Unlock code', unlock_ph: 'Paste the code you received',
   code_bad: 'That code is not valid. Check you copied all of it.', code_not_ready: 'Unlock codes are not set up in this app yet.',
   code_expired: 'That code has expired.', code_email: 'This code is for {e}. Sign in with that account first (Settings, Account and sync).',
