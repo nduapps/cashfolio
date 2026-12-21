@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.nduapps.cashfolio",
+        "sha256_cert_fingerprints": ["F7:11:F9:C4:73:EA:D9:59:7E:21:0F:BA:00:44:77:78:79:29:0A:9A:F9:D3:5A:4F:D2:D4:AB:C0:7F:CA:03:96"]
+      }
+    }]
