@@ -25,7 +25,7 @@ window.CONFIG = {
   PAY_LINK: '',
   // Where buyers send proof of payment. WhatsApp number with country code, no + or spaces, e.g. '2348012345678'.
   SUPPORT_WHATSAPP: '',
-  SUPPORT_EMAIL: '',
+  SUPPORT_EMAIL: 'handyapps.mid26@gmail.com',
   // Public key from the admin tool (step: Create keys). Paste the whole { ... } here. null = unlock codes not set up yet.
   PREMIUM_PUBLIC_KEY: null,
 
