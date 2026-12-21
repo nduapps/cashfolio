@@ -11,6 +11,11 @@ window.STR_EN = {
   st_device: 'On this device', st_offline: 'Offline · on this device',
   storage_fail: 'This browser is not saving data. Avoid private or incognito mode.',
 
+  tap_zoom: 'Tap a page to zoom in or out',
+  pdf_ready: 'Your statement is ready', preview: 'Preview', save_downloads: 'Save to Downloads', share_apps: 'Share (WhatsApp, email…)',
+  share_unsupported: 'Sharing is not available in this browser. Save it, then send it from your Downloads folder.',
+  saved_downloads: 'Saved to your Downloads folder', share_fail: 'Could not share. Save it and send it from Downloads instead.',
+  preview_fail: 'Preview could not open. Save the statement and open it from your Downloads folder.',
   // home
   this_month_all: 'This month, all books', this_month_counted: 'This month, counted books', not_in_total: 'Not in totals',
   not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',

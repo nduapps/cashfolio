@@ -363,7 +363,7 @@ function renderEntries(b, f, balMap, total, hiddenN) {
     h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
-  h += `<div class="tools"><button id="csv">${esc(t('export_csv'))}</button>${isF() ? `<button id="clr">${esc(t('clear_filters'))}</button>` : ''}</div>`;
+  if (isF()) h += `<div class="tools"><button id="clr">${esc(t('clear_filters'))}</button></div>`;
   $('#ents').innerHTML = h;
 }
 
@@ -494,6 +494,7 @@ function push(state) { if (pendingBack) queued.push(state); else history.pushSta
 function flushPushes() { pendingBack = false; clearTimeout(backTimer); const q = queued; queued = []; q.forEach(st => history.pushState(st, '')); }
 function openSheet(html, mount) {
   const s = $('#sheet');
+  s.className = 'sheet';
   s.innerHTML = html;
   $('#scrim').hidden = false;
   s.scrollTop = 0;
@@ -964,8 +965,9 @@ function pdfForm(id) {
       try { await loadScript('pdf.bundle.js'); } catch (e) { s.querySelector('#pdErr').textContent = t('pdf_load_fail'); return; }
       const [a, z] = rangeOf(per, val(s, 'pdF'), val(s, 'pdT'));
       const label = per === 'custom' ? (fmtDate(val(s, 'pdF')) || '…') + ' – ' + (fmtDate(val(s, 'pdT')) || '…') : perOpts(true).find(p => p[0] === per)[1];
-      closeSheet();
-      try { exportPDF(id, a, z, label); } catch (e) { toast(t('pdf_fail')); }
+      let file;
+      try { file = exportPDF(id, a, z, label); } catch (e) { s.querySelector('#pdErr').textContent = t('pdf_fail'); return; }
+      fileActions(file, items[id].name);
     };
   });
 }
@@ -1002,8 +1004,55 @@ function exportPDF(id, a, z, label) {
     cats: group(f.filter(e => e.dir === catDir), e => e.cat).map(([k, v]) => [k, m(v)]), catsTitle: t('out_by_cat', { x: dirLabel(b, catDir) }), amountLabel: t('amount') + ' (' + c + ')',
     footer: t('pdf_footer', { a: C.APP_NAME, d: fmtDate(today()) }), pageLabel: t('page')
   });
-  download(safeName(b.name) + ' statement ' + today() + '.pdf', blob, 'application/pdf');
-  toast(t('pdf_done'));
+  return { blob, name: safeName(b.name) + ' statement ' + today() + '.pdf' };
+}
+
+/* ---------- statement ready: preview, save, share ---------- */
+function canShareFile(file) {
+  try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([file.blob], file.name, { type: file.blob.type })] })); } catch (e) { return false; }
+}
+function fileActions(file, title) {
+  const sh = canShareFile(file);
+  openSheet(`<h2>${esc(t('pdf_ready'))}</h2><p class="note">${esc(file.name)}</p><div class="acts col">
+<button class="primary" id="faPv">${esc(t('preview'))}</button>
+<button id="faSv">${esc(t('save_downloads'))}</button>
+${sh ? `<button id="faSh">${esc(t('share_apps'))}</button>` : ''}
+<button data-close>${esc(t('close'))}</button></div>${sh ? '' : `<p class="note">${esc(t('share_unsupported'))}</p>`}`, s => {
+    s.querySelector('#faPv').onclick = () => previewPDF(file, title);
+    s.querySelector('#faSv').onclick = () => saveFile(file);
+    if (sh) s.querySelector('#faSh').onclick = () => shareFile(file, title);
+  });
+}
+function saveFile(file) { download(file.name, file.blob); toast(t('saved_downloads')); }
+async function shareFile(file, title) {
+  try { await navigator.share({ files: [new File([file.blob], file.name, { type: file.blob.type })], title }); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast(t('share_fail')); }
+}
+function previewPDF(file, title) {
+  const sh = canShareFile(file);
+  openSheet(`<div class="pvbar"><button type="button" id="pvBk" aria-label="${esc(t('back'))}">←</button><b>${esc(t('preview'))}</b><button type="button" id="pvSv">${esc(t('save'))}</button>${sh ? `<button type="button" class="primary" id="pvSh">${esc(t('share'))}</button>` : ''}</div><div id="pvPages"><p class="note">${esc(t('please_wait'))}</p></div>`, async s => {
+    s.classList.add('pv');
+    s.querySelector('#pvBk').onclick = () => fileActions(file, title);
+    s.querySelector('#pvSv').onclick = () => saveFile(file);
+    if (sh) s.querySelector('#pvSh').onclick = () => shareFile(file, title);
+    const box = s.querySelector('#pvPages');
+    try {
+      await loadScript('vendor/pdfview.js');
+      const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'vendor/pdfview.worker.js';
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.blob.arrayBuffer()) }).promise;
+      if (!box.isConnected) return;
+      box.innerHTML = `<p class="note pvtip">${esc(t('tap_zoom'))}</p>`;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.max(box.clientWidth, 280);
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const pg = await pdf.getPage(i), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: cw * dpr * 2 / vp0.width });
+        const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+        if (!box.isConnected) return;
+        cv.onclick = () => box.classList.toggle('zoom');
+        box.appendChild(cv);
+        await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      }
+    } catch (e) { if (box.isConnected) box.innerHTML = `<p class="note">${esc(t('preview_fail'))}</p>`; }
+  });
 }
 
 /* ---------- Phase 3: delete account ---------- */
@@ -1466,7 +1515,6 @@ $('#ents').onclick = ev => {
   const id = ev.target.id;
   if (id === 'revBtn') { flt.st = flt.st === 'pending' ? '' : 'pending'; render(); return; }
   if (id === 'more') { limit += 200; render(); }
-  else if (id === 'csv') exportCSV(cur);
   else if (id === 'clr') { flt = Object.assign({}, F0); $('#fQ').value = ''; render(); }
   else if (id === 'togAll') { showAll = !showAll; flt.dir = ''; render(); }
 };

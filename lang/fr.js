@@ -522,5 +522,14 @@ window.STR_FR = {
  total_excluded: "",
  total_included: "",
  odo_unit: "",
- dist_unit: ""
+ dist_unit: "",
+ pdf_ready: "",
+ preview: "",
+ save_downloads: "",
+ share_apps: "",
+ share_unsupported: "",
+ saved_downloads: "",
+ share_fail: "",
+ preview_fail: "",
+ tap_zoom: ""
 };

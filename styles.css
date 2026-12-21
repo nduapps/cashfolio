@@ -117,6 +117,14 @@ main{padding-bottom:90px}
 .scrim{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 .sheet h2{font-size:24px;margin-bottom:14px}
+.sheet.pv{max-width:900px;height:100vh;max-height:100vh;border-radius:0;padding:0 0 env(safe-area-inset-bottom);background:#e9ecea}
+.pvbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line,#ddd)}
+.pvbar b{flex:1;font-size:18px}
+.pvbar #pvBk{border:0;background:none;font-size:24px;padding:4px 10px}
+#pvPages{padding:12px;overflow-x:auto}
+#pvPages.zoom canvas{width:200%;max-width:none}
+.pvtip{text-align:center;margin:0 0 8px}
+#pvPages canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 12px;box-shadow:0 1px 4px #0003}
 .f{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--mute)}
 .f input,.f select,.f textarea{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
