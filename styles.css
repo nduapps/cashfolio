@@ -211,3 +211,13 @@ table.plans td.yes{color:var(--g);font-weight:700}
 table.plans td.no{color:var(--mute)}
 .linkbtn{border:0;background:none;color:var(--g);padding:0;font-weight:600;cursor:pointer;min-height:0}
 table.plans thead th:first-child{text-align:left}
+/* narrow phones: amount sits under the book name instead of squeezing it */
+.nm{min-width:0}
+.bk-r{flex:none}
+@media (max-width:440px){
+  .book{display:grid;grid-template-columns:46px minmax(0,1fr) auto;column-gap:14px;row-gap:2px;align-items:center}
+  .book .ic{grid-row:1/3}
+  .book .nm{grid-column:2;grid-row:1;padding-bottom:0}
+  .book .bk-r{grid-column:2;grid-row:2;display:flex;align-items:baseline;gap:8px;text-align:left}
+  .book .dots{grid-column:3;grid-row:1/3}
+}

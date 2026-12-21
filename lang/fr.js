@@ -610,5 +610,9 @@ window.STR_FR = {
  pl_price: "",
  pl_note_android: "",
  pl_note_all_free: "",
- pl_note_you_premium: ""
+ pl_note_you_premium: "",
+ share_app: "",
+ share_app_sub: "",
+ share_app_text: "",
+ ago_hr1: ""
 };

@@ -51,6 +51,7 @@ window.STR_EN = {
     ['I forgot my PIN. What can I do?', 'For safety there is no way around the PIN. Tap Forgot PIN? on the lock screen to erase the app on this phone, then sign in again or restore your backup file.']
   ],
   yes: 'Yes', no: 'No',
+  share_app: 'Share CashFolio', share_app_sub: 'Tell friends, family and your team', share_app_text: 'I use {a} to record money in and out, share books and get PDF statements. It is free, works offline and has no ads. Get it here:',
   compare_plans: 'Compare Free and Premium', compare_plans_sub: 'See what each plan includes', compare: 'Compare', feature: 'Feature',
   plan_free_s: 'Free', plan_premium_s: 'Premium', unlimited: 'Unlimited',
   pl_books: 'Books you create', pl_shared: 'Books shared with you', pl_entries: 'Entries', pl_modes: 'All book types and templates',
@@ -76,7 +77,7 @@ window.STR_EN = {
   backup_nudge_old: 'Last backup was {d}. Back up again to stay safe.',
   install_hint: 'Install CashFolio on your phone for quick access and offline use.', install: 'Install',
   installed: 'CashFolio installed',
-  ago_never: 'never', ago_now: 'just now', ago_min: '{n} min ago', ago_hr: '{n} hours ago', ago_yest: 'yesterday', ago_on: 'on {d}',
+  ago_never: 'never', ago_now: 'just now', ago_min: '{n} min ago', ago_hr: '{n} hours ago', ago_hr1: '1 hour ago', ago_yest: 'yesterday', ago_on: 'on {d}',
 
   // modes
   mode_in: 'Cash in only', mode_in_ex: 'Offerings, dues, contributions, sales',

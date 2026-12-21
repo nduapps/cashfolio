@@ -87,7 +87,7 @@ function ago(ts) {
   const m = (Date.now() - ts) / 6e4;
   if (m < 1) return t('ago_now');
   if (m < 60) return t('ago_min', { n: Math.floor(m) });
-  if (m < 1440) return t('ago_hr', { n: Math.floor(m / 60) });
+  if (m < 1440) { const h = Math.floor(m / 60); return h === 1 ? t('ago_hr1') : t('ago_hr', { n: h }); }
   if (m < 2880) return t('ago_yest');
   return t('ago_on', { d: fmtDate(ymd(new Date(ts))) });
 }
@@ -477,6 +477,7 @@ function renderSettings() {
 ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : STANDALONE ? `<p class="note">${esc(t('installed_ok'))}</p>` : `<p class="note">${esc(t(IS_IOS ? 'install_ios' : 'install_manual'))}</p>`}
 <div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span>${S.android ? '' : `<button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button>`}</div>
 <div class="row"><span>${esc(t('compare_plans'))}<small>${esc(t('compare_plans_sub'))}</small></span><button id="cmpBtn">${esc(t('compare'))}</button></div>
+<div class="row"><span>${esc(t('share_app'))}<small>${esc(t('share_app_sub'))}</small></span><button class="primary" id="shareApp">${esc(t('share'))}</button></div>
 </div>` + helpHtml() + `
 <div class="sec" data-k="about"><h3>${esc(t('s_about'))}</h3>
 <div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
@@ -498,7 +499,7 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   pc('instBtn', doInstall); pc('introBtn', () => showIntro(0));
   pc('gIn', async () => { try { await Cloud.google(); } catch (e) { toast(cloudErr(e)); } });
   pc('eIn', () => emailForm('in')); pc('sOut', signOutAsk);
-  pc('planBtn', premiumSheet); pc('cmpBtn', plansSheet); pc('delAcc', deleteAccountForm);
+  pc('planBtn', premiumSheet); pc('cmpBtn', plansSheet); pc('shareApp', shareApp); pc('delAcc', deleteAccountForm);
   pc('mvAll', () => moveToCloud(all('book').filter(b => !b.cloud).map(b => b.id)));
   $('#restF').onchange = restore;
 }
@@ -882,6 +883,15 @@ ${price && !S.android ? `<p class="note">${esc(t('pl_price', { p: price }))}</p>
 <div class="acts"><button type="button" data-close>${esc(t('close'))}</button>${canBuy ? `<button class="primary" id="plGo">${esc(t('go_premium'))}</button>` : ''}</div>`, s => {
     const g = s.querySelector('#plGo'); if (g) g.onclick = premiumSheet;
   });
+}
+/* tell friends: the phone's share menu, or WhatsApp where sharing isn't available */
+async function shareApp() {
+  const url = new URL('get.html', location.href).href, text = t('share_app_text', { a: C.APP_NAME });
+  if (navigator.share) {
+    try { await navigator.share({ title: C.APP_NAME, text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
 }
 function premiumSheet() {
   const p = S.premium, active = isPremium();

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFolio – free cashbook app</title>
+<meta name="description" content="Record cash in and out, share books with your team and get PDF statements. Free, works offline, no ads.">
+<meta name="theme-color" content="#00995a">
+<meta property="og:title" content="CashFolio – free cashbook app">
+<meta property="og:description" content="Record cash in and out, share books with your team and get PDF statements. Free, works offline, no ads.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ed);--mute:light-dark(#59625e,#9fb3a8);--g:#00995a;--gd:#00804b;--line:light-dark(#e1e7e3,#1f3a2c);--card:light-dark(#f4faf6,#0e2118)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hero{background:linear-gradient(160deg,#00a862,#005c36);color:#fff;padding:44px 22px 52px;text-align:center}
+.hero img{width:96px;height:96px;border-radius:22px;box-shadow:0 10px 30px #0004}
+.hero h1{margin:18px 0 6px;font-size:38px;line-height:1.1}
+.hero p{margin:0 auto;max-width:520px;font-size:19px;opacity:.95}
+.btns{display:flex;flex-direction:column;gap:12px;align-items:center;margin:26px auto 0;max-width:340px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border-radius:14px;font-weight:700;font-size:18px;text-decoration:none}
+.btn.play{background:#fff;color:#0b1a12}
+.btn.web{background:transparent;color:#fff;border:2px solid #ffffffb0}
+.btn svg{width:22px;height:22px;flex:none}
+.soon{background:#ffffff26;border-radius:12px;padding:10px 14px;font-size:15px;max-width:340px;margin:18px auto 0}
+main{max-width:760px;margin:0 auto;padding:10px 20px 40px}
+h2{font-size:24px;margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.f b{display:block;font-size:17px;margin-bottom:4px}
+.f span{color:var(--mute);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.tags span{background:#ffffff26;border-radius:999px;padding:5px 12px;font-size:14px}
+ol{padding-left:22px}li{margin:6px 0}
+.note{color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);padding:18px 20px 30px;text-align:center;font-size:15px;color:var(--mute)}
+footer a{color:var(--g);margin:0 8px}
+</style>
+</head>
+<body>
+<section class="hero">
+  <img src="icons/icon-512.png" alt="">
+  <h1 class="app">CashFolio</h1>
+  <p>The simple cashbook for money in and money out. Share books with your team and get PDF statements in one tap.</p>
+  <div class="tags"><span>Free</span><span>Works offline</span><span>No ads</span></div>
+  <div class="btns">
+    <a class="btn play" id="play" href="#" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00995a" d="M4 2.5v19l17-9.5z"/></svg>Get it on Google Play</a>
+    <a class="btn web" id="web" href="./">Use it in your browser</a>
+  </div>
+  <p class="soon" id="soon" hidden>Coming soon to Google Play. You can start now in your browser. Sign in and keep your books in the cloud to use them on any device.</p>
+</section>
+<main>
+  <h2>Everything you need to track money</h2>
+  <div class="grid">
+    <div class="f"><b>Know your balance</b><span>Totals for each book and across all your books, with daily totals under every date.</span></div>
+    <div class="f"><b>Separate books</b><span>Business, home, savings, church, a project or a vehicle. Cash in only, cash out only, income and expenses, or mixed.</span></div>
+    <div class="f"><b>Share with your team</b><span>Invite people by link. Owner, Editor and Viewer roles, approvals for large spending and an activity log.</span></div>
+    <div class="f"><b>PDF statements</b><span>Preview, save or share on WhatsApp for any period. CSV export for spreadsheets.</span></div>
+    <div class="f"><b>Reports and budgets</b><span>See where your money goes by category and payment mode, with budget warnings and recurring entries.</span></div>
+    <div class="f"><b>Vehicle tracking</b><span>Fuel, servicing, odometer in km or miles, and reminders for licence and insurance.</span></div>
+  </div>
+
+  <h2>On an iPhone?</h2>
+  <ol>
+    <li>Open this page in <b>Safari</b> and tap <b>Use it in your browser</b>.</li>
+    <li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>
+    <li>Open CashFolio from your home screen like any other app.</li>
+  </ol>
+
+  <h2>Private by design</h2>
+  <p>Books stay on your phone unless you choose to sign in and keep them in the cloud. No ads, and your data is never sold.</p>
+  <p class="note">Questions? <span class="contact"></span></p>
+</main>
+<footer><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="delete-account.html">Delete account</a></footer>
+<script src="config.js"></script>
+<script>
+{
+  const C = window.CONFIG || {};
+  const name = C.APP_NAME || 'CashFolio';
+  document.querySelectorAll('.app').forEach(el => { el.textContent = name; });
+  const play = C.PLAY_URL || '';
+  if (play) { const a = document.getElementById('play'); a.href = play; a.hidden = false; }
+  else document.getElementById('soon').hidden = false;
+  const em = C.SUPPORT_EMAIL || '';
+  document.querySelectorAll('.contact').forEach(el => {
+    if (em) { el.append('Email '); const a = document.createElement('a'); a.href = 'mailto:' + em; a.textContent = em; el.appendChild(a); }
+    else el.textContent = 'Use Help and support in the app’s Settings.';
+  });
+}
+</script>
+</body>
+</html>
