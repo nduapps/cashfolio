@@ -69,7 +69,7 @@ function subItems(b) {
 }
 const logRef = b => doc(collection(db, 'books', b, 'log'));
 const logData = text => ({ at: serverTimestamp(), uid: user.uid, name: meName(), text: String(text).slice(0, 300) });
-const BOOK_FIELDS = ['name', 'currency', 'mode', 'vehicles', 'cats', 'budget', 'approval', 'archived', 'tpl', 'created'];
+const BOOK_FIELDS = ['name', 'currency', 'mode', 'vehicles', 'cats', 'budget', 'catBudgets', 'approval', 'archived', 'tpl', 'created'];
 
 function bookData(book) {
   const f = {};

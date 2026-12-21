@@ -34,7 +34,7 @@ const ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6
 /* ---------- state ---------- */
 const DEF = { lang: C.DEFAULT_LANG, currency: C.DEFAULT_CURRENCY, dist: 'km', vol: 'L', econ: 'kmL', datef: 'long', theme: 'system', pin: null, salt: null, payModes: null, onboarded: false, lastBackup: 0, persisted: false };
 let S = Object.assign({}, DEF), items = {}, storageOK = true;
-let cur = null, view = 'books', sub = 'entries', rptBook = null, rptPer = 'month', limit = 200, showAll = false, showArch = false, lastView = '';
+let bkQ = '', cur = null, view = 'books', sub = 'entries', rptBook = null, rptPer = 'month', limit = 200, showAll = false, showArch = false, lastView = '';
 const F0 = { q: '', per: 'all', dir: '', cat: '', pm: '', veh: '', from: '', to: '', st: '' };
 let flt = Object.assign({}, F0);
 let installEvt = null, hiddenAt = 0;
@@ -162,7 +162,7 @@ function catsOf(b, d) {
 }
 const ekey = e => e.date + ' ' + (e.time || '00:00') + ' ' + String(e.ts || 0).padStart(15, '0');
 const sorted = l => l.slice().sort((a, b) => ekey(a).localeCompare(ekey(b)));
-const sums = l => { let i = 0, o = 0; l.forEach(e => { if (!counts(e)) return; if (e.dir === 'in') i += e.amt; else o += e.amt; }); return { i, o, n: i - o }; };
+const sums = l => { let i = 0, o = 0, f = 0; l.forEach(e => { if (!counts(e)) return; if (e.bf) f += e.dir === 'in' ? e.amt : -e.amt; else if (e.dir === 'in') i += e.amt; else o += e.amt; }); return { i, o, n: i - o + f }; };
 const modeEntries = b => all('entry', b.id).filter(e => dirsOf(b).includes(e.dir));
 function headline(b, l) {
   const s = sums(l);
@@ -267,7 +267,7 @@ function renderBooks() {
   const [a, z] = monthRange(0), byC = {};
   for (const e of all('entry')) {
     const b = items[e.book];
-    if (!b || b.archived || !inTotal(b) || e.xfer || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
+    if (!b || b.archived || !inTotal(b) || e.xfer || e.bf || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
     const c = b.currency || S.currency;
     byC[c] = byC[c] || { i: 0, o: 0 };
     if (e.dir === 'in') byC[c].i += e.amt; else byC[c].o += e.amt;
@@ -293,9 +293,19 @@ function renderBooks() {
     const h = headline(b, modeEntries(b));
     return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${b.cloud ? esc(t(roleOf(b) === 'owner' ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b))) + ' · ' : ''}${esc(t('mode_' + b.mode))}${inTotal(b) ? '' : ' · ' + esc(t('not_in_total'))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
   };
-  $('#books').innerHTML = act.map(row).join('');
+  // search and sort
+  $('#bkBar').hidden = bl.length < 2; $('#bkQ').placeholder = t('search_books_ph');
+  const so = S.bookSort || 'recent';
+  fillSel('#bkSort', [['recent', t('sort_recent')], ['name', t('sort_name')], ['high', t('sort_high')], ['low', t('sort_low')]], so);
+  const q = bkQ.trim().toLowerCase(), match = b => !q || b.name.toLowerCase().includes(q);
+  const sv = b => { const h = headline(b, modeEntries(b)); return h.c === 'out' ? -Math.abs(h.v) : h.v; };
+  const srt = l => so === 'name' ? l.slice().sort((a, b) => a.name.localeCompare(b.name, NL, { sensitivity: 'base' })) : so === 'high' ? l.slice().sort((a, b) => sv(b) - sv(a)) : so === 'low' ? l.slice().sort((a, b) => sv(a) - sv(b)) : l;
+  const shownA = srt(act.filter(match));
+  $('#books').innerHTML = shownA.map(row).join('');
+  $('#bkNone').hidden = !q || shownA.length > 0;
+  $('#bkNone').textContent = t('no_books_match', { q: bkQ.trim() });
   $('#hEmpty').hidden = bl.length > 0;
-  $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${arch.map(row).join('')}</ul>` : ''}` : '';
+  $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
 }
 
 function fillSel(sel, opts, val) {
@@ -357,10 +367,13 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   if (over.length) h += `<div class="alert"><span>${esc(t('over_budget_banner', { c: over.map(r => r.cat).join(', ') }))}</span></div>`;
   if (hiddenN > 0) h += `<p class="hid">${esc(t(showAll ? 'hidden_shown' : 'hidden_n', { n: hiddenN }))} <button class="link" id="togAll">${esc(t(showAll ? 'hide' : 'show'))}</button></p>`;
   if (!desc.length) h += `<div class="empty">${esc(total ? t('no_match') : t('no_entries'))}</div>`;
+  const dayT = {}, ds = dirsOf(b);
+  f.forEach(e => { if (!counts(e) || e.bf) return; const x = dayT[e.date] = dayT[e.date] || { i: 0, o: 0 }; if (e.dir === 'in') x.i += e.amt; else x.o += e.amt; });
+  const dayLine = dt => { const x = dayT[dt]; if (!x) return ''; const p = []; if (ds.includes('in') && x.i) p.push(`<span class="in">+${money(x.i, b.currency)}</span>`); if (ds.includes('out') && x.o) p.push(`<span class="out">−${money(x.o, b.currency)}</span>`); return p.length ? `<span class="dtot">${p.join(' ')}</span>` : ''; };
   for (const e of desc.slice(0, limit)) {
-    if (e.date !== d) { d = e.date; h += `<div class="day">${esc(fmtDate(d))}</div>`; }
+    if (e.date !== d) { d = e.date; h += `<div class="day"><span>${esc(fmtDate(d))}</span>${dayLine(d)}</div>`; }
     const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
-    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
   if (isF()) h += `<div class="tools"><button id="clr">${esc(t('clear_filters'))}</button></div>`;
@@ -387,7 +400,7 @@ function renderVehicles(b) {
   $('#pVehicles').innerHTML = h;
 }
 
-function group(l, key) { const m = {}; l.forEach(e => { if (!counts(e)) return; const k = key(e) || t('uncat'); m[k] = (m[k] || 0) + e.amt; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
+function group(l, key) { const m = {}; l.forEach(e => { if (!counts(e) || e.bf) return; const k = key(e) || t('uncat'); m[k] = (m[k] || 0) + e.amt; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
 function bars(rows, cls, c) {
   if (!rows.length) return `<p class="sub">${esc(t('nothing_yet'))}</p>`;
   const mx = Math.max(1, ...rows.map(r => r[1]));
@@ -443,29 +456,32 @@ function renderSettings() {
   $('#ttl').textContent = t('settings');
   const plan = playFree() ? t('plan_android') : isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
   $('#sBody').innerHTML = accountHtml() + `
-<div class="sec"><h3>${esc(t('s_general'))}</h3>
+<div class="sec" data-k="pref"><h3>${esc(t('s_general'))}</h3>
 <label class="row"><span>${esc(t('language'))}</span><select id="sLang">${opt('en', 'English', S.lang)}${opt('fr', 'Français (' + t('incomplete') + ')', S.lang)}</select></label>
 <label class="row"><span>${esc(t('default_currency'))}<small>${esc(t('default_currency_note'))}</small></span><select id="sCur">${currencyOptions(S.currency)}</select></label>
 <label class="row"><span>${esc(t('date_format'))}</span><select id="sDate">${opt('long', fmtDateAs('long'), S.datef)}${opt('dmy', fmtDateAs('dmy'), S.datef)}${opt('mdy', fmtDateAs('mdy'), S.datef)}${opt('ymd', fmtDateAs('ymd'), S.datef)}</select></label>
 <label class="row"><span>${esc(t('theme'))}</span><select id="sTheme">${opt('system', t('theme_system'), S.theme)}${opt('light', t('theme_light'), S.theme)}${opt('dark', t('theme_dark'), S.theme)}</select></label></div>
-<div class="sec"><h3>${esc(t('s_units'))}</h3>
+<div class="sec" data-k="units"><h3>${esc(t('s_units'))}</h3>
 <label class="row"><span>${esc(t('distance'))}</span><select id="sDist">${opt('km', t('u_km'), S.dist)}${opt('mi', t('u_mi'), S.dist)}</select></label>
 <label class="row"><span>${esc(t('fuel_unit'))}</span><select id="sVol">${opt('L', t('u_L'), S.vol)}${opt('galUS', t('u_galUS'), S.vol)}${opt('galUK', t('u_galUK'), S.vol)}</select></label>
 <label class="row"><span>${esc(t('fuel_economy'))}</span><select id="sEcon">${opt('kmL', 'km/L', S.econ)}${opt('L100', 'L/100 km', S.econ)}${opt('mpgUS', 'mpg (US)', S.econ)}${opt('mpgUK', 'mpg (UK)', S.econ)}</select></label></div>
-<div class="sec"><h3>${esc(t('pay_modes_h'))}</h3><p class="note">${esc(t('pay_modes_note'))}</p><textarea id="sPm">${esc((S.payModes || arr('pay_modes')).join('\n'))}</textarea><div class="tools" style="margin-top:8px"><button id="sPmSave">${esc(t('save'))}</button></div></div>
-<div class="sec"><h3>${esc(t('s_security'))}</h3>
+<div class="sec" data-k="pay"><h3>${esc(t('pay_modes_h'))}</h3><p class="note">${esc(t('pay_modes_note'))}</p><textarea id="sPm">${esc((S.payModes || arr('pay_modes')).join('\n'))}</textarea><div class="tools" style="margin-top:8px"><button id="sPmSave">${esc(t('save'))}</button></div></div>
+<div class="sec" data-k="security"><h3>${esc(t('s_security'))}</h3>
 <div class="row"><span>${esc(t('pin_lock'))}<small>${esc(S.pin ? t('pin_on') : t('pin_off'))}</small></span><span style="flex:none;display:flex;gap:8px">${S.pin ? `<button id="pinChg">${esc(t('change'))}</button><button id="pinOff">${esc(t('turn_off'))}</button>` : `<button id="pinSet" class="primary">${esc(t('set_pin'))}</button>`}</span></div></div>
-<div class="sec"><h3>${esc(t('s_data'))}</h3>
+<div class="sec" data-k="data"><h3>${esc(t('s_data'))}</h3>
 <div class="row"><span>${esc(t('backup'))}<small>${esc(S.lastBackup ? t('last_backup', { d: ago(S.lastBackup) }) : t('never_backed'))}</small></span><button id="bkup" class="primary">${esc(t('backup_now'))}</button></div>
 <div class="row"><span>${esc(t('restore'))}<small>${esc(t('restore_note'))}</small></span><button id="rest">${esc(t('choose_file'))}</button><input type="file" id="restF" accept=".json,application/json" hidden></div>
 <div class="row"><span>${esc(t('storage'))}<small>${esc(S.persisted ? t('storage_safe') : t('storage_not'))}</small></span></div>
 <div class="row"><span class="danger">${esc(t('erase_all'))}<small>${esc(t('erase_note'))}</small></span><button id="erase" class="danger">${esc(t('erase'))}</button></div></div>
-<div class="sec"><h3>${esc(t('s_app'))}</h3>
+<div class="sec" data-k="app"><h3>${esc(t('s_plan_app'))}</h3>
 ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : STANDALONE ? `<p class="note">${esc(t('installed_ok'))}</p>` : `<p class="note">${esc(t(IS_IOS ? 'install_ios' : 'install_manual'))}</p>`}
 <div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span>${S.android ? '' : `<button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button>`}</div>
-<div class="row"><span>${esc(t('intro'))}</span><button id="introBtn">${esc(t('show'))}</button></div>
+</div>` + helpHtml() + `
+<div class="sec" data-k="about"><h3>${esc(t('s_about'))}</h3>
 <div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
-<p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)}</p></div>`;
+<div class="row"><span>${esc(t('terms'))}<small>${esc(t('terms_note'))}</small></span><a class="btnlink" href="terms.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
+<div class="row"><span>${esc(t('version'))}<small>${esc(C.APP_NAME)} ${esc(C.VERSION)}</small></span></div></div>`;
+  foldSettings();
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
   bind('sLang', e => { S.lang = e.target.value; L = LANGS[S.lang] || EN; saveS(); applyI18n(); relist(); });
   bind('sCur', e => { S.currency = e.target.value; saveS(); toast(t('saved')); });
@@ -484,6 +500,42 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   pc('planBtn', premiumSheet); pc('delAcc', deleteAccountForm);
   pc('mvAll', () => moveToCloud(all('book').filter(b => !b.cloud).map(b => b.id)));
   $('#restF').onchange = restore;
+}
+/* Settings: each section folds under its heading; open ones stay open while the screen refreshes */
+const SEC_ORDER = ['account', 'pref', 'pay', 'units', 'security', 'data', 'app', 'help', 'about'], secOpen = new Set();
+function secSub(k) {
+  return ({
+    account: me ? me.email : t('sub_account_out'), pref: t('sub_pref'), pay: (S.payModes || arr('pay_modes')).slice(0, 3).join(', ') + '…',
+    units: t('sub_units'), security: t('pin_lock') + ': ' + t(S.pin ? 'on_s' : 'off_s'), data: S.lastBackup ? t('last_backup', { d: ago(S.lastBackup) }) : t('never_backed'),
+    app: t('sub_app'), help: t('sub_help'), about: t('sub_about')
+  })[k] || '';
+}
+function foldSettings() {
+  const box = $('#sBody'), secs = {};
+  box.querySelectorAll(':scope > .sec[data-k]').forEach(el => { secs[el.dataset.k] = el; });
+  box.innerHTML = '';
+  SEC_ORDER.forEach(k => {
+    const el = secs[k]; if (!el) return;
+    const h3 = el.querySelector(':scope > h3'), d = document.createElement('details');
+    d.className = 'sec fold'; d.dataset.k = k; if (secOpen.has(k)) d.open = true;
+    d.innerHTML = `<summary><span><b>${esc(h3 ? h3.textContent : k)}</b><small>${esc(secSub(k))}</small></span></summary>`;
+    if (h3) h3.remove();
+    const body = document.createElement('div'); body.className = 'secb';
+    while (el.firstChild) body.appendChild(el.firstChild);
+    d.appendChild(body); box.appendChild(d);
+    d.addEventListener('toggle', () => { if (d.open) secOpen.add(k); else secOpen.delete(k); });
+  });
+}
+function helpHtml() {
+  const faq = arr('faq').map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  const ver = C.APP_NAME + ' ' + C.VERSION + (S.android ? ' (Android app)' : IS_IOS ? ' (iPhone)' : '');
+  const wa = C.SUPPORT_WHATSAPP ? `https://wa.me/${encodeURIComponent(String(C.SUPPORT_WHATSAPP).replace(/\D/g, ''))}?text=${encodeURIComponent(t('wa_help', { v: ver }))}` : '';
+  const em = C.SUPPORT_EMAIL ? `mailto:${C.SUPPORT_EMAIL}?subject=${encodeURIComponent(t('mail_help_subject', { a: C.APP_NAME }))}&body=${encodeURIComponent(t('mail_help_body', { v: ver }))}` : '';
+  return `<div class="sec" data-k="help"><h3>${esc(t('s_help'))}</h3>
+<p class="note">${esc(t('faq_title'))}</p>${faq}
+<div class="tools help-btns">${wa ? `<a class="btnlink primary" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('help_whatsapp'))}</a>` : ''}${em ? `<a class="btnlink" href="${esc(em)}">${esc(t('help_email'))}</a>` : ''}</div>
+${!wa && !em ? `<p class="note">${esc(t('help_none'))}</p>` : ''}
+<div class="row"><span>${esc(t('intro'))}</span><button id="introBtn">${esc(t('show'))}</button></div></div>`;
 }
 function fmtDateAs(f) { const o = S.datef; S.datef = f; const r = fmtDate(today()); S.datef = o; return r; }
 const relist = () => { lastView = ''; render(); };
@@ -613,6 +665,7 @@ function bookMenu(id) {
   if (canEdit(b)) h += btn('mR', t('recurring'));
   if (canEdit(b) && dirsOf(b).includes('out') && xferTargets(id).length) h += btn('mT', t('transfer_title'));
   if (!b.archived) h += btn('mN', t(inTotal(b) ? 'total_exclude' : 'total_include'));
+  h += btn('mF', t('carry_forward'));
   h += btn('mP', t('pdf_statement'));
   h += btn('mC', t('export_csv'));
   if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
@@ -628,6 +681,7 @@ function bookMenu(id) {
     on('mR', () => recurringSheet(id));
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
+    on('mF', () => carryForm(id));
     on('mN', () => {
       const was = inTotal(b), l = (S.noTotal || []).filter(x => x !== id);
       if (was) l.push(id);
@@ -740,7 +794,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (b.vehicles) { rec.veh = o.veh || ''; rec.odo = o.odo || null; rec.qty = o.qty || null; rec.svc = !!o.svc; }
       else if (e.id) ['veh', 'odo', 'qty', 'svc'].forEach(k => { if (e[k] != null) rec[k] = e[k]; });
       if (e.by) { rec.by = e.by; rec.byName = e.byName; }
-      ['xfer', 'xbook', 'rid'].forEach(k => { if (e[k]) rec[k] = e[k]; });
+      ['xfer', 'xbook', 'rid', 'bf'].forEach(k => { if (e[k]) rec[k] = e[k]; });
       rec.hasReceipt = !!(rData || (e.hasReceipt && !rDrop));
       if (b.cloud) {
         const need = needsApproval(b, rec);
@@ -1007,6 +1061,69 @@ function exportPDF(id, a, z, label) {
   return { blob, name: safeName(b.name) + ' statement ' + today() + '.pdf' };
 }
 
+/* ---------- carry forward: start a new book with the closing balance ---------- */
+function nextName(n) {
+  const m = n.match(/^(.*?)(\d{4})(\D*)$/);
+  if (m && +m[2] > 1990 && +m[2] < 2200) return m[1] + (+m[2] + 1) + m[3];
+  const d = new Date();
+  return n + ' ' + (d.getFullYear() + (d.getMonth() >= 10 ? 1 : 0));
+}
+function carryForm(id) {
+  if (blocked('books')) return;
+  const b = items[id], own = isOwnerB(b), mixed = b.mode === 'mixed';
+  const vs = b.vehicles ? all('vehicle', id) : [], rs = all('rem', id), rcs = all('recur', id);
+  const cloudOK = b.cloud && cloudOn && me && (C.SYNC_FOR_ALL || C.IS_PREMIUM);
+  const d0 = new Date(), start0 = d0.getMonth() === 11 && d0.getDate() >= 15 ? (d0.getFullYear() + 1) + '-01-01' : today();
+  const balTo = dt => { let x = 0; all('entry', id).forEach(e => { if (e.date < dt && counts(e)) x += e.dir === 'in' ? e.amt : -e.amt; }); return x; };
+  const sw = (k, label, note, on) => `<label class="sw"><span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><input type="checkbox" role="switch" id="${k}"${on ? ' checked' : ''}></label>`;
+  openSheet(`<form id="cfF" novalidate><h2>${esc(t('carry_forward'))}</h2><p class="note">${esc(t(mixed ? 'cf_intro' : 'cf_intro_plain', { b: b.name }))}</p>
+<label class="f">${esc(t('cf_new_name'))}<input id="cfName" value="${esc(nextName(b.name))}" data-focus></label>
+<label class="f">${esc(t('cf_start'))}<input type="date" id="cfDate" value="${start0}"></label>
+${mixed ? `<div class="alert" id="cfBal"></div>` : ''}<p class="note" id="cfLeft"></p>
+${vs.length ? sw('cfVeh', t('cf_copy_veh'), t('cf_copy_veh_note'), true) : ''}
+${rcs.length && own ? sw('cfRec', t('cf_move_rec'), t('cf_move_rec_note'), true) : ''}
+${own ? sw('cfArch', t('cf_archive'), t('cf_archive_note'), true) : ''}
+${cloudOK ? sw('cfCloud', t('keep_cloud'), shared(b) ? t('cf_members_note') : '', true) : ''}
+<p class="err" id="cfErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('cf_create'))}</button></div></form>`, s => {
+    const upd = () => {
+      const dt = val(s, 'cfDate') || today(), bal = balTo(dt), later = all('entry', id).filter(e => e.date >= dt).length;
+      const bx = s.querySelector('#cfBal');
+      if (bx) bx.innerHTML = `<span>${esc(t('cf_bal'))}: <b class="${bal < 0 ? 'out' : 'in'}">${money(bal, b.currency)}</b></span>`;
+      s.querySelector('#cfLeft').textContent = later ? t('cf_later', { n: later }) : '';
+    };
+    s.querySelector('#cfDate').oninput = upd; upd();
+    s.querySelector('#cfF').onsubmit = ev => {
+      ev.preventDefault();
+      const name = val(s, 'cfName'), dt = val(s, 'cfDate') || today();
+      if (!name) { s.querySelector('#cfErr').textContent = t('err_name'); return; }
+      const ck = k => { const el = s.querySelector('#' + k); return !!(el && el.checked); };
+      const copyV = ck('cfVeh'), moveR = ck('cfRec'), arch = ck('cfArch'), toCloud = ck('cfCloud'), bal = mixed ? balTo(dt) : 0;
+      const nb = { id: uid(), kind: 'book', name, currency: b.currency, mode: b.mode, vehicles: !!b.vehicles, tpl: b.tpl, archived: false, created: Date.now(),
+        cats: JSON.parse(JSON.stringify(b.cats || { in: [], out: [] })), budget: b.budget || 0, catBudgets: Object.assign({}, b.catBudgets || {}) };
+      if (b.approval && toCloud) nb.approval = Object.assign({}, b.approval);
+      const strip = o => { ['by', 'byName', 'upd', 'status', 'ts'].forEach(k => delete o[k]); return o; };
+      const kids = [];
+      if (mixed && Math.abs(bal) > 0.004) kids.push({ id: uid(), kind: 'entry', book: nb.id, dir: bal < 0 ? 'out' : 'in', amt: Math.round(Math.abs(bal) * 100) / 100, date: dt, time: '', cat: t('cf_cat'), pm: '', note: t('cf_entry_note', { b: b.name }), bf: true, ts: Date.now() });
+      if (copyV) {
+        const map = {};
+        vs.forEach(v => { const nv = strip(Object.assign({}, v, { id: uid(), book: nb.id })); nv.odo = vehOdo(v); nv.start = nv.odo; map[v.id] = nv.id; kids.push(nv); });
+        rs.forEach(r => { if (map[r.veh]) kids.push(strip(Object.assign({}, r, { id: uid(), book: nb.id, veh: map[r.veh] }))); });
+      }
+      if (moveR) rcs.forEach(r => kids.push(strip(Object.assign({}, r, { id: uid(), book: nb.id }))));
+      closeSheet();
+      if (toCloud) {
+        Object.assign(nb, { cloud: true, role: 'owner', owner: me.uid, members: { [me.uid]: 'owner' }, memberUids: [me.uid], names: { [me.uid]: me.name } });
+        items[nb.id] = nb; kids.forEach(k => { items[k.id] = k; });
+        Cloud.uploadBook(nb, kids, [], t('cf_log', { b: b.name })).catch(e => toast(cloudErr(e)));
+      } else save([nb, ...kids]);
+      if (moveR) remove(rcs.map(r => r.id), t('cf_log_old', { b: name }));
+      if (arch) put(Object.assign({}, b, { archived: true }), t('cf_log_old', { b: name }));
+      openBook(nb.id);
+      toast(t('cf_done', { b: name }));
+    };
+  });
+}
+
 /* ---------- statement ready: preview, save, share ---------- */
 function canShareFile(file) {
   try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([file.blob], file.name, { type: file.blob.type })] })); } catch (e) { return false; }
@@ -1243,7 +1360,7 @@ function loadCloud() {
   document.body.appendChild(sc);
 }
 function accountHtml() {
-  const h = `<div class="sec"><h3>${esc(t('s_account'))}</h3>`;
+  const h = `<div class="sec" data-k="account"><h3>${esc(t('s_account'))}</h3>`;
   if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) return h + `<p class="note">${esc(t('cloud_not_set'))}</p></div>`;
   if (!cloudOn) return h + `<p class="note">${esc(t(cloudFail ? 'cloud_failed' : 'cloud_loading'))}</p></div>`;
   if (!me) return h + `<p class="note">${esc(t('signin_why'))}</p><div class="tools"><button class="primary" id="gIn">${esc(t('signin_google'))}</button><button id="eIn">${esc(t('signin_email'))}</button></div></div>`;
@@ -1494,6 +1611,9 @@ $('#bmenu').onclick = () => { if (cur) bookMenu(cur); };
 $('#bnav').onclick = ev => { const b = ev.target.closest('[data-v]'); if (b && b.dataset.v !== view) { view = b.dataset.v; render(); scrollTo(0, 0); } };
 $('#addBook').onclick = () => bookForm();
 $('#demo').onclick = sample;
+$('#bkSort').onchange = ev => { S.bookSort = ev.target.value; saveS(); render(); };
+$('#bkSrch').onclick = () => { const q = $('#bkQ'); q.hidden = !q.hidden; if (q.hidden) { q.value = ''; bkQ = ''; render(); } else q.focus(); };
+$('#bkQ').oninput = ev => { bkQ = ev.target.value; render(); };
 $('#vBooks').onclick = ev => {
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
   if (o) openBook(o.dataset.open);

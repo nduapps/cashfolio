@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFolio – Terms of use</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ed);--mute:light-dark(#59625e,#9fb3a8);--g:#00995a;--line:light-dark(#e1e7e3,#1f3a2c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--g);color:#fff;padding:28px 20px}
+header h1{margin:0;font-size:30px;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:8px 20px 48px}
+h2{font-size:20px;margin:28px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--g)}
+li{margin:4px 0}
+.note{color:var(--mute);font-size:15px}
+a{color:var(--g)}
+</style>
+</head>
+<body>
+<header><h1><span class="app">CashFolio</span> terms of use</h1><p>Last updated 21 December 2026</p></header>
+<main>
+<p><strong>In short:</strong> <span class="app">CashFolio</span> is a free tool to help you keep your own money records. You are responsible for what you enter and for keeping a backup. Please use it fairly.</p>
+
+<h2>Using the app</h2>
+<p>By installing or using <span class="app">CashFolio</span> you agree to these terms. If you do not agree, please do not use the app.</p>
+
+<h2>What the app is, and is not</h2>
+<ul>
+<li>It is a record-keeping tool for cash in, cash out, income, expenses and vehicle costs.</li>
+<li>It is not a bank, wallet or payment service. It does not hold, send or receive money.</li>
+<li>It does not give financial, tax, accounting or legal advice. Check important figures yourself or with a qualified adviser.</li>
+</ul>
+
+<h2>Your records</h2>
+<ul>
+<li>You own the records you create, and you are responsible for their accuracy.</li>
+<li>Phone-only books live only on your device. If you clear the browser data, uninstall the app or lose the phone, they can be lost. Use <em>Back up now</em> in Settings regularly, or keep books in the cloud.</li>
+<li>Cloud books are stored as described in the <a href="privacy.html">privacy policy</a>.</li>
+</ul>
+
+<h2>Shared books</h2>
+<ul>
+<li>The owner of a book decides who can see or edit it and can remove members at any time.</li>
+<li>Members must enter honest records. The activity log shows who added or changed what.</li>
+<li>Only share a book with people you trust with that information.</li>
+</ul>
+
+<h2>Premium</h2>
+<ul>
+<li>Some features may need Premium. What Premium includes and its price are shown in the app before you pay.</li>
+<li>Purchases made through Google Play follow Google Play’s refund policy. Unlock codes bought directly are personal and must not be shared or resold.</li>
+</ul>
+
+<h2>Fair use</h2>
+<p>Do not use the app for anything unlawful, such as hiding fraud or laundering money, and do not try to break, overload or get around its security.</p>
+
+<h2>Availability and changes</h2>
+<ul>
+<li>The app is provided “as is”. We work to keep it reliable, but we cannot promise it will always be available or free of errors.</li>
+<li>Features may change, be added or be removed. Important changes to these terms will be shown in the app.</li>
+</ul>
+
+<h2>Limits of responsibility</h2>
+<p>As far as the law allows, we are not responsible for losses caused by wrong entries, lost data, decisions made using the app, or interruptions to the service. Nothing here removes any right you have under consumer protection law.</p>
+
+<h2>Ending use</h2>
+<p>You can stop using the app at any time. To delete your account and cloud books, use <em>Delete account</em> in Settings or see the <a href="delete-account.html">account deletion page</a>. We may suspend accounts that break these terms.</p>
+
+<h2>Law</h2>
+<p>These terms are governed by the laws of the Federal Republic of Nigeria.</p>
+
+<h2>Contact</h2>
+<p>Questions about these terms: <span class="contact"></span>.</p>
+<p class="note"><a href="./">Back to the app</a></p>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const C = window.CONFIG || {};
+  const name = C.APP_NAME || 'CashFolio';
+  document.querySelectorAll('.app').forEach(el => { el.textContent = name; });
+  document.title = name + ' – Terms of use';
+  const contact = C.SUPPORT_EMAIL || '';
+  document.querySelectorAll('.contact').forEach(el => {
+    if (contact) { const a = document.createElement('a'); a.href = 'mailto:' + contact; a.textContent = contact; el.appendChild(a); }
+    else el.textContent = 'the email address shown in the app listing';
+  });
+}
+</script>
+</body>
+</html>
