@@ -1,13 +1,13 @@
-CashFolio – Phase 3
+CashFolio – Phase 4 files (Android app and iPhone support)
 
-Updating from Phase 2:
-1. Upload EVERYTHING in this folder to your cashfolio GitHub repository (Add file > Upload files). Same-name files are replaced.
-   firebase-config.js in this folder already contains your Firebase settings, so replacing it is safe.
-2. Phones pick up the update automatically (version cashfolio-v3.0.0 in sw.js).
+Upload these to nduapps/cashfolio on GitHub (Add file > Upload files). They replace the old copies.
+This folder deliberately has NO config.js and NO firebase-config.js, so your own settings are kept.
 
-Setting up Premium (details in the Phase 3 guide):
-3. Open "CashFolio Admin - keep private.html" on your computer (it is NOT in this folder; never upload it). Create keys.
-4. Paste the public key line into config.js (PREMIUM_PUBLIC_KEY), set PRICES, PAY_LINK, SUPPORT_WHATSAPP and SUPPORT_EMAIL.
-5. When ready to charge: set ENFORCE_LIMITS: true and SYNC_FOR_ALL: false in config.js, and raise VERSION in sw.js.
+New or changed:
+- app.js, index.html, lang/en.js, lang/fr.js, sw.js (version cashfolio-v4.0.0)
+- manifest.webmanifest (app id, language, store screenshots)
+- delete-account.html (web page Google Play asks for)
+- icons/apple-touch-icon.png (iPhone home screen icon)
+- screens/ (screenshots used by the install screen)
 
-Privacy policy for the Play Store: https://YOUR-USERNAME.github.io/cashfolio/privacy.html
+Then follow "CashFolio Phase 4 - Google Play and iPhone Guide.docx".

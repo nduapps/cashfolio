@@ -39,14 +39,18 @@ function startBooks() {
     snap.docChanges().forEach(ch => {
       const id = ch.doc.id;
       if (ch.type === 'removed') { if (itemSubs[id]) { itemSubs[id](); delete itemSubs[id]; } emit('bookRemoved', id); }
-      else if (!itemSubs[id]) subItems(id);
+      // Wait until Firebase has really stored a new book before listening to its entries;
+      // listening earlier is refused because the security rules cannot see the book yet.
+      else if (!itemSubs[id] && !ch.doc.metadata.hasPendingWrites) subItems(id);
     });
     emit('books', snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })));
     mark('books', snap.metadata);
   }, fail);
 }
+const retries = {};
 function subItems(b) {
   itemSubs[b] = onSnapshot(collection(db, 'books', b, 'items'), { includeMetadataChanges: true }, snap => {
+    retries[b] = 0;
     const up = [], rm = [];
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') rm.push(ch.doc.id);
@@ -54,7 +58,14 @@ function subItems(b) {
     });
     if (up.length || rm.length) emit('items', { book: b, up, rm });
     mark('i:' + b, snap.metadata);
-  }, fail);
+  }, err => {
+    // The listener stops after an error. Try again quietly a few times (a book that was just
+    // created or joined can take a moment to reach the server) before telling the user.
+    delete itemSubs[b];
+    const n = retries[b] = (retries[b] || 0) + 1;
+    if (err && err.code === 'permission-denied' && n <= 5) setTimeout(() => { if (user && !itemSubs[b]) subItems(b); }, 1500 * n);
+    else fail(err);
+  });
 }
 const logRef = b => doc(collection(db, 'books', b, 'log'));
 const logData = text => ({ at: serverTimestamp(), uid: user.uid, name: meName(), text: String(text).slice(0, 300) });

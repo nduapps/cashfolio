@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFolio – Delete your account and data</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ed);--mute:light-dark(#59625e,#9fb3a8);--g:#00995a;--line:light-dark(#e1e7e3,#1f3a2c);--mist:light-dark(#eafaf2,#10241a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--g);color:#fff;padding:28px 20px}
+header h1{margin:0;font-size:30px;line-height:1.1}
+header p{margin:6px 0 0;opacity:.92}
+main{max-width:720px;margin:0 auto;padding:8px 20px 48px}
+h2{font-size:20px;margin:28px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--g)}
+li{margin:6px 0}
+.box{background:var(--mist);border-radius:14px;padding:14px 16px;margin:14px 0}
+.note{color:var(--mute);font-size:15px}
+a{color:var(--g)}
+</style>
+</head>
+<body>
+<header><h1>Delete your <span class="app">CashFolio</span> account</h1><p>How to delete your account and the data linked to it</p></header>
+<main>
+<h2>Option 1: in the app (immediate)</h2>
+<ol>
+<li>Open <span class="app">CashFolio</span> and go to <strong>Settings</strong>.</li>
+<li>Under <strong>Account and sync</strong>, tap <strong>Delete my account</strong>.</li>
+<li>Type <strong>DELETE</strong> to confirm and tap <strong>Delete my account</strong>.</li>
+</ol>
+<p>If the app asks you to sign in again first, sign out, sign in, and delete straight away.</p>
+
+<h2>Option 2: ask us by email</h2>
+<p>If you no longer have the app, email <span class="contact"></span> from the email address you sign in with, with the subject <strong>Delete my CashFolio account</strong>. We delete the account and data within 30 days and reply to confirm.</p>
+
+<h2>What is deleted</h2>
+<div class="box">
+<ul>
+<li>Your sign-in (name, email address and account ID).</li>
+<li>Every cloud book you own, with all its entries, vehicles, reminders, receipt photos and activity log. This removes them for everyone you shared them with.</li>
+<li>Your membership of books other people shared with you. Their books are not deleted.</li>
+</ul>
+</div>
+<h2>What is not deleted</h2>
+<ul>
+<li>Books kept only on your phone (phone-only books). Remove them in Settings, Erase all data, or by uninstalling the app.</li>
+<li>Backup or export files you saved yourself.</li>
+<li>Entries you added to someone else's shared book remain part of their book.</li>
+</ul>
+<p>Nothing is kept after deletion, except where the law requires us to keep a record of a payment.</p>
+<p class="note"><a href="privacy.html">Privacy policy</a> · <a href="./">Open <span class="app">CashFolio</span></a></p>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const C = window.CONFIG || {}, name = C.APP_NAME || 'CashFolio';
+  document.querySelectorAll('.app').forEach(el => { el.textContent = name; });
+  document.title = name + ' – Delete your account and data';
+  const contact = C.SUPPORT_EMAIL || '';
+  document.querySelectorAll('.contact').forEach(el => {
+    if (contact) { const a = document.createElement('a'); a.href = 'mailto:' + contact + '?subject=' + encodeURIComponent('Delete my ' + name + ' account'); a.textContent = contact; el.appendChild(a); }
+    else el.textContent = 'the support email shown on the app\u2019s Google Play page';
+  });
+}
+</script>
+</body>
+</html>

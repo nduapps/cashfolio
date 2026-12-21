@@ -1,4 +1,4 @@
-/* CashFolio – Phase 3 (offline first, cloud sync, sharing, approvals, statements, recurring, budgets, Premium) */
+/* CashFolio – Phase 4 (adds Android app and iPhone support) */
 (() => {
 'use strict';
 const C = window.CONFIG, EN = window.STR_EN;
@@ -38,6 +38,11 @@ let cur = null, view = 'books', sub = 'entries', rptBook = null, rptPer = 'month
 const F0 = { q: '', per: 'all', dir: '', cat: '', pm: '', veh: '', from: '', to: '', st: '' };
 let flt = Object.assign({}, F0);
 let installEvt = null, hiddenAt = 0;
+const QS = new URLSearchParams(location.search);
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+// Inside the Google Play app, Premium is included free during launch (no payments are offered there).
+const playFree = () => !!S.android && C.PLAY_FREE !== false;
 let me = null, syncPending = false, cloudOn = false, cloudFail = false, joinCode = null;
 const counts = e => !e.status || e.status === 'approved';
 const roleOf = b => b && b.cloud ? (b.role || 'viewer') : 'owner';
@@ -276,6 +281,7 @@ function renderBooks() {
   if (pend) al += `<div class="alert"><span><b>${esc(t('pending_alert', { n: pend }))}</b></span></div>`;
   if (due.length) al += `<div class="alert"><span><b>${esc(t('rem_alert', { n: due.length }))}</b> ${due.slice(0, 3).map(r => esc(r.title)).join(', ')}${due.length > 3 ? '…' : ''}</span></div>`;
   if (all('entry').filter(e => items[e.book] && !items[e.book].cloud).length >= 5 && Date.now() - (S.lastBackup || 0) > C.BACKUP_NUDGE_DAYS * 864e5) al += `<div class="alert"><span>${esc(S.lastBackup ? t('backup_nudge_old', { d: ago(S.lastBackup) }) : t('backup_nudge'))}</span><button id="nudgeBk">${esc(t('backup_now'))}</button></div>`;
+  if (IS_IOS && !STANDALONE && !S.iosHintOff) al += `<div class="alert" style="background:var(--mist);color:var(--gd)"><span>${esc(t('install_ios'))}</span><button id="iosOk">${esc(t('ok'))}</button></div>`;
   if (installEvt) al += `<div class="alert" style="background:var(--mist);color:var(--gd)"><span>${esc(t('install_hint'))}</span><button id="instBtn2">${esc(t('install'))}</button></div>`;
   $('#hAlert').innerHTML = al;
   const row = b => {
@@ -430,7 +436,7 @@ function currencyOptions(sel) {
 function opt(v, l, sel) { return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }
 function renderSettings() {
   $('#ttl').textContent = t('settings');
-  const plan = isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
+  const plan = playFree() ? t('plan_android') : isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
   $('#sBody').innerHTML = accountHtml() + `
 <div class="sec"><h3>${esc(t('s_general'))}</h3>
 <label class="row"><span>${esc(t('language'))}</span><select id="sLang">${opt('en', 'English', S.lang)}${opt('fr', 'Français (' + t('incomplete') + ')', S.lang)}</select></label>
@@ -450,8 +456,8 @@ function renderSettings() {
 <div class="row"><span>${esc(t('storage'))}<small>${esc(S.persisted ? t('storage_safe') : t('storage_not'))}</small></span></div>
 <div class="row"><span class="danger">${esc(t('erase_all'))}<small>${esc(t('erase_note'))}</small></span><button id="erase" class="danger">${esc(t('erase'))}</button></div></div>
 <div class="sec"><h3>${esc(t('s_app'))}</h3>
-${installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : `<p class="note">${esc(t('install_manual'))}</p>`}
-<div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span><button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button></div>
+${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))}</span><button id="instBtn" class="primary">${esc(t('install'))}</button></div>` : STANDALONE ? `<p class="note">${esc(t('installed_ok'))}</p>` : `<p class="note">${esc(t(IS_IOS ? 'install_ios' : 'install_manual'))}</p>`}
+<div class="row"><span>${esc(t('plan'))}<small>${esc(plan)}</small></span>${S.android ? '' : `<button id="planBtn"${isPremium() ? '' : ' class="primary"'}>${esc(t(isPremium() ? 'details' : 'go_premium'))}</button>`}</div>
 <div class="row"><span>${esc(t('intro'))}</span><button id="introBtn">${esc(t('show'))}</button></div>
 <div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
 <p class="note">${esc(C.APP_NAME)} ${esc(C.VERSION)}</p></div>`;
@@ -757,7 +763,7 @@ function entryView(e) {
 
 /* ---------- Phase 3: Premium ---------- */
 function isPremium() {
-  if (C.IS_PREMIUM) return true;
+  if (C.IS_PREMIUM || playFree()) return true;
   const p = S.premium;
   if (!p || !p.u || p.u < today()) return false;
   return !p.e || !!(me && me.email && me.email.toLowerCase() === p.e.toLowerCase());
@@ -1006,6 +1012,7 @@ function deleteAccountForm() {
 /* ---------- account, sharing, activity ---------- */
 function cloudErr(e) {
   const c = (e && e.code) || '';
+  if (IS_IOS && /popup|web-storage-unsupported|operation-not-supported/.test(c)) return t('err_ios_google');
   if (/popup-closed|cancelled-popup/.test(c)) return t('err_cancelled');
   if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return t('err_login');
   if (/email-already-in-use/.test(c)) return t('err_email_used');
@@ -1413,6 +1420,7 @@ $('#vBooks').onclick = ev => {
   else if (ev.target.id === 'archT') { showArch = !showArch; render(); }
   else if (ev.target.id === 'nudgeBk') backup();
   else if (ev.target.id === 'instBtn2') doInstall();
+  else if (ev.target.id === 'iosOk') { S.iosHintOff = true; saveS(); render(); }
 };
 $('#vBooks').onkeydown = ev => { const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
@@ -1470,6 +1478,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     (await DB.all()).forEach(o => { items[o.id] = o; });
   } catch (e) { storageOK = false; }
   L = LANGS[S.lang] || EN;
+  if (QS.get('app') === 'android' || document.referrer.indexOf('android-app://') === 0) {
+    if (!S.android) { S.android = true; saveS(); }
+    history.replaceState(history.state, '', location.pathname + location.hash);
+  }
   checkJoin();
   applyTheme(); applyI18n(); render();
   loadCloud();

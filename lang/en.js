@@ -204,6 +204,12 @@ window.STR_EN = {
   opening_balance: 'Opening balance', closing_balance: 'Closing balance', no_entries_period: 'No entries in this period',
   pdf_done: 'PDF saved. Check your Downloads.', pdf_fail: 'Could not make the PDF.', pdf_load_fail: 'Could not load the PDF maker. Open the app once with internet, then try again.',
 
+  // ---- Phase 4: Android and iPhone ----
+  plan_android: 'All Premium features are included in the Android app',
+  install_ios: 'On iPhone: tap the Share button in Safari, then Add to Home Screen, then Add. CashFolio then opens like an app and keeps working offline.',
+  installed_ok: 'CashFolio is installed on this device.',
+  err_ios_google: 'Google sign-in did not finish on this iPhone. Use Sign in with email instead, or open CashFolio in Safari and try again.',
+
   // limits
   limit_title: 'Free plan limit', limit_books: 'The free plan allows {n} books.', limit_vehicles: 'The free plan allows {n} vehicle.',
   limit_reminders: 'The free plan allows {n} reminders.', limit_premium: 'Premium removes these limits.',
