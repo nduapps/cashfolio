@@ -12,7 +12,12 @@ window.STR_EN = {
   storage_fail: 'This browser is not saving data. Avoid private or incognito mode.',
 
   // home
-  this_month_all: 'This month, all books', money_in: 'Money in', money_out: 'Money out',
+  this_month_all: 'This month, all books', this_month_counted: 'This month, counted books', not_in_total: 'Not in totals',
+  not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',
+  total_exclude: "Don't count in overall totals", total_include: 'Count in overall totals',
+  total_excluded: '{b} no longer counts in your overall totals', total_included: '{b} now counts in your overall totals',
+  odo_unit: 'Odometer reads in', dist_unit: 'Distance unit',
+  money_in: 'Money in', money_out: 'Money out',
   in_short: 'in', out_short: 'out', add_book: 'Add new book',
   no_books: 'No books yet. A book can track collections, spending, income and expenses, or a full cashbook.',
   try_sample: 'Try a sample book', updated: 'Updated {t}',
@@ -90,7 +95,7 @@ window.STR_EN = {
   s_general: 'General', language: 'Language', incomplete: 'incomplete', default_currency: 'Default currency',
   default_currency_note: 'Used for new books. Each book can have its own.', date_format: 'Date format',
   theme: 'Appearance', theme_system: 'Match phone', theme_light: 'Light', theme_dark: 'Dark',
-  s_units: 'Units', distance: 'Distance', u_km: 'Kilometres', u_mi: 'Miles', fuel_unit: 'Fuel',
+  s_units: 'Units', distance: 'Distance (default for new vehicles)', u_km: 'Kilometres', u_mi: 'Miles', fuel_unit: 'Fuel',
   u_L: 'Litres', u_galUS: 'Gallons (US)', u_galUK: 'Gallons (UK)',
   pay_modes_h: 'Payment modes', pay_modes_note: 'One per line. The first one is the default.',
   s_security: 'Security', pin_lock: 'PIN lock', pin_on: 'On. The app locks when opened and after a minute away.', pin_off: 'Off',

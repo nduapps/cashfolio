@@ -94,13 +94,14 @@ function ago(ts) {
 
 /* ---------- units (stored as km and litres) ---------- */
 const KM_MI = 1.609344, GAL = { galUS: 3.785411784, galUK: 4.54609 };
-const distIn = v => v == null ? null : (S.dist === 'mi' ? v * KM_MI : v);
-const distOut = v => S.dist === 'mi' ? v / KM_MI : v;
+const distIn = (v, u) => v == null ? null : ((u || S.dist) === 'mi' ? v * KM_MI : v);
+const distOut = (v, u) => (u || S.dist) === 'mi' ? v / KM_MI : v;
+const uOf = v => (v && v.unit) || S.dist;
 const volIn = v => v == null ? null : (GAL[S.vol] ? v * GAL[S.vol] : v);
 const volOut = v => GAL[S.vol] ? v / GAL[S.vol] : v;
-const dU = () => S.dist === 'mi' ? 'mi' : 'km';
+const dU = u => (u || S.dist) === 'mi' ? 'mi' : 'km';
 const vU = () => S.vol === 'L' ? 'L' : 'gal';
-const showDist = km => nf0.format(Math.round(distOut(km))) + ' ' + dU();
+const showDist = (km, u) => nf0.format(Math.round(distOut(km, u))) + ' ' + dU(u);
 function econ(kmL) {
   if (!kmL) return '—';
   switch (S.econ) {
@@ -112,6 +113,7 @@ function econ(kmL) {
 }
 
 /* ---------- data ---------- */
+const inTotal = b => !(S.noTotal || []).includes(b.id);
 const all = (kind, book) => Object.values(items).filter(x => x.kind === kind && (!book || x.book === book));
 const lastTs = b => { let m = 0; for (const x of Object.values(items)) if (x.kind === 'entry' && x.book === b && (x.upd || 0) > m) m = x.upd; return m; };
 const bookList = () => all('book').sort((a, b) => (lastTs(b.id) || b.created || 0) - (lastTs(a.id) || a.created || 0));
@@ -224,8 +226,9 @@ function remState(r) {
   }
   if (r.dueKm) {
     const left = r.dueKm - odo;
-    if (left < 0) { st = 'over'; why.push(t('dist_over', { n: showDist(-left) })); }
-    else { if (left <= C.DUE_SOON_KM && st !== 'over') st = 'soon'; why.push(t('dist_left', { at: showDist(r.dueKm), n: showDist(left) })); }
+    const u = uOf(v);
+    if (left < 0) { st = 'over'; why.push(t('dist_over', { n: showDist(-left, u) })); }
+    else { if (left <= C.DUE_SOON_KM && st !== 'over') st = 'soon'; why.push(t('dist_left', { at: showDist(r.dueKm, u), n: showDist(left, u) })); }
   }
   return { st, why: why.join(' · ') };
 }
@@ -264,7 +267,7 @@ function renderBooks() {
   const [a, z] = monthRange(0), byC = {};
   for (const e of all('entry')) {
     const b = items[e.book];
-    if (!b || b.archived || e.xfer || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
+    if (!b || b.archived || !inTotal(b) || e.xfer || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
     const c = b.currency || S.currency;
     byC[c] = byC[c] || { i: 0, o: 0 };
     if (e.dir === 'in') byC[c].i += e.amt; else byC[c].o += e.amt;
@@ -273,8 +276,10 @@ function renderBooks() {
   $('#hNet').textContent = money(m.i - m.o, main);
   $('#hIn').textContent = money(m.i, main);
   $('#hOut').textContent = money(m.o, main);
-  $('#hN').textContent = act.length;
-  $('#hOther').innerHTML = cs.filter(c => c !== main).map(c => `<span>${esc(c)}: ${esc(t('in_short'))} ${money(byC[c].i, c)} · ${esc(t('out_short'))} ${money(byC[c].o, c)}</span>`).join('');
+  const cnt = act.filter(inTotal), skip = act.length - cnt.length;
+  $('#hN').textContent = cnt.length;
+  $('#hTtl').textContent = t(skip ? 'this_month_counted' : 'this_month_all');
+  $('#hOther').innerHTML = cs.filter(c => c !== main).map(c => `<span>${esc(c)}: ${esc(t('in_short'))} ${money(byC[c].i, c)} · ${esc(t('out_short'))} ${money(byC[c].o, c)}</span>`).join('') + (skip ? `<span>${esc(t(skip === 1 ? 'not_counted_1' : 'not_counted_n', { n: skip }))}</span>` : '');
   let al = '';
   const due = dueRems();
   const pend = all('entry').filter(e => e.status === 'pending' && items[e.book] && isOwnerB(items[e.book]) && !items[e.book].archived).length;
@@ -286,7 +291,7 @@ function renderBooks() {
   $('#hAlert').innerHTML = al;
   const row = b => {
     const h = headline(b, modeEntries(b));
-    return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${b.cloud ? esc(t(roleOf(b) === 'owner' ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b))) + ' · ' : ''}${esc(t('mode_' + b.mode))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
+    return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${b.cloud ? esc(t(roleOf(b) === 'owner' ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b))) + ' · ' : ''}${esc(t('mode_' + b.mode))}${inTotal(b) ? '' : ' · ' + esc(t('not_in_total'))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
   };
   $('#books').innerHTML = act.map(row).join('');
   $('#hEmpty').hidden = bl.length > 0;
@@ -354,7 +359,7 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   if (!desc.length) h += `<div class="empty">${esc(total ? t('no_match') : t('no_entries'))}</div>`;
   for (const e of desc.slice(0, limit)) {
     if (e.date !== d) { d = e.date; h += `<div class="day">${esc(fmtDate(d))}</div>`; }
-    const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
+    const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
     h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
@@ -362,10 +367,10 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   $('#ents').innerHTML = h;
 }
 
-function kpis(s, b) {
+function kpis(s, b, u) {
   const k = [[t('total_spent'), money(s.spend, b.currency)]];
   if (b.mode !== 'out' && b.mode !== 'in' && s.income) k.push([t('profit_vehicle'), money(s.income - s.spend, b.currency)]);
-  k.push([t('odometer'), s.now ? showDist(s.now) : '—'], [t('fuel_economy'), econ(s.kmL)], [t('cost_per', { u: dU() }), s.cpk ? money(Math.round(s.cpk / distOut(1) * 100) / 100, b.currency) : '—']);
+  k.push([t('odometer'), s.now ? showDist(s.now, u) : '—'], [t('fuel_economy'), econ(s.kmL)], [t('cost_per', { u: dU(u) }), s.cpk ? money(Math.round(s.cpk / distOut(1, u) * 100) / 100, b.currency) : '—']);
   return `<div class="kpis">${k.map(([a, v]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
 }
 function renderVehicles(b) {
@@ -375,7 +380,7 @@ function renderVehicles(b) {
   if (!vs.length) h += `<div class="empty">${esc(t('no_vehicles'))}</div>`;
   for (const v of vs) {
     const s = vstats(v);
-    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b)}<div class="btns"${canEdit(b) ? '' : ' hidden'}><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
+    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b, uOf(v))}<div class="btns"${canEdit(b) ? '' : ' hidden'}><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
   }
   if (canEdit(b)) h += `<div class="tools"><button class="primary" data-act="addVeh">${esc(t('add_vehicle'))}</button>${vs.length ? `<button data-act="addRem">${esc(t('add_reminder'))}</button>` : ''}</div>`;
   if (vs.length) h += `<div class="card"><h3>${esc(t('service_rems'))}</h3>${rs.length ? rs.map(([r, s]) => `<div class="rem"><span class="dot ${s.st}"></span><div><b>${esc(r.title)}</b><span class="${s.st === 'over' ? 'over' : ''}">${esc(items[r.veh] ? items[r.veh].name : '')} · ${esc(s.why)}</span></div>${canEdit(b) ? `<button data-act="done" data-id="${esc(r.id)}">${esc(t('done'))}</button><button class="dots" data-act="editRem" data-id="${esc(r.id)}" aria-label="${esc(t('edit'))}">⋮</button>` : ''}</div>`).join('') : `<p class="sub">${esc(t('no_rems'))}</p>`}</div>`;
@@ -420,7 +425,7 @@ function renderReports() {
   }).join('')}</div>`;
   h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
   h += `<div class="card"><h3>${esc(t('by_pay_mode'))}</h3>${bars(group(f, e => e.pm), ds.includes('out') ? '' : 'g', c)}</div>`;
-  if (b.vehicles) all('vehicle', b.id).forEach(v => { const vs = vstats(v, f); h += `<div class="card"><h3>${esc(v.name)}</h3>${kpis(vs, b)}${bars(group(f.filter(e => e.veh === v.id && e.dir === 'out'), e => e.cat), '', c)}</div>`; });
+  if (b.vehicles) all('vehicle', b.id).forEach(v => { const vs = vstats(v, f); h += `<div class="card"><h3>${esc(v.name)}</h3>${kpis(vs, b, uOf(v))}${bars(group(f.filter(e => e.veh === v.id && e.dir === 'out'), e => e.cat), '', c)}</div>`; });
   $('#rBody').innerHTML = h;
 }
 
@@ -606,6 +611,7 @@ function bookMenu(id) {
   else if (cloudOn) h += btn('mU', t(me ? 'move_cloud' : 'signin_to_share'));
   if (canEdit(b)) h += btn('mR', t('recurring'));
   if (canEdit(b) && dirsOf(b).includes('out') && xferTargets(id).length) h += btn('mT', t('transfer_title'));
+  if (!b.archived) h += btn('mN', t(inTotal(b) ? 'total_exclude' : 'total_include'));
   h += btn('mP', t('pdf_statement'));
   h += btn('mC', t('export_csv'));
   if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
@@ -621,6 +627,12 @@ function bookMenu(id) {
     on('mR', () => recurringSheet(id));
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
+    on('mN', () => {
+      const was = inTotal(b), l = (S.noTotal || []).filter(x => x !== id);
+      if (was) l.push(id);
+      S.noTotal = l; saveS(); closeSheet(); render();
+      toast(t(was ? 'total_excluded' : 'total_included', { b: b.name }));
+    });
     on('mA', () => { closeSheet(); put(Object.assign({}, b, { archived: !b.archived }), t(b.archived ? 'unarchived' : 'archived')); toast(t(b.archived ? 'unarchived' : 'archived')); });
     on('mX', () => leaveBook(id));
     on('mD', () => {
@@ -663,7 +675,7 @@ function entryForm(dir, e, pre) {
   dir = e.dir;
   const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = S.payModes || arr('pay_modes');
   if (b.vehicles && !e.id && !e.veh && vs.length === 1 && !pre) e.veh = vs[0].id;
-  const odoV = e.odo ? Math.round(distOut(e.odo)) : '', qtyV = e.qty ? +volOut(e.qty).toFixed(2) : '';
+  const odoV = e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', qtyV = e.qty ? +volOut(e.qty).toFixed(2) : '';
   const both = ds.length > 1 || !ds.includes(dir);
   const reviewing = own && b.cloud && e.status === 'pending';
   openSheet(`<form id="ef" novalidate><h2>${esc(e.id ? t('edit_entry') : dirLabel(b, dir))}</h2>
@@ -677,7 +689,7 @@ ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${di
 <label class="f">${esc(t('category'))}<input id="eCat" list="catL" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_ph'))}"></label><datalist id="catL">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
 ${chipsHtml('eCats', cats, e.cat, 'c')}
 <div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
-${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id="eVeh"><option value="">${esc(t('none'))}</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === e.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f">${esc(t('odometer'))} (${dU()})<input id="eOdo" inputmode="numeric" value="${odoV}" placeholder="${esc(t('optional'))}"></label></div>
+${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id="eVeh"><option value="">${esc(t('none'))}</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === e.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f"><span id="eOdoL">${esc(t('odometer'))} (${dU(uOf(items[e.veh]))})</span><input id="eOdo" inputmode="numeric" value="${odoV}" placeholder="${esc(t('optional'))}"></label></div>
 <div class="g2"><label class="f">${esc(t('fuel_qty'))} (${vU()})<input id="eQty" inputmode="decimal" value="${qtyV}" placeholder="${esc(t('for_economy'))}"></label><label class="sw"><span>${esc(t('is_service'))}</span><input type="checkbox" id="eSvc"${e.svc ? ' checked' : ''}></label></div>` : ''}
 <div class="f"><span id="rLbl">${esc(t('receipt_photo'))}</span><div class="rc"><img id="rImg" alt="" hidden><div class="btns"><button type="button" id="rAdd">${esc(t(e.hasReceipt ? 'change_photo' : 'add_photo'))}</button><button type="button" id="rView" hidden>${esc(t('view'))}</button><button type="button" id="rDel" class="danger"${e.hasReceipt ? '' : ' hidden'}>${esc(t('remove'))}</button></div></div><input type="file" id="rFile" accept="image/*" hidden></div>
 <p class="err" id="eErr"></p>
@@ -685,7 +697,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
     let pm = e.pm || '', rData = null, rDrop = false, shown = null;
     const collect = () => {
       const o = { id: e.id, ts: e.ts, dir, amt: num(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat'), pm };
-      if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo'))); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
+      if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo')), uOf(items[o.veh])); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
     const img = s.querySelector('#rImg'), showR = d => { shown = d; img.src = d; img.hidden = false; s.querySelector('#rView').hidden = false; };
@@ -696,6 +708,8 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       s.querySelector('#rLbl').textContent = t('receipt_photo') + (need ? ' (' + t('required') + ')' : '');
     };
     s.querySelector('#eAmt').oninput = apNote; apNote();
+    const eVeh = s.querySelector('#eVeh');
+    if (eVeh) eVeh.addEventListener('change', () => { s.querySelector('#eOdoL').textContent = t('odometer') + ' (' + dU(uOf(items[eVeh.value])) + ')'; });
     s.querySelector('#rAdd').onclick = () => s.querySelector('#rFile').click();
     s.querySelector('#rFile').onchange = async ev => {
       const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
@@ -752,7 +766,7 @@ function entryView(e) {
   const b = items[e.book], vn = items[e.veh];
   const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), e.pm || '—']];
   if (vn) rows.push([t('vehicle'), vn.name]);
-  if (e.odo) rows.push([t('odometer'), showDist(e.odo)]);
+  if (e.odo) rows.push([t('odometer'), showDist(e.odo, uOf(vn))]);
   if (e.byName) rows.push([t('added_by'), e.byName]);
   if (e.status) rows.push([t('status'), t('st_' + e.status)]);
   openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px"><p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p><div class="acts"><button data-close>${esc(t('close'))}</button></div>`, s => {
@@ -1197,25 +1211,35 @@ function vehForm(v) {
   openSheet(`<form id="vf" novalidate><h2>${esc(t(v.id ? 'edit_vehicle' : 'add_vehicle'))}</h2>
 <label class="f">${esc(t('vehicle_name'))}<input id="vName" value="${esc(v.name || '')}" placeholder="${esc(t('vehicle_name_ph'))}" data-focus></label>
 <label class="f">${esc(t('plate'))}<input id="vPlate" value="${esc(v.plate || '')}" placeholder="${esc(t('optional'))}"></label>
-<label class="f">${esc(t('odo_now'))} (${dU()})<input id="vOdo" inputmode="numeric" value="${v.odo ? Math.round(distOut(v.odo)) : ''}" placeholder="${esc(t('optional'))}"></label>
+<div class="f">${esc(t('odo_unit'))}<div class="chips seg" id="vUnit"><button type="button" data-u="km" class="${uOf(v) === 'km' ? 'on' : ''}">${esc(t('u_km'))}</button><button type="button" data-u="mi" class="${uOf(v) === 'mi' ? 'on' : ''}">${esc(t('u_mi'))}</button></div></div>
+<label class="f"><span id="vOdoL">${esc(t('odo_now'))} (${dU(uOf(v))})</span><input id="vOdo" inputmode="numeric" value="${v.odo ? Math.round(distOut(v.odo, uOf(v))) : ''}" placeholder="${esc(t('optional'))}"></label>
 <p class="err" id="vErr"></p><div class="acts">${v.id ? `<button type="button" class="danger" id="vDel">${esc(t('remove'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+    let unit = uOf(v);
+    s.querySelector('#vUnit').onclick = ev => {
+      const c = ev.target.closest('[data-u]'); if (!c || c.dataset.u === unit) return;
+      const inp = s.querySelector('#vOdo'), x = num(inp.value);
+      if (x) inp.value = Math.round(distOut(distIn(x, unit), c.dataset.u));
+      unit = c.dataset.u;
+      s.querySelectorAll('#vUnit button').forEach(b => b.classList.toggle('on', b === c));
+      s.querySelector('#vOdoL').textContent = t('odo_now') + ' (' + dU(unit) + ')';
+    };
     if (v.id) s.querySelector('#vDel').onclick = () => { const rs = all('rem', v.book).filter(r => r.veh === v.id); ask(t('remove_vehicle_q', { v: v.name, n: rs.length }), t('remove'), () => remove([v.id, ...rs.map(r => r.id)], t('log_vehicle_removed', { v: v.name }))); };
     s.querySelector('#vf').onsubmit = ev => {
       ev.preventDefault();
       const n = val(s, 'vName'); if (!n) { s.querySelector('#vErr').textContent = t('err_name'); return; }
-      const o = distIn(num(val(s, 'vOdo'))) || 0;
-      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate: val(s, 'vPlate'), odo: o, start: v.id ? (v.start || o) : o }), t('log_vehicle', { v: n }));
+      const o = distIn(num(val(s, 'vOdo')), unit) || 0, plate = val(s, 'vPlate');
+      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate, unit, odo: o, start: v.id ? (v.start || o) : o }), t('log_vehicle', { v: n }));
     };
   });
 }
 function odoForm(v) {
-  openSheet(`<form id="of" novalidate><h2>${esc(t('update_odo'))}</h2><p>${esc(t('odo_last', { v: v.name, n: showDist(vehOdo(v)) }))}</p><label class="f">${esc(t('new_reading'))} (${dU()})<input id="oOdo" inputmode="numeric" data-focus></label><p class="err" id="oErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+  openSheet(`<form id="of" novalidate><h2>${esc(t('update_odo'))}</h2><p>${esc(t('odo_last', { v: v.name, n: showDist(vehOdo(v), uOf(v)) }))}</p><label class="f">${esc(t('new_reading'))} (${dU(uOf(v))})<input id="oOdo" inputmode="numeric" data-focus></label><p class="err" id="oErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     s.querySelector('#of').onsubmit = ev => {
       ev.preventDefault();
-      const o = distIn(num(val(s, 'oOdo')));
+      const o = distIn(num(val(s, 'oOdo')), uOf(v));
       if (!(o > 0)) { s.querySelector('#oErr').textContent = t('err_reading'); return; }
       if (o < vehOdo(v) - 0.5) { s.querySelector('#oErr').textContent = t('err_lower'); return; }
-      closeSheet(); put(Object.assign({}, v, { odo: o }), t('log_odo', { v: v.name, n: showDist(o) })); toast(t('odo_updated'));
+      closeSheet(); put(Object.assign({}, v, { odo: o }), t('log_odo', { v: v.name, n: showDist(o, uOf(v)) })); toast(t('odo_updated'));
     };
   });
 }
@@ -1224,15 +1248,21 @@ function remForm(r) {
   if (!r && blocked('reminders')) return;
   r = r || { veh: vs[0] && vs[0].id, cat: '' };
   const pre = arr('presets');
-  const kmV = x => x ? Math.round(distOut(x)) : '';
+  let u = uOf(items[r.veh]);
+  const kmV = x => x ? Math.round(distOut(x, u)) : '';
   openSheet(`<form id="rf" novalidate><h2>${esc(t(r.id ? 'edit_reminder' : 'new_reminder'))}</h2>
 ${r.id ? '' : `<div class="chips" id="rPre">${pre.map((p, i) => `<button type="button" data-p="${i}">${esc(p[0])}</button>`).join('')}</div>`}
 <label class="f">${esc(t('what_due'))}<input id="rTitle" value="${esc(r.title || '')}" placeholder="${esc(pre[0][0])}"></label>
 <div class="g2"><label class="f">${esc(t('vehicle'))}<select id="rVeh">${vs.map(v => `<option value="${esc(v.id)}"${v.id === r.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f">${esc(t('cost_cat'))}<input id="rCat" list="rcL" value="${esc(r.cat || '')}"></label></div><datalist id="rcL">${(arr('vcats').out || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-<div class="g2"><label class="f">${esc(t('due_date'))}<input type="date" id="rDate" value="${esc(r.dueDate || '')}"></label><label class="f">${esc(t('due_at'))} (${dU()})<input id="rKm" inputmode="numeric" value="${kmV(r.dueKm)}"></label></div>
-<div class="g2"><label class="f">${esc(t('repeat_dist'))} (${dU()})<input id="rEk" inputmode="numeric" value="${kmV(r.everyKm)}"></label><label class="f">${esc(t('repeat_months'))}<input id="rEm" inputmode="numeric" value="${r.everyMonths || ''}"></label></div>
+<div class="g2"><label class="f">${esc(t('due_date'))}<input type="date" id="rDate" value="${esc(r.dueDate || '')}"></label><label class="f"><span class="rU" data-k="due_at">${esc(t('due_at'))} (${dU(u)})</span><input id="rKm" inputmode="numeric" value="${kmV(r.dueKm)}"></label></div>
+<div class="g2"><label class="f"><span class="rU" data-k="repeat_dist">${esc(t('repeat_dist'))} (${dU(u)})</span><input id="rEk" inputmode="numeric" value="${kmV(r.everyKm)}"></label><label class="f">${esc(t('repeat_months'))}<input id="rEm" inputmode="numeric" value="${r.everyMonths || ''}"></label></div>
 <p class="err" id="rErr"></p><div class="acts">${r.id ? `<button type="button" class="danger" id="rDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     const pc = s.querySelector('#rPre');
+    s.querySelector('#rVeh').onchange = () => {
+      const nu = uOf(items[val(s, 'rVeh')]); if (nu === u) return;
+      ['rKm', 'rEk'].forEach(id => { const inp = s.querySelector('#' + id), x = num(inp.value); if (x) inp.value = Math.round(distOut(distIn(x, u), nu)); });
+      u = nu; s.querySelectorAll('.rU').forEach(el => { el.textContent = t(el.dataset.k) + ' (' + dU(u) + ')'; });
+    };
     if (pc) pc.onclick = ev => {
       const c = ev.target.closest('[data-p]'); if (!c) return;
       const p = pre[+c.dataset.p], v = items[val(s, 'rVeh')];
@@ -1245,11 +1275,13 @@ ${r.id ? '' : `<div class="chips" id="rPre">${pre.map((p, i) => `<button type="b
     if (r.id) s.querySelector('#rDel').onclick = () => { closeSheet(); remove([r.id], t('log_rem_deleted', { x: r.title })); toast(t('rem_deleted')); };
     s.querySelector('#rf').onsubmit = ev => {
       ev.preventDefault();
-      const ti = val(s, 'rTitle'), d = val(s, 'rDate'), k = distIn(num(val(s, 'rKm')));
+      const ti = val(s, 'rTitle'), d = val(s, 'rDate'), k = distIn(num(val(s, 'rKm')), u);
       if (!ti) { s.querySelector('#rErr').textContent = t('err_what'); return; }
       if (!d && !k) { s.querySelector('#rErr').textContent = t('err_due'); return; }
+      // read every field before the form closes (closing empties it)
+      const rec = Object.assign({}, r, { id: r.id || uid(), kind: 'rem', book: b.id, veh: val(s, 'rVeh'), title: ti, cat: val(s, 'rCat'), dueDate: d, dueKm: k || null, everyKm: distIn(num(val(s, 'rEk')), u) || null, everyMonths: num(val(s, 'rEm')) || null });
       closeSheet();
-      put(Object.assign({}, r, { id: r.id || uid(), kind: 'rem', book: b.id, veh: val(s, 'rVeh'), title: ti, cat: val(s, 'rCat'), dueDate: d, dueKm: k || null, everyKm: distIn(num(val(s, 'rEk'))) || null, everyMonths: num(val(s, 'rEm')) || null }), t('log_rem', { x: ti }));
+      put(rec, t('log_rem', { x: ti }));
     };
   });
 }
@@ -1318,11 +1350,11 @@ const safeName = s => String(s).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'C
 function exportCSV(id) {
   const b = items[id], vn = {}; all('vehicle', id).forEach(v => vn[v.id] = v.name);
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
-  const rows = [[t('date'), t('time'), t('entry_type'), t('amount'), t('currency'), t('category'), t('pay_mode'), t('remark')].concat(b.vehicles ? [t('vehicle'), t('odometer') + ' (' + dU() + ')', t('fuel_qty') + ' (' + vU() + ')'] : []).concat(b.mode === 'mixed' ? [t('balance')] : []).concat(b.cloud ? [t('status'), t('added_by')] : [])];
+  const rows = [[t('date'), t('time'), t('entry_type'), t('amount'), t('currency'), t('category'), t('pay_mode'), t('remark')].concat(b.vehicles ? [t('vehicle'), t('odometer'), t('dist_unit'), t('fuel_qty') + ' (' + vU() + ')'] : []).concat(b.mode === 'mixed' ? [t('balance')] : []).concat(b.cloud ? [t('status'), t('added_by')] : [])];
   let bal = 0;
   for (const e of sorted(all('entry', id))) {
     if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt;
-    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo)) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []));
+    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []));
   }
   download(safeName(b.name) + ' ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 }

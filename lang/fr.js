@@ -512,5 +512,15 @@ window.STR_FR = {
  vcats: {},
  presets: [],
  sample_name: "",
- sample: []
+ sample: [],
+ this_month_counted: "",
+ not_in_total: "",
+ not_counted_1: "",
+ not_counted_n: "",
+ total_exclude: "",
+ total_include: "",
+ total_excluded: "",
+ total_included: "",
+ odo_unit: "",
+ dist_unit: ""
 };
