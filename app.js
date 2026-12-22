@@ -335,13 +335,13 @@ function renderBooks() {
   const shownA = srt(act.filter(match));
   if (q) $('#books').innerHTML = shownA.map(row).join('');
   else {
-    const gs = grpNames(), closed = S.grpClosed || [];
+    const gs = grpNames(), opened = S.grpOpen || [];
     const ghead = g => {
-      const mem = srt(grpBooks(g)), r = grpSums(g), m = r.by[r.main], open = !closed.includes(g), cnt = mem.filter(inTotal).length;
+      const mem = srt(grpBooks(g)), r = grpSums(g), m = r.by[r.main], open = opened.includes(g), cnt = mem.filter(inTotal).length;
       const tot = cnt === mem.length ? '' : ' · ' + t(cnt ? 'grp_some_counted' : 'not_in_total', { n: cnt });
       const others = r.cs.slice(1).map(c => `<small class="go">${esc(c)}: ${esc(t('in_short'))} ${money(r.by[c].i, c)} · ${esc(t('out_short'))} ${money(r.by[c].o, c)} · ${esc(t('balance'))} ${money(r.by[c].n, c)}</small>`).join('');
       return `<li class="grp${open ? ' open' : ''}"><div class="gh" data-gtog="${grpIdx(g)}" role="button" tabindex="0" aria-expanded="${open}"><span class="chev" aria-hidden="true">›</span><span class="gnm"><b>${esc(g)}</b><small>${esc(t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }))}${esc(tot)} · ${esc(t('all_time'))}</small></span><button class="dots" data-gmenu="${grpIdx(g)}" aria-label="${esc(t('grp_options'))}">⋮</button></div>
-<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">${money(m.i, r.main)}</b></div><div><span>${esc(t('money_out'))}</span><b class="out">${money(m.o, r.main)}</b></div><div><span>${esc(t('balance'))}</span><b class="${m.n < 0 ? 'out' : 'in'}">${money(m.n, r.main)}</b></div></div>${others}</li>` + (open ? mem.map(b => row(b).replace('<li class="book">', '<li class="book ing">')).join('') : '');
+${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">${money(m.i, r.main)}</b></div><div><span>${esc(t('money_out'))}</span><b class="out">${money(m.o, r.main)}</b></div><div><span>${esc(t('balance'))}</span><b class="${m.n < 0 ? 'out' : 'in'}">${money(m.n, r.main)}</b></div></div>${others}` : ''}</li>` + (open ? mem.map(b => row(b).replace('<li class="book">', '<li class="book ing">')).join('') : '');
     };
     $('#books').innerHTML = gs.map(ghead).join('') + (gs.length && shownA.some(b => !grpOf(b)) ? `<li class="glbl">${esc(t('grp_other'))}</li>` : '') + shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))).map(row).join('');
   }
@@ -789,7 +789,6 @@ ${gs.length ? `<div class="chips" id="gChips">${gs.map(g => `<button type="butto
       if (!g) { s.querySelector('#gErr').textContent = t('grp_err'); return; }
       const same = gs.find(x => x.toLowerCase() === g.toLowerCase()); if (same) g = same;
       setGroup([id], g);
-      S.grpClosed = (S.grpClosed || []).filter(x => x !== g); saveS();
       closeSheet(); render(); toast(t('grp_added', { b: b.name, g }));
     };
   });
@@ -815,7 +814,7 @@ function groupMenu(g) {
           const n = val(s2, 'gNew').replace(/\s+/g, ' ').trim();
           if (!n) { s2.querySelector('#gErr').textContent = t('grp_err'); return; }
           const m = Object.assign({}, S.groups || {}); Object.keys(m).forEach(id => { if (m[id] === g) m[id] = n; });
-          S.groups = m; S.grpClosed = (S.grpClosed || []).map(x => x === g ? n : x); saveS();
+          S.groups = m; S.grpOpen = (S.grpOpen || []).map(x => x === g ? n : x); saveS();
           if (rptBook === 'g:' + g) rptBook = 'g:' + n;
           closeSheet(); render(); toast(t('saved'));
         };
@@ -1829,7 +1828,7 @@ $('#vBooks').onclick = ev => {
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
   const gm = ev.target.closest('[data-gmenu]'), gt = ev.target.closest('[data-gtog]');
   if (gm) groupMenu(grpNames()[+gm.dataset.gmenu]);
-  else if (gt) { const g = grpNames()[+gt.dataset.gtog], l = (S.grpClosed || []).filter(x => x !== g); if (!(S.grpClosed || []).includes(g)) l.push(g); S.grpClosed = l; saveS(); render(); }
+  else if (gt) { const g = grpNames()[+gt.dataset.gtog], was = (S.grpOpen || []).includes(g), l = (S.grpOpen || []).filter(x => x !== g); if (!was) l.push(g); S.grpOpen = l; saveS(); render(); }
   else if (o) openBook(o.dataset.open);
   else if (m) bookMenu(m.dataset.menu);
   else if (ev.target.id === 'archT') { showArch = !showArch; render(); }

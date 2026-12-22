@@ -227,7 +227,7 @@ table.plans thead th:first-child{text-align:left}
 .updbar span{flex:1}
 .updbar button{background:#fff;color:#0b1a12;border:0;border-radius:12px;padding:10px 16px;font-weight:700;min-height:44px}
 /* book groups */
-.grp{list-style:none;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:6px 14px 12px;margin:12px 0 4px}
+.grp{list-style:none;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:6px 14px;margin:12px 0 4px}.grp.open{padding-bottom:12px}
 .grp .gh{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:48px}
 .grp .chev{font-size:24px;line-height:1;color:var(--gd);transition:transform .15s;width:18px;text-align:center}
 .grp.open .chev{transform:rotate(90deg)}
