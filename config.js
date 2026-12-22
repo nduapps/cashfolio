@@ -3,7 +3,7 @@
    so phones pick up the new files. */
 window.CONFIG = {
   APP_NAME: 'CashFolio',
-  VERSION: '4.6.1',
+  VERSION: '4.6.2',
 
   // Free-plan limits. false = no limits (good while you test).
   // Set to true when Premium can be bought, so free users see the limits.
