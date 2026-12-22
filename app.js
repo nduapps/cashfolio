@@ -173,6 +173,38 @@ function headline(b, l) {
     mixed: { k: 'net_balance', v: s.n, c: s.n < 0 ? 'out' : 'in' }
   }[b.mode || 'mixed'];
 }
+/* ---------- book groups (kept on this device with your settings, like the totals switch) ---------- */
+const grpOf = b => ((S.groups || {})[b.id] || '');
+function grpNames() {
+  const m = new Set();
+  Object.entries(S.groups || {}).forEach(([id, g]) => { if (g && items[id] && items[id].kind === 'book' && !items[id].archived) m.add(g); });
+  return [...m].sort((a, b) => a.localeCompare(b, NL, { sensitivity: 'base' }));
+}
+const grpBooks = g => bookList().filter(b => !b.archived && grpOf(b) === g);
+const grpIdx = g => grpNames().indexOf(g);
+// entries of a group, without money moved between two books of the same group (it cancels out)
+function grpEntries(g) {
+  const ids = new Set(grpBooks(g).map(b => b.id));
+  return grpBooks(g).flatMap(b => modeEntries(b).filter(e => !(e.xfer && ids.has(e.xbook))));
+}
+// money in, money out and balance of a group, split by currency; main = the currency most books use
+function grpSums(g, a, z) {
+  const by = {}, cnt = {};
+  grpBooks(g).forEach(b => { const c = b.currency || S.currency; cnt[c] = (cnt[c] || 0) + 1; by[c] = by[c] || { i: 0, o: 0, n: 0 }; });
+  grpEntries(g).forEach(e => {
+    if (a && (e.date < a || e.date > z)) return;
+    const c = items[e.book].currency || S.currency, s = sums([e]);
+    by[c].i += s.i; by[c].o += s.o; by[c].n += s.n;
+  });
+  const cs = Object.keys(by).sort((x, y) => (cnt[y] - cnt[x]) || (x === S.currency ? -1 : y === S.currency ? 1 : 0));
+  return { by, main: cs[0] || S.currency, cs };
+}
+function setGroup(ids, g) {
+  const m = Object.assign({}, S.groups || {});
+  ids.forEach(id => { if (g) m[id] = g; else delete m[id]; });
+  S.groups = m; saveS();
+}
+
 function monthRange(off) { const d = new Date(); return [ymd(new Date(d.getFullYear(), d.getMonth() + off, 1)), ymd(new Date(d.getFullYear(), d.getMonth() + off + 1, 0))]; }
 function rangeOf(per, from, to) {
   const d = new Date(), y = d.getFullYear();
@@ -301,7 +333,18 @@ function renderBooks() {
   const sv = b => { const h = headline(b, modeEntries(b)); return h.c === 'out' ? -Math.abs(h.v) : h.v; };
   const srt = l => so === 'name' ? l.slice().sort((a, b) => a.name.localeCompare(b.name, NL, { sensitivity: 'base' })) : so === 'high' ? l.slice().sort((a, b) => sv(b) - sv(a)) : so === 'low' ? l.slice().sort((a, b) => sv(a) - sv(b)) : l;
   const shownA = srt(act.filter(match));
-  $('#books').innerHTML = shownA.map(row).join('');
+  if (q) $('#books').innerHTML = shownA.map(row).join('');
+  else {
+    const gs = grpNames(), closed = S.grpClosed || [];
+    const ghead = g => {
+      const mem = srt(grpBooks(g)), r = grpSums(g), m = r.by[r.main], open = !closed.includes(g), cnt = mem.filter(inTotal).length;
+      const tot = cnt === mem.length ? '' : ' · ' + t(cnt ? 'grp_some_counted' : 'not_in_total', { n: cnt });
+      const others = r.cs.slice(1).map(c => `<small class="go">${esc(c)}: ${esc(t('in_short'))} ${money(r.by[c].i, c)} · ${esc(t('out_short'))} ${money(r.by[c].o, c)} · ${esc(t('balance'))} ${money(r.by[c].n, c)}</small>`).join('');
+      return `<li class="grp${open ? ' open' : ''}"><div class="gh" data-gtog="${grpIdx(g)}" role="button" tabindex="0" aria-expanded="${open}"><span class="chev" aria-hidden="true">›</span><span class="gnm"><b>${esc(g)}</b><small>${esc(t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }))}${esc(tot)} · ${esc(t('all_time'))}</small></span><button class="dots" data-gmenu="${grpIdx(g)}" aria-label="${esc(t('grp_options'))}">⋮</button></div>
+<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">${money(m.i, r.main)}</b></div><div><span>${esc(t('money_out'))}</span><b class="out">${money(m.o, r.main)}</b></div><div><span>${esc(t('balance'))}</span><b class="${m.n < 0 ? 'out' : 'in'}">${money(m.n, r.main)}</b></div></div>${others}</li>` + (open ? mem.map(b => row(b).replace('<li class="book">', '<li class="book ing">')).join('') : '');
+    };
+    $('#books').innerHTML = gs.map(ghead).join('') + (gs.length && shownA.some(b => !grpOf(b)) ? `<li class="glbl">${esc(t('grp_other'))}</li>` : '') + shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))).map(row).join('');
+  }
   $('#bkNone').hidden = !q || shownA.length > 0;
   $('#bkNone').textContent = t('no_books_match', { q: bkQ.trim() });
   $('#hEmpty').hidden = bl.length > 0;
@@ -411,9 +454,12 @@ function renderReports() {
   const bl = bookList().filter(b => !b.archived);
   if (!bl.length) { $('#rBook').hidden = $('#rPer').hidden = true; $('#rBody').innerHTML = `<div class="empty">${esc(t('reports_empty'))}</div>`; return; }
   $('#rBook').hidden = $('#rPer').hidden = false;
-  if (!rptBook || !items[rptBook] || items[rptBook].archived) rptBook = bl[0].id;
-  fillSel('#rBook', bl.map(b => [b.id, b.name]), rptBook);
+  const gs = grpNames();
+  if (rptBook && rptBook.startsWith('g:') && !gs.includes(rptBook.slice(2))) rptBook = '';
+  if (!rptBook || (!rptBook.startsWith('g:') && (!items[rptBook] || items[rptBook].archived))) rptBook = bl[0].id;
+  fillSel('#rBook', gs.map(g => ['g:' + g, t('grp_opt', { g, n: grpBooks(g).length })]).concat(bl.map(b => [b.id, b.name])), rptBook);
   fillSel('#rPer', perOpts(false), rptPer);
+  if (rptBook.startsWith('g:')) { renderGroupReport(rptBook.slice(2)); return; }
   const b = items[rptBook], c = b.currency, ds = dirsOf(b), list = modeEntries(b);
   const [a, z] = rangeOf(rptPer), f = list.filter(e => e.date >= a && e.date <= z), s = sums(f);
   if (!list.length) { $('#rBody').innerHTML = `<div class="empty">${esc(t('reports_empty_book'))}</div>`; return; }
@@ -439,6 +485,27 @@ function renderReports() {
   h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
   h += `<div class="card"><h3>${esc(t('by_pay_mode'))}</h3>${bars(group(f, e => e.pm), ds.includes('out') ? '' : 'g', c)}</div>`;
   if (b.vehicles) all('vehicle', b.id).forEach(v => { const vs = vstats(v, f); h += `<div class="card"><h3>${esc(v.name)}</h3>${kpis(vs, b, uOf(v))}${bars(group(f.filter(e => e.veh === v.id && e.dir === 'out'), e => e.cat), '', c)}</div>`; });
+  $('#rBody').innerHTML = h;
+}
+
+function renderGroupReport(g) {
+  const mem = grpBooks(g), r = grpSums(g), c = r.main, ids = new Set(mem.filter(b => (b.currency || S.currency) === c).map(b => b.id));
+  const list = grpEntries(g).filter(e => ids.has(e.book)), [a, z] = rangeOf(rptPer), f = list.filter(e => e.date >= a && e.date <= z), s = sums(f);
+  const k = [[t('net_for_period'), money(s.n, c)], [t('total_in'), money(s.i, c)], [t('total_out'), money(s.o, c)]];
+  let h = `<div class="card"><h3>${esc(g)}</h3><p class="sub">${esc(perOpts(false).find(p => p[0] === rptPer)[1])} · ${esc(t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }))}</p><div class="kpis">${k.map(([x, v]) => `<div class="kpi"><span>${esc(x)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  r.cs.slice(1).forEach(cc => { const o = sums(grpEntries(g).filter(e => (items[e.book].currency || S.currency) === cc && e.date >= a && e.date <= z)); h += `<p class="sub">${esc(cc)}: ${esc(t('in_short'))} ${money(o.i, cc)} · ${esc(t('out_short'))} ${money(o.o, cc)} · ${esc(t('net'))} ${money(o.n, cc)}</p>`; });
+  h += `</div>`;
+  h += `<div class="card"><h3>${esc(t('grp_by_book'))}</h3>${mem.map(b => { const o = sums(modeEntries(b).filter(e => e.date >= a && e.date <= z)), cc = b.currency || S.currency; return `<div class="gb" data-open="${esc(b.id)}" role="button" tabindex="0"><div class="bl"><span>${esc(b.name)}</span><b class="${o.n < 0 ? 'out' : 'in'}">${money(o.n, cc)}</b></div><small>${esc(t('in_short'))} ${money(o.i, cc)} · ${esc(t('out_short'))} ${money(o.o, cc)}</small></div>`; }).join('')}</div>`;
+  const outs = f.filter(e => e.dir === 'out'), ins = f.filter(e => e.dir === 'in');
+  if (outs.length) h += `<div class="card"><h3>${esc(t('out_by_cat', { x: t('cash_out') }))}</h3>${bars(group(outs, e => e.cat), '', c)}</div>`;
+  if (ins.length) h += `<div class="card"><h3>${esc(t('in_by_cat', { x: t('cash_in') }))}</h3>${bars(group(ins, e => e.cat), 'g', c)}</div>`;
+  const ms = [], d0 = new Date();
+  for (let i = 5; i >= 0; i--) { const [ma, mz] = monthRange(-i); ms.push([mon(new Date(d0.getFullYear(), d0.getMonth() - i, 1)), sums(list.filter(e => e.date >= ma && e.date <= mz))]); }
+  const mx = Math.max(1, ...ms.map(m => Math.max(m[1].i, m[1].o)));
+  h += `<div class="card"><h3>${esc(t('six_months'))}</h3><p class="sub">${esc(t('six_legend'))}</p>${ms.map(([lbl, m]) => `<div class="mrow"><b>${esc(lbl)}</b><div><div class="bt"><i class="g" style="width:${(m.i / mx * 100).toFixed(1)}%"></i></div><div class="bt"><i style="width:${(m.o / mx * 100).toFixed(1)}%"></i></div></div><small>${esc(t('in_out_net', { i: money(m.i, c), o: money(m.o, c), n: money(m.n, c), l: t('net') }))}</small></div>`).join('')}</div>`;
+  h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
+  if (r.cs.length > 1) h += `<p class="note">${esc(t('grp_cur_note', { c }))}</p>`;
+  if (mem.some(b => all('entry', b.id).some(e => e.xfer && grpOf(items[e.xbook] || {}) === g))) h += `<p class="note">${esc(t('grp_xfer_note'))}</p>`;
   $('#rBody').innerHTML = h;
 }
 
@@ -667,6 +734,7 @@ function bookMenu(id) {
   if (canEdit(b)) h += btn('mR', t('recurring'));
   if (canEdit(b) && dirsOf(b).includes('out') && xferTargets(id).length) h += btn('mT', t('transfer_title'));
   if (!b.archived) h += btn('mN', t(inTotal(b) ? 'total_exclude' : 'total_include'));
+  if (!b.archived) h += btn('mG', grpOf(b) ? t('grp_in', { g: grpOf(b) }) : t('grp_add'));
   h += btn('mF', t('carry_forward'));
   h += btn('mP', t('pdf_statement'));
   h += btn('mC', t('export_csv'));
@@ -684,6 +752,7 @@ function bookMenu(id) {
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
     on('mF', () => carryForm(id));
+    on('mG', () => groupForm(id));
     on('mN', () => {
       const was = inTotal(b), l = (S.noTotal || []).filter(x => x !== id);
       if (was) l.push(id);
@@ -702,6 +771,104 @@ function bookMenu(id) {
       });
     });
   });
+}
+
+function groupForm(id) {
+  const b = items[id], curG = grpOf(b), gs = grpNames();
+  openSheet(`<form id="gF" novalidate><h2>${esc(t('grp_title'))}</h2><p class="note">${esc(t('grp_intro', { b: b.name }))}</p>
+<label class="f">${esc(t('grp_name'))}<input id="gName" list="gL" value="${esc(curG)}" placeholder="${esc(t('grp_ph'))}" maxlength="40" data-focus></label><datalist id="gL">${gs.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+${gs.length ? `<div class="chips" id="gChips">${gs.map(g => `<button type="button" data-g="${esc(g)}" class="${g === curG ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
+<p class="err" id="gErr"></p><div class="acts">${curG ? `<button type="button" class="danger" id="gOut">${esc(t('grp_remove'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+    const ch = s.querySelector('#gChips');
+    if (ch) ch.onclick = ev => { const x = ev.target.closest('[data-g]'); if (!x) return; s.querySelector('#gName').value = x.dataset.g; ch.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); };
+    const out = s.querySelector('#gOut');
+    if (out) out.onclick = () => { setGroup([id], ''); closeSheet(); render(); toast(t('grp_removed', { b: b.name, g: curG })); };
+    s.querySelector('#gF').onsubmit = ev => {
+      ev.preventDefault();
+      let g = val(s, 'gName').replace(/\s+/g, ' ').trim();
+      if (!g) { s.querySelector('#gErr').textContent = t('grp_err'); return; }
+      const same = gs.find(x => x.toLowerCase() === g.toLowerCase()); if (same) g = same;
+      setGroup([id], g);
+      S.grpClosed = (S.grpClosed || []).filter(x => x !== g); saveS();
+      closeSheet(); render(); toast(t('grp_added', { b: b.name, g }));
+    };
+  });
+}
+function groupMenu(g) {
+  const mem = grpBooks(g); if (!mem.length) return;
+  const allIn = mem.every(inTotal);
+  const btn = (k, label, cls) => `<button id="${k}"${cls ? ` class="${cls}"` : ''}>${esc(label)}</button>`;
+  openSheet(`<h2>${esc(g)}</h2><p class="note">${esc(t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }))}: ${esc(mem.map(b => b.name).join(', '))}</p><div class="acts col">${btn('gR', t('grp_report'))}${btn('gP', t('pdf_statement'))}${btn('gN', t(allIn ? 'grp_exclude' : 'grp_include'))}${btn('gE', t('grp_rename'))}${btn('gU', t('grp_ungroup'), 'danger')}<button data-close>${esc(t('close'))}</button></div>`, s => {
+    const on = (k, f) => { s.querySelector('#' + k).onclick = f; };
+    on('gR', () => { closeSheet(); rptBook = 'g:' + g; cur = null; view = 'reports'; render(); scrollTo(0, 0); });
+    on('gP', () => grpPdfForm(g));
+    on('gN', () => {
+      const ids = mem.map(b => b.id), l = (S.noTotal || []).filter(x => !ids.includes(x));
+      if (allIn) l.push(...ids);
+      S.noTotal = l; saveS(); closeSheet(); render();
+      toast(t(allIn ? 'total_excluded' : 'total_included', { b: g }));
+    });
+    on('gE', () => {
+      openSheet(`<form id="gRn" novalidate><h2>${esc(t('grp_rename'))}</h2><label class="f">${esc(t('grp_name'))}<input id="gNew" value="${esc(g)}" maxlength="40" data-focus></label><p class="err" id="gErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s2 => {
+        s2.querySelector('#gRn').onsubmit = ev => {
+          ev.preventDefault();
+          const n = val(s2, 'gNew').replace(/\s+/g, ' ').trim();
+          if (!n) { s2.querySelector('#gErr').textContent = t('grp_err'); return; }
+          const m = Object.assign({}, S.groups || {}); Object.keys(m).forEach(id => { if (m[id] === g) m[id] = n; });
+          S.groups = m; S.grpClosed = (S.grpClosed || []).map(x => x === g ? n : x); saveS();
+          if (rptBook === 'g:' + g) rptBook = 'g:' + n;
+          closeSheet(); render(); toast(t('saved'));
+        };
+      });
+    });
+    on('gU', () => ask(t('grp_ungroup_q', { g }), t('grp_ungroup'), () => {
+      const m = Object.assign({}, S.groups || {}); Object.keys(m).forEach(id => { if (m[id] === g) delete m[id]; });
+      S.groups = m; saveS(); if (rptBook === 'g:' + g) rptBook = ''; render(); toast(t('grp_ungrouped', { g }));
+    }));
+  });
+}
+function grpPdfForm(g) {
+  if (!premiumGate()) return;
+  let per = 'month';
+  openSheet(`<form id="pdfF" novalidate><h2>${esc(t('pdf_statement'))}</h2><p class="note">${esc(t('grp_pdf_note', { g }))}</p>
+<label class="f">${esc(t('date_range'))}<select id="pdP">${perOpts(true).map(([v, l]) => opt(v, l, per)).join('')}</select></label>
+<div class="g2" id="pdC" hidden><label class="f">${esc(t('from'))}<input type="date" id="pdF"></label><label class="f">${esc(t('to'))}<input type="date" id="pdT"></label></div>
+<p class="err" id="pdErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('make_pdf'))}</button></div></form>`, s => {
+    s.querySelector('#pdP').onchange = ev => { per = ev.target.value; s.querySelector('#pdC').hidden = per !== 'custom'; };
+    s.querySelector('#pdfF').onsubmit = async ev => {
+      ev.preventDefault();
+      s.querySelector('#pdErr').textContent = t('please_wait');
+      try { await loadScript('pdf.bundle.js'); } catch (e) { s.querySelector('#pdErr').textContent = t('pdf_load_fail'); return; }
+      const [a, z] = rangeOf(per, val(s, 'pdF'), val(s, 'pdT'));
+      const label = per === 'custom' ? (fmtDate(val(s, 'pdF')) || '…') + ' – ' + (fmtDate(val(s, 'pdT')) || '…') : perOpts(true).find(p => p[0] === per)[1];
+      let file;
+      try { file = exportGroupPDF(g, a, z, label); } catch (e) { s.querySelector('#pdErr').textContent = t('pdf_fail'); return; }
+      fileActions(file, g);
+    };
+  });
+}
+function exportGroupPDF(g, a, z, label) {
+  const r = grpSums(g), c = r.main, mem = grpBooks(g).filter(b => (b.currency || S.currency) === c);
+  const ids = new Set(mem.map(b => b.id)), list = sorted(grpEntries(g).filter(e => ids.has(e.book)));
+  const nfc = new Intl.NumberFormat(NL, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const m = x => nfc.format(x), mc = x => (x < 0 ? '-' : '') + c + ' ' + nfc.format(Math.abs(x));
+  let open = 0; list.forEach(e => { if (e.date < a && counts(e)) open += e.dir === 'in' ? e.amt : -e.amt; });
+  const f = list.filter(e => e.date >= a && e.date <= z), s = sums(f);
+  const st = e => e.status === 'pending' ? ' (' + t('st_pending') + ')' : e.status === 'rejected' ? ' (' + t('st_rejected') + ')' : '';
+  let bal = open;
+  const head = [t('date'), t('book'), t('remark'), t('category'), t('cash_in'), t('cash_out'), t('balance')];
+  let rows = [[fmtDate(a === '0000-01-01' ? (f[0] || {}).date || today() : a), '', t('opening_balance'), '', '', '', m(open)]].concat(f.map(e => { if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt; return [fmtDate(e.date), items[e.book].name, (e.note || '') + st(e), e.cat || '', e.dir === 'in' ? m(e.amt) : '', e.dir === 'out' ? m(e.amt) : '', m(bal)]; }));
+  if (!f.length) rows.push(['', '', t('no_entries_period'), '', '', '', '']);
+  const summary = [[t('opening_balance'), mc(open), open < 0 ? 'neg' : ''], [t('total_in'), mc(s.i)], [t('total_out'), mc(s.o)], [t('closing_balance'), mc(open + s.n), open + s.n < 0 ? 'neg' : '']];
+  const perBook = mem.map(b => { let x = 0; modeEntries(b).forEach(e => { if (e.date <= z && counts(e)) x += e.dir === 'in' ? e.amt : -e.amt; }); return [b.name, m(x)]; });
+  const skipped = grpBooks(g).length - mem.length;
+  const blob = window.makeStatement({
+    title: g, subtitle: t('pdf_sub', { p: label, c }) + ' · ' + t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }) + (skipped ? ' · ' + t('grp_pdf_skip', { n: skipped }) : ''), app: C.APP_NAME, statementLabel: t('pdf_statement'),
+    summary, head, rows, colStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } },
+    cats: perBook, catsTitle: t('grp_bal_by_book', { d: fmtDate(z > today() ? today() : z) }), amountLabel: t('balance') + ' (' + c + ')',
+    footer: t('pdf_footer', { a: C.APP_NAME, d: fmtDate(today()) }), pageLabel: t('page')
+  });
+  return { blob, name: safeName(g) + ' group statement ' + today() + '.pdf' };
 }
 
 const entryDesc = (b, e) => dirLabel(b, e.dir) + ' ' + money(e.amt, b.currency) + (e.cat ? ' · ' + e.cat : '') + (e.note ? ' · ' + e.note : '');
@@ -1660,14 +1827,17 @@ $('#bkSrch').onclick = () => { const q = $('#bkQ'); q.hidden = !q.hidden; if (q.
 $('#bkQ').oninput = ev => { bkQ = ev.target.value; render(); };
 $('#vBooks').onclick = ev => {
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
-  if (o) openBook(o.dataset.open);
+  const gm = ev.target.closest('[data-gmenu]'), gt = ev.target.closest('[data-gtog]');
+  if (gm) groupMenu(grpNames()[+gm.dataset.gmenu]);
+  else if (gt) { const g = grpNames()[+gt.dataset.gtog], l = (S.grpClosed || []).filter(x => x !== g); if (!(S.grpClosed || []).includes(g)) l.push(g); S.grpClosed = l; saveS(); render(); }
+  else if (o) openBook(o.dataset.open);
   else if (m) bookMenu(m.dataset.menu);
   else if (ev.target.id === 'archT') { showArch = !showArch; render(); }
   else if (ev.target.id === 'nudgeBk') backup();
   else if (ev.target.id === 'instBtn2') doInstall();
   else if (ev.target.id === 'iosOk') { S.iosHintOff = true; saveS(); render(); }
 };
-$('#vBooks').onkeydown = ev => { const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
+$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog]'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
 $('#fBox').onchange = ev => { const k = { fPer: 'per', fDir: 'dir', fCat: 'cat', fPm: 'pm', fVeh: 'veh' }[ev.target.id]; if (k) { flt[k] = ev.target.value; limit = 200; render(); } };
 $('#fFrom').onchange = ev => { flt.from = ev.target.value; render(); };
@@ -1692,7 +1862,10 @@ $('#pVehicles').onclick = ev => {
 };
 $('#rBook').onchange = ev => { rptBook = ev.target.value; render(); };
 $('#rPer').onchange = ev => { rptPer = ev.target.value; render(); };
-$('#rBody').onclick = ev => { if (ev.target.id === 'rPdf' && rptBook) pdfForm(rptBook); };
+$('#rBody').onclick = ev => {
+  if (ev.target.id === 'rPdf' && rptBook) return rptBook.startsWith('g:') ? grpPdfForm(rptBook.slice(2)) : pdfForm(rptBook);
+  const o = ev.target.closest('[data-open]'); if (o) openBook(o.dataset.open);
+};
 $('#scrim').onclick = ev => { if (ev.target.id === 'scrim' || ev.target.closest('[data-close]')) closeSheet(); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetOpen) closeSheet(); });
 addEventListener('online', () => { status(); if (view === 'settings' && !cur) relist(); }); addEventListener('offline', () => { status(); if (view === 'settings' && !cur) relist(); });
