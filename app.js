@@ -532,7 +532,7 @@ function renderSettings() {
 <label class="row"><span>${esc(t('distance'))}</span><select id="sDist">${opt('km', t('u_km'), S.dist)}${opt('mi', t('u_mi'), S.dist)}</select></label>
 <label class="row"><span>${esc(t('fuel_unit'))}</span><select id="sVol">${opt('L', t('u_L'), S.vol)}${opt('galUS', t('u_galUS'), S.vol)}${opt('galUK', t('u_galUK'), S.vol)}</select></label>
 <label class="row"><span>${esc(t('fuel_economy'))}</span><select id="sEcon">${opt('kmL', 'km/L', S.econ)}${opt('L100', 'L/100 km', S.econ)}${opt('mpgUS', 'mpg (US)', S.econ)}${opt('mpgUK', 'mpg (UK)', S.econ)}</select></label></div>
-<div class="sec" data-k="pay"><h3>${esc(t('pay_modes_h'))}</h3><p class="note">${esc(t('pay_modes_note'))}</p><textarea id="sPm">${esc((S.payModes || arr('pay_modes')).join('\n'))}</textarea><div class="tools" style="margin-top:8px"><button id="sPmSave">${esc(t('save'))}</button></div></div>
+
 <div class="sec" data-k="security"><h3>${esc(t('s_security'))}</h3>
 <div class="row"><span>${esc(t('pin_lock'))}<small>${esc(S.pin ? t('pin_on') : t('pin_off'))}</small></span><span style="flex:none;display:flex;gap:8px">${S.pin ? `<button id="pinChg">${esc(t('change'))}</button><button id="pinOff">${esc(t('turn_off'))}</button>` : `<button id="pinSet" class="primary">${esc(t('set_pin'))}</button>`}</span></div></div>
 <div class="sec" data-k="data"><h3>${esc(t('s_data'))}</h3>
@@ -559,7 +559,6 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   bind('sDist', e => { S.dist = e.target.value; saveS(); toast(t('saved')); });
   bind('sVol', e => { S.vol = e.target.value; saveS(); toast(t('saved')); });
   bind('sEcon', e => { S.econ = e.target.value; saveS(); toast(t('saved')); });
-  $('#sPmSave').onclick = () => { const l = $('#sPm').value.split('\n').map(x => x.trim()).filter(Boolean); S.payModes = l.length ? l : null; saveS(); toast(t('saved')); };
   const pc = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
   pc('pinSet', () => pinForm(false)); pc('pinChg', () => pinForm(true)); pc('pinOff', pinOffForm);
   pc('bkup', backup); pc('rest', () => $('#restF').click()); pc('erase', eraseForm);
@@ -571,10 +570,10 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   $('#restF').onchange = restore;
 }
 /* Settings: each section folds under its heading; open ones stay open while the screen refreshes */
-const SEC_ORDER = ['account', 'pref', 'pay', 'units', 'security', 'data', 'app', 'help', 'about'], secOpen = new Set();
+const SEC_ORDER = ['account', 'pref', 'units', 'security', 'data', 'app', 'help', 'about'], secOpen = new Set();
 function secSub(k) {
   return ({
-    account: me ? me.email : t('sub_account_out'), pref: t('sub_pref'), pay: (S.payModes || arr('pay_modes')).slice(0, 3).join(', ') + '…',
+    account: me ? me.email : t('sub_account_out'), pref: t('sub_pref'),
     units: t('sub_units'), security: t('pin_lock') + ': ' + t(S.pin ? 'on_s' : 'off_s'), data: S.lastBackup ? t('last_backup', { d: ago(S.lastBackup) }) : t('never_backed'),
     app: t('sub_app'), help: t(C.SUPPORT_WHATSAPP ? 'sub_help' : 'sub_help_email'), about: t('sub_about')
   })[k] || '';
