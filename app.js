@@ -985,13 +985,14 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
   });
 }
 function entryView(e) {
-  const b = items[e.book], vn = items[e.veh];
+  const b = items[e.book], vn = items[e.veh], can = canModify(b, e);
   const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), e.pm || '—']];
   if (vn) rows.push([t('vehicle'), vn.name]);
   if (e.odo) rows.push([t('odometer'), showDist(e.odo, uOf(vn))]);
   if (e.byName) rows.push([t('added_by'), e.byName]);
   if (e.status) rows.push([t('status'), t('st_' + e.status)]);
-  openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px"><p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p><div class="acts"><button data-close>${esc(t('close'))}</button></div>`, s => {
+  openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px">${can ? '' : `<p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p>`}<div class="acts"><button data-close>${esc(t('close'))}</button>${can ? `<button class="primary" id="vEdit">✎ ${esc(t('edit_entry'))}</button>` : ''}</div>`, s => {
+    const ed = s.querySelector('#vEdit'); if (ed) ed.onclick = () => entryForm(null, Object.assign({}, items[e.id] || e));
     if (e.hasReceipt) loadReceipt(b, e.id).then(d => { if (okImg(d)) { const i = s.querySelector('#vImg'); if (i) { i.src = d; i.hidden = false; } } });
   });
 }
@@ -1843,7 +1844,7 @@ $('#fTo').onchange = ev => { flt.to = ev.target.value; render(); };
 $('#fQ').oninput = ev => { flt.q = ev.target.value; limit = 200; render(); };
 $('#ents').onclick = ev => {
   const e = ev.target.closest('[data-e]');
-  if (e) { const it = items[e.dataset.e]; return canModify(items[cur], it) ? entryForm(null, Object.assign({}, it)) : entryView(it); }
+  if (e) return entryView(items[e.dataset.e]);
   const id = ev.target.id;
   if (id === 'revBtn') { flt.st = flt.st === 'pending' ? '' : 'pending'; render(); return; }
   if (id === 'more') { limit += 200; render(); }
