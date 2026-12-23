@@ -1963,11 +1963,17 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 /* ---------- one-off: books still on the old Personal categories get the new standard list ---------- */
-const OLD_PERSONAL = { in: 'Salary|Business|Gift|Refund|Other', out: 'Food|Transport|Bills|Rent|Giving|Family|Health|Education|Shopping|Airtime and data|Other' };
+const OLD_CATS = [
+  ['personal', 'Salary|Business|Gift|Refund|Other', 'Food|Transport|Bills|Rent|Giving|Family|Health|Education|Shopping|Airtime and data|Other'],
+  ['group', 'Offering|Tithe|Dues|Donation|Pledge|Fundraising|Other', 'Welfare|Transport|Refreshments|Venue|Equipment|Printing|Outreach|Other']
+];
 function migrateCats() {
-  const p = (EN.tpl || {}).personal; if (!p) return;
-  const up = bookList().filter(b => b.cats && isOwnerB(b) && (b.cats.in || []).join('|') === OLD_PERSONAL.in && (b.cats.out || []).join('|') === OLD_PERSONAL.out)
-    .map(b => Object.assign({}, b, { cats: { in: p.in.slice(), out: p.out.slice() } }));
+  const up = [];
+  bookList().forEach(b => {
+    if (!b.cats || !isOwnerB(b)) return;
+    const hit = OLD_CATS.find(([, i, o]) => (b.cats.in || []).join('|') === i && (b.cats.out || []).join('|') === o), p = hit && (EN.tpl || {})[hit[0]];
+    if (p) up.push(Object.assign({}, b, { cats: { in: p.in.slice(), out: p.out.slice() } }));
+  });
   if (up.length) { save(up); if (cur) render(); }
 }
 
