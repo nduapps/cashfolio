@@ -406,7 +406,7 @@ function renderBook() {
   fillSel('#fPer', perOpts(true), flt.per);
   $('#fDir').hidden = ds.length < 2 && !showAll;
   fillSel('#fDir', [['', t('all_types')], ['in', dirLabel(b, 'in')], ['out', dirLabel(b, 'out')]], flt.dir);
-  fillSel('#fCat', [['', t('all_cats')]].concat([...new Set(ds.flatMap(d => catsOf(b, d)).concat(vis.map(e => e.cat)).filter(Boolean))].sort((x, y) => x.localeCompare(y, NL, { sensitivity: 'base' })).map(x => [x, x])), flt.cat);
+  fillSel('#fCat', [['', t('all_cats')]].concat([...new Set(vis.map(e => e.cat).filter(Boolean))].sort().map(x => [x, x])), flt.cat);
   const pms = [...new Set((S.payModes || arr('pay_modes')).concat(vis.map(e => e.pm).filter(Boolean)))];
   fillSel('#fPm', [['', t('all_modes')]].concat(pms.map(x => [x, x])), flt.pm);
   const vs = all('vehicle', b.id);
