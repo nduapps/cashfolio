@@ -646,5 +646,15 @@ window.STR_FR = {
  grp_opt: "",
  grp_by_book: "",
  grp_cur_note: "",
- grp_xfer_note: ""
+ grp_xfer_note: "",
+ calc_add: "",
+ calc_sub: "",
+ calc_err: "",
+ save_another: "",
+ saved_next: "",
+ sum_show: "",
+ sum_hide: "",
+ today: "",
+ this_week: "",
+ this_year: ""
 };

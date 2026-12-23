@@ -67,6 +67,17 @@ window.STR_EN = {
   not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',
   total_exclude: "Don't count in overall totals", total_include: 'Count in overall totals',
   total_excluded: '{b} no longer counts in your overall totals', total_included: '{b} now counts in your overall totals',
+  // 4.7.0
+  calc_add: 'Add (+)',
+  calc_sub: 'Take away (−)',
+  calc_err: 'Check the sum – it can’t be worked out',
+  save_another: 'Save and add another',
+  saved_next: 'Saved. Add the next one.',
+  sum_show: 'See summary ▾',
+  sum_hide: 'Hide summary ▴',
+  today: 'Today',
+  this_week: 'This week',
+  this_year: 'This year',
   // book groups
   grp_add: 'Add to a group',
   grp_in: 'Group: {g}',

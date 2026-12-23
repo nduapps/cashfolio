@@ -24,6 +24,24 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const addMonths = (s, n) => { const d = pd(s); d.setMonth(d.getMonth() + n); return ymd(d); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isFinite(n) ? n : null; };
+// works out sums typed in the amount box, such as 1500+300-250 or 2x1500; no eval
+function calcAmt(v) {
+  const src = String(v ?? '').replace(/[,\s]/g, '').replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−–]/g, '-');
+  if (!src) return null;
+  if (!/^[\d.+\-*/()]+$/.test(src)) return num(src);
+  let i = 0;
+  const peek = () => src[i];
+  const atom = () => {
+    if (peek() === '(') { i++; const x = expr(); if (peek() === ')') i++; return x; }
+    if (peek() === '-') { i++; return -atom(); }
+    if (peek() === '+') { i++; return atom(); }
+    const m = /^\d*\.?\d+|^\d+\.?/.exec(src.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]);
+  };
+  const term = () => { let x = atom(); while (peek() === '*' || peek() === '/') { const op = src[i++]; const y = atom(); x = op === '*' ? x * y : x / y; } return x; };
+  const expr = () => { let x = term(); while (peek() === '+' || peek() === '-') { const op = src[i++]; const y = term(); x = op === '+' ? x + y : x - y; } return x; };
+  try { const r = expr(); return i === src.length && isFinite(r) ? Math.round(r * 100) / 100 : null; } catch (e) { return null; }
+}
+const hasOp = v => /\d\s*[+\-−×xX*/÷]/.test(String(v || ''));
 const NL = navigator.language || 'en-GB';
 const nf = new Intl.NumberFormat(NL, { maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat(NL, { maximumFractionDigits: 0 });
@@ -383,6 +401,7 @@ function renderBook() {
   $('#bSub').textContent = label + filt;
   $('#bBig').textContent = big;
   $('#bSplit').innerHTML = split.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  renderSummary(b, vis, ds);
   // filters
   fillSel('#fPer', perOpts(true), flt.per);
   $('#fDir').hidden = ds.length < 2 && !showAll;
@@ -398,6 +417,20 @@ function renderBook() {
   $('#fab').innerHTML = !canEdit(b) ? '' : ds.map(d => `<button class="${d === 'in' ? 'cin' : 'cout'}" data-dir="${d}">${d === 'in' ? '+' : '−'} ${esc(dirLabel(b, d))}</button>`).join('');
   if (sub === 'entries') renderEntries(b, f, balMap, vis.length, hiddenN);
   else renderVehicles(b);
+}
+
+function renderSummary(b, vis, ds) {
+  const open = !!S.sumOpen, c = b.currency, btn = $('#bSumT'), box = $('#bSum');
+  btn.textContent = t(open ? 'sum_hide' : 'sum_show'); btn.setAttribute('aria-expanded', open);
+  box.hidden = !open; if (!open) { box.innerHTML = ''; return; }
+  const d = new Date(), td = today(), wd = (d.getDay() + 6) % 7, wk = addDays(-wd), mo = td.slice(0, 8) + '01', yr = td.slice(0, 5) + '01-01';
+  const rows = [[t('today'), td], [t('this_week'), wk], [t('this_month'), mo], [t('this_year'), yr], [t('all_time'), '']];
+  const hasIn = ds.includes('in'), hasOut = ds.includes('out'), both = hasIn && hasOut;
+  const head = [''].concat(hasIn ? [dirLabel(b, 'in')] : [], hasOut ? [dirLabel(b, 'out')] : [], both ? [t('balance')] : []);
+  const body = rows.map(([l, a]) => { const s = sums(vis.filter(e => (!a || e.date >= a) && e.date <= td || (!a && e.date > td))); const cells = [];
+    if (hasIn) cells.push(`<td class="in">${money(s.i, c)}</td>`); if (hasOut) cells.push(`<td class="out">${money(s.o, c)}</td>`); if (both) cells.push(`<td class="${s.n < 0 ? 'out' : ''}">${money(s.n, c)}</td>`);
+    return `<tr><th>${esc(l)}</th>${cells.join('')}</tr>`; }).join('');
+  box.innerHTML = `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function renderEntries(b, f, balMap, total, hiddenN) {
@@ -891,6 +924,13 @@ function storeReceipt(b, id, data) { if (b.cloud) Cloud.saveReceipt(b.id, id, da
 function dropReceipt(b, id) { if (b.cloud) Cloud.deleteReceipt(b.id, id); else DB.delFile(id).catch(() => { }); }
 function showImage(d) { if (!okImg(d)) return; openSheet(`<h2>${esc(t('receipt'))}</h2><img src="${d}" alt="${esc(t('receipt'))}" style="width:100%;border-radius:12px"><div class="acts"><button data-close>${esc(t('close'))}</button></div>`); }
 
+// remarks used before (this book first, then other books), newest first, with the category last used with each
+function pastNotes(b, dir) {
+  const seen = new Map(), add = list => sorted(list).reverse().forEach(e => { const n = (e.note || '').trim(); if (n && !e.bf && !e.xfer && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), { note: n, cat: e.cat || '' }); });
+  add(all('entry', b.id).filter(e => e.dir === dir));
+  bookList().filter(x => x.id !== b.id).forEach(x => add(all('entry', x.id).filter(e => e.dir === dir)));
+  return [...seen.values()].slice(0, 80);
+}
 function entryForm(dir, e, pre) {
   const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
   e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: (S.payModes || arr('pay_modes'))[0] }, e || {}, pre || {});
@@ -904,10 +944,11 @@ function entryForm(dir, e, pre) {
 ${reviewing ? `<div class="alert"><span>${esc(t('review_note', { n: e.byName || t('member') }))}</span></div><div class="acts" style="justify-content:stretch;margin-bottom:12px"><button type="button" class="danger" id="eRej">${esc(t('reject'))}</button><button type="button" class="primary" id="eApp">${esc(t('approve'))}</button></div>` : ''}
 ${e.status === 'rejected' ? `<div class="alert"><span>${esc(t('rejected_note'))}</span></div>` : ''}
 ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${dir === 'in' ? 'on' : ''}">${esc(dirLabel(b, 'in'))}</button><button type="button" data-dir="out" class="${dir === 'out' ? 'on o' : ''}">${esc(dirLabel(b, 'out'))}</button></div>` : ''}
-<label class="f">${esc(t('amount'))} (${esc(b.currency)})<input id="eAmt" inputmode="decimal" autocomplete="off" value="${e.amt ?? ''}" placeholder="0" data-focus></label>
+<label class="f">${esc(t('amount'))} (${esc(b.currency)})<span class="amtw"><input id="eAmt" inputmode="decimal" autocomplete="off" value="${e.amt ?? ''}" placeholder="0" data-focus><button type="button" class="opk" data-op="+" aria-label="${esc(t('calc_add'))}">+</button><button type="button" class="opk" data-op="-" aria-label="${esc(t('calc_sub'))}">−</button></span></label>
+<p class="calc" id="eCalc" hidden></p>
 <p class="note" id="apNote" hidden></p>
 <div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="eDate" value="${esc(e.date)}"></label><label class="f">${esc(t('time'))}<input type="time" id="eTime" value="${esc(e.time || '')}"></label></div>
-<label class="f">${esc(t('remark'))}<input id="eNote" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label>
+<label class="f">${esc(t('remark'))}<input id="eNote" list="noteL" autocomplete="off" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label><datalist id="noteL">${pastNotes(b, dir).map(x => `<option value="${esc(x.note)}">`).join('')}</datalist>
 <label class="f">${esc(t('category'))}<input id="eCat" list="catL" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_ph'))}"></label><datalist id="catL">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
 ${chipsHtml('eCats', cats, e.cat, 'c')}
 <div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
@@ -915,10 +956,10 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
 <div class="g2"><label class="f">${esc(t('fuel_qty'))} (${vU()})<input id="eQty" inputmode="decimal" value="${qtyV}" placeholder="${esc(t('for_economy'))}"></label><label class="sw"><span>${esc(t('is_service'))}</span><input type="checkbox" id="eSvc"${e.svc ? ' checked' : ''}></label></div>` : ''}
 <div class="f"><span id="rLbl">${esc(t('receipt_photo'))}</span><div class="rc"><img id="rImg" alt="" hidden><div class="btns"><button type="button" id="rAdd">${esc(t(e.hasReceipt ? 'change_photo' : 'add_photo'))}</button><button type="button" id="rView" hidden>${esc(t('view'))}</button><button type="button" id="rDel" class="danger"${e.hasReceipt ? '' : ' hidden'}>${esc(t('remove'))}</button></div></div><input type="file" id="rFile" accept="image/*" hidden></div>
 <p class="err" id="eErr"></p>
-<div class="acts">${e.id ? `<button type="button" class="danger" id="eDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+<div class="acts">${e.id ? `<button type="button" class="danger" id="eDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button>${e.id ? '' : `<button type="button" id="eAgain">${esc(t('save_another'))}</button>`}<button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     let pm = e.pm || '', rData = null, rDrop = false, shown = null;
     const collect = () => {
-      const o = { id: e.id, ts: e.ts, dir, amt: num(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat'), pm };
+      const o = { id: e.id, ts: e.ts, dir, amt: calcAmt(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat'), pm };
       if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo')), uOf(items[o.veh])); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
@@ -929,7 +970,21 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       const el = s.querySelector('#apNote'); el.hidden = !need; el.textContent = need ? t('needs_approval', { x: money(b.approval.threshold, b.currency) }) : '';
       s.querySelector('#rLbl').textContent = t('receipt_photo') + (need ? ' (' + t('required') + ')' : '');
     };
-    s.querySelector('#eAmt').oninput = apNote; apNote();
+    const amtI = s.querySelector('#eAmt'), calcP = s.querySelector('#eCalc');
+    const showCalc = () => { const v = amtI.value, r = calcAmt(v), on = hasOp(v); calcP.hidden = !on; calcP.textContent = on ? (r != null ? '= ' + money(r, b.currency) : t('calc_err')) : ''; };
+    amtI.oninput = () => { showCalc(); apNote(); };
+    s.querySelectorAll('.opk').forEach(k => k.onclick = () => {
+      let v = amtI.value.replace(/\s+$/, ''); if (!v) { amtI.focus(); return; }
+      if (/[+\-−×*/]$/.test(v)) v = v.slice(0, -1);
+      amtI.value = v + k.dataset.op; amtI.focus(); try { amtI.setSelectionRange(amtI.value.length, amtI.value.length); } catch (er) {} showCalc();
+    });
+    apNote();
+    const noteI = s.querySelector('#eNote');
+    noteI.addEventListener('change', () => {
+      const hit = pastNotes(b, dir).find(x => x.note.toLowerCase() === noteI.value.trim().toLowerCase()); if (!hit) return;
+      const catI = s.querySelector('#eCat');
+      if (hit.cat && !catI.value) { catI.value = hit.cat; s.querySelectorAll('#eCats [data-c]').forEach(y => y.classList.toggle('on', y.dataset.c === hit.cat)); }
+    });
     const eVeh = s.querySelector('#eVeh');
     if (eVeh) eVeh.addEventListener('change', () => { s.querySelector('#eOdoL').textContent = t('odometer') + ' (' + dU(uOf(items[eVeh.value])) + ')'; });
     s.querySelector('#rAdd').onclick = () => s.querySelector('#rFile').click();
@@ -954,7 +1009,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
         return;
       }
       closeSheet(); remove([e.id], t('log_deleted', { x: entryDesc(b, copy) })); toast(t('entry_deleted'), t('undo'), () => put(Object.assign(copy, { hasReceipt: false }), t('log_added', { x: entryDesc(b, copy) }))); };
-    const finish = forced => {
+    const finish = (forced, again) => {
       const o = collect(), err = m => { s.querySelector('#eErr').textContent = m; };
       if (!(o.amt > 0)) return err(t('err_amount'));
       const rec = { id: o.id || uid(), kind: 'entry', book: b.id, dir: o.dir, amt: o.amt, date: o.date, time: o.time, note: o.note, cat: o.cat, pm: o.pm, ts: o.ts || Date.now() };
@@ -977,9 +1032,11 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (rData) storeReceipt(b, rec.id, rData);
       else if (rDrop && e.hasReceipt) dropReceipt(b, rec.id);
       setTimeout(() => budgetWarn(b, rec), 1200);
-      toast(t(forced === 'approved' ? 'approved_t' : forced === 'rejected' ? 'rejected_t' : rec.status === 'pending' ? 'sent_approval' : e.id ? 'entry_updated' : 'entry_saved'));
+      toast(t(forced === 'approved' ? 'approved_t' : forced === 'rejected' ? 'rejected_t' : rec.status === 'pending' ? 'sent_approval' : e.id ? 'entry_updated' : again ? 'saved_next' : 'entry_saved'));
+      if (again) setTimeout(() => entryForm(rec.dir, null, { date: rec.date, pm: rec.pm, veh: rec.veh || undefined }), 60);
     };
     s.querySelector('#ef').onsubmit = ev => { ev.preventDefault(); finish(''); };
+    const ag = s.querySelector('#eAgain'); if (ag) ag.onclick = () => finish('', true);
     const ap = s.querySelector('#eApp'); if (ap) ap.onclick = () => finish('approved');
     const rj = s.querySelector('#eRej'); if (rj) rj.onclick = () => finish('rejected');
   });
@@ -1853,6 +1910,7 @@ $('#ents').onclick = ev => {
 };
 $('#ents').onkeydown = ev => { const e = ev.target.closest('[data-e]'); if (e && ev.key === 'Enter') e.click(); };
 addEventListener('hashchange', () => { checkJoin(); handleJoin(); });
+$('#bSumT').onclick = () => { S.sumOpen = !S.sumOpen; saveS(); render(); };
 $('#fab').onclick = ev => { const b = ev.target.closest('[data-dir]'); if (b) entryForm(b.dataset.dir); };
 $('#pVehicles').onclick = ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;

@@ -242,3 +242,18 @@ table.plans thead th:first-child{text-align:left}
 .gb{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.gb:last-child{border-bottom:0}
 .gb .bl{display:flex;justify-content:space-between;gap:10px}.gb small{color:var(--mute);font-size:12px}
 @media (max-width:440px){.book.ing{padding-left:10px;margin-left:2px}.grp .gk{grid-template-columns:1fr;gap:4px}.grp .gk div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 10px}.grp .gk span{font-size:13px}.grp .gk b{font-size:16px;overflow:visible}}
+/* 4.7.0 calculator, summary */
+.amtw{display:flex;gap:6px;align-items:stretch}.amtw input{flex:1;min-width:0}
+.opk{flex:none;width:46px;border:1px solid var(--line);border-radius:12px;background:var(--mist);font-size:22px;font-weight:700;color:var(--gd);padding:0;cursor:pointer}
+.calc{margin:-6px 0 10px;font-size:15px;font-weight:600;color:var(--gd)}
+.sumbtn{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-top:14px;cursor:pointer}
+.sumtab{margin-top:10px;background:rgba(0,0,0,.14);border-radius:12px;padding:6px 10px;overflow-x:auto}
+.sumtab table{width:100%;border-collapse:collapse;font-size:14px;color:#fff}
+.sumtab th,.sumtab td{padding:7px 4px;text-align:right;white-space:nowrap}
+.sumtab th:first-child,.sumtab tbody th{text-align:left;font-weight:600}
+.sumtab thead th{font-weight:500;opacity:.85;font-size:12px}
+.sumtab tbody tr+tr{border-top:1px solid rgba(255,255,255,.15)}
+.sumtab td.in,.sumtab td.out{color:#fff}
+#eNote::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
+#ef .acts{flex-wrap:wrap}
+#eAgain{order:-1;flex:1 1 100%}
