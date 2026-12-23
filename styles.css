@@ -257,3 +257,4 @@ table.plans thead th:first-child{text-align:left}
 #eNote::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 #ef .acts{flex-wrap:wrap}
 #eAgain{order:-1;flex:1 1 100%}
+.catnew{margin:-6px 0 12px}

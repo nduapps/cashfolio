@@ -931,6 +931,8 @@ function pastNotes(b, dir) {
   bookList().filter(x => x.id !== b.id).forEach(x => add(all('entry', x.id).filter(e => e.dir === dir)));
   return [...seen.values()].slice(0, 80);
 }
+// categories typed on earlier entries of this book that are not in its list, so they can be picked again
+const usedCats = (b, dir) => [...new Set(all('entry', b.id).filter(e => e.dir === dir && e.cat && !e.bf).map(e => e.cat))].sort((x, y) => x.localeCompare(y, NL, { sensitivity: 'base' }));
 function entryForm(dir, e, pre) {
   const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
   e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: (S.payModes || arr('pay_modes'))[0] }, e || {}, pre || {});
@@ -949,8 +951,8 @@ ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${di
 <p class="note" id="apNote" hidden></p>
 <div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="eDate" value="${esc(e.date)}"></label><label class="f">${esc(t('time'))}<input type="time" id="eTime" value="${esc(e.time || '')}"></label></div>
 <label class="f">${esc(t('remark'))}<input id="eNote" list="noteL" autocomplete="off" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label><datalist id="noteL">${pastNotes(b, dir).map(x => `<option value="${esc(x.note)}">`).join('')}</datalist>
-<label class="f">${esc(t('category'))}<input id="eCat" list="catL" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_ph'))}"></label><datalist id="catL">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-${chipsHtml('eCats', cats, e.cat, 'c')}
+<label class="f">${esc(t('category'))}<select id="eCatS"><option value="">${esc(t('cat_choose'))}</option>${(e.cat && !cats.includes(e.cat) ? [e.cat] : []).concat(cats, usedCats(b, dir).filter(c => !cats.includes(c) && c !== e.cat)).map(c => `<option value="${esc(c)}"${c === e.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">${esc(t('cat_new'))}</option></select></label>
+<input id="eCat" class="catnew" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_new_ph'))}" maxlength="40" hidden>
 <div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
 ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id="eVeh"><option value="">${esc(t('none'))}</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === e.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f"><span id="eOdoL">${esc(t('odometer'))} (${dU(uOf(items[e.veh]))})</span><input id="eOdo" inputmode="numeric" value="${odoV}" placeholder="${esc(t('optional'))}"></label></div>
 <div class="g2"><label class="f">${esc(t('fuel_qty'))} (${vU()})<input id="eQty" inputmode="decimal" value="${qtyV}" placeholder="${esc(t('for_economy'))}"></label><label class="sw"><span>${esc(t('is_service'))}</span><input type="checkbox" id="eSvc"${e.svc ? ' checked' : ''}></label></div>` : ''}
@@ -959,7 +961,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
 <div class="acts">${e.id ? `<button type="button" class="danger" id="eDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button>${e.id ? '' : `<button type="button" id="eAgain">${esc(t('save_another'))}</button>`}<button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     let pm = e.pm || '', rData = null, rDrop = false, shown = null;
     const collect = () => {
-      const o = { id: e.id, ts: e.ts, dir, amt: calcAmt(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat'), pm };
+      const o = { id: e.id, ts: e.ts, dir, amt: calcAmt(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat').trim(), pm };
       if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo')), uOf(items[o.veh])); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
@@ -982,8 +984,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
     const noteI = s.querySelector('#eNote');
     noteI.addEventListener('change', () => {
       const hit = pastNotes(b, dir).find(x => x.note.toLowerCase() === noteI.value.trim().toLowerCase()); if (!hit) return;
-      const catI = s.querySelector('#eCat');
-      if (hit.cat && !catI.value) { catI.value = hit.cat; s.querySelectorAll('#eCats [data-c]').forEach(y => y.classList.toggle('on', y.dataset.c === hit.cat)); }
+      if (hit.cat && !s.querySelector('#eCat').value) setCat(hit.cat);
     });
     const eVeh = s.querySelector('#eVeh');
     if (eVeh) eVeh.addEventListener('change', () => { s.querySelector('#eOdoL').textContent = t('odometer') + ' (' + dU(uOf(items[eVeh.value])) + ')'; });
@@ -997,10 +998,17 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
     s.querySelector('#rView').onclick = () => { if (shown) { img.classList.toggle('full'); } };
     s.querySelector('#rDel').onclick = () => { rData = null; rDrop = true; shown = null; img.hidden = true; s.querySelector('#rView').hidden = true; s.querySelector('#rDel').hidden = true; };
     s.querySelectorAll('[data-dir]').forEach(x => x.onclick = () => { if (x.dataset.dir !== dir) { const o = collect(); o.dir = x.dataset.dir; o.status = e.status; o.hasReceipt = e.hasReceipt; o.by = e.by; o.byName = e.byName; if (!catsOf(b, o.dir).includes(o.cat)) o.cat = ''; entryForm(o.dir, o); } });
-    chipPick(s, 'eCats', 'c', v => {
-      s.querySelector('#eCat').value = v;
+    const catS = s.querySelector('#eCatS'), catI = s.querySelector('#eCat');
+    const setCat = v => {
+      if (v && ![...catS.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; catS.insertBefore(o, catS.options[1]); }
+      catS.value = v; catI.value = v; catI.hidden = true;
+    };
+    catS.onchange = () => {
+      const v = catS.value;
+      if (v === '__new') { catI.value = ''; catI.hidden = false; catI.focus(); return; }
+      catI.value = v; catI.hidden = true;
       const sv = s.querySelector('#eSvc'); if (sv && /servic|entretien/i.test(v)) sv.checked = true;
-    });
+    };
     chipPick(s, 'ePm', 'm', v => { pm = v; });
     if (e.id) s.querySelector('#eDel').onclick = () => {
       const copy = Object.assign({}, items[e.id]), twin = copy.xfer && Object.values(items).find(x => x.kind === 'entry' && x.xfer === copy.xfer && x.id !== copy.id);
@@ -1954,6 +1962,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 }
 
+/* ---------- one-off: books still on the old Personal categories get the new standard list ---------- */
+const OLD_PERSONAL = { in: 'Salary|Business|Gift|Refund|Other', out: 'Food|Transport|Bills|Rent|Giving|Family|Health|Education|Shopping|Airtime and data|Other' };
+function migrateCats() {
+  const p = (EN.tpl || {}).personal; if (!p) return;
+  const up = bookList().filter(b => b.cats && isOwnerB(b) && (b.cats.in || []).join('|') === OLD_PERSONAL.in && (b.cats.out || []).join('|') === OLD_PERSONAL.out)
+    .map(b => Object.assign({}, b, { cats: { in: p.in.slice(), out: p.out.slice() } }));
+  if (up.length) { save(up); if (cur) render(); }
+}
+
 /* ---------- start ---------- */
 (async function start() {
   try {
@@ -1967,8 +1984,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     history.replaceState(history.state, '', location.pathname + location.hash);
   }
   checkJoin();
-  applyTheme(); applyI18n(); render();
+  applyTheme(); applyI18n(); migrateCats(); render();
   loadCloud();
+  setTimeout(migrateCats, 6000);
   setTimeout(runRecurring, 800);
   if (!storageOK) toast(t('storage_fail'));
   if (S.pin) lock();

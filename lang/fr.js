@@ -656,5 +656,8 @@ window.STR_FR = {
  sum_hide: "",
  today: "",
  this_week: "",
- this_year: ""
+ this_year: "",
+ cat_choose: "",
+ cat_new: "",
+ cat_new_ph: ""
 };

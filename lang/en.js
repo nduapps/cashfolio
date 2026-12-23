@@ -67,6 +67,8 @@ window.STR_EN = {
   not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',
   total_exclude: "Don't count in overall totals", total_include: 'Count in overall totals',
   total_excluded: '{b} no longer counts in your overall totals', total_included: '{b} now counts in your overall totals',
+  // 4.8.0
+  cat_choose: 'Choose a category', cat_new: '+ Type a new category…', cat_new_ph: 'Type the new category',
   // 4.7.0
   calc_add: 'Add (+)',
   calc_sub: 'Take away (−)',
@@ -323,7 +325,7 @@ window.STR_EN = {
 
   // templates
   tpl: {
-    personal: { name: 'Personal', mode: 'mixed', in: ['Salary', 'Business', 'Gift', 'Refund', 'Other'], out: ['Food', 'Transport', 'Bills', 'Rent', 'Giving', 'Family', 'Health', 'Education', 'Shopping', 'Airtime and data', 'Other'] },
+    personal: { name: 'Personal', mode: 'mixed', in: ['Salary', 'Business', 'Side jobs', 'Investments', 'Pension', 'Allowance', 'Gift', 'Loan', 'Refund', 'Other'], out: ['Food', 'Transport', 'Fuel', 'Rent', 'Bills', 'Airtime and data', 'Health', 'Education', 'Children', 'Family', 'Giving', 'Events', 'Personal care', 'Clothing', 'Shopping', 'Household', 'Repairs', 'Savings', 'Loan', 'Charges and fees', 'Other'] },
     household: { name: 'Household', mode: 'ie', in: ['Salary', 'Business', 'Allowance', 'Gift', 'Other'], out: ['Food and groceries', 'Rent', 'Electricity', 'Water', 'Cooking gas', 'School fees', 'Transport', 'Health', 'Domestic help', 'Repairs', 'Other'] },
     group: { name: 'Church or Group', mode: 'mixed', in: ['Offering', 'Tithe', 'Dues', 'Donation', 'Pledge', 'Fundraising', 'Other'], out: ['Welfare', 'Transport', 'Refreshments', 'Venue', 'Equipment', 'Printing', 'Outreach', 'Other'] },
     business: { name: 'Small Business', mode: 'ie', in: ['Sales', 'Services', 'Other income'], out: ['Stock', 'Rent', 'Salaries', 'Transport', 'Utilities', 'Marketing', 'Bank charges', 'Tax', 'Other'] },
