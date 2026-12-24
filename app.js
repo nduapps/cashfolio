@@ -2,7 +2,40 @@
 (() => {
 'use strict';
 const C = window.CONFIG, EN = window.STR_EN;
-const LANGS = { en: window.STR_EN, fr: window.STR_FR || {} };
+const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
+// Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
+// partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
+const LANG_LIST = [
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français', partial: true }
+];
+const LANGS = { en: window.STR_EN };
+const langVar = c => 'STR_' + c.toUpperCase().replace(/-/g, '_');
+async function loadLang(c) {
+  if (!c || LANGS[c]) return;
+  if (!LANG_LIST.some(l => l.code === c)) return;
+  try { await loadScript('lang/' + c + '.js'); LANGS[c] = window[langVar(c)] || {}; } catch (e) { }
+}
+// which country the phone is in: its time zone first (most reliable), then the region in its language setting
+function detectRegion() {
+  try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (R.TZ[z]) return R.TZ[z]; } catch (e) { }
+  for (const l of (navigator.languages || [navigator.language || ''])) { const m = /[-_]([A-Za-z]{2})\b/.exec(l); if (m) return m[1].toUpperCase(); }
+  return '';
+}
+// the phone's own language, if the app has a finished translation for it
+function detectLang() {
+  for (const l of (navigator.languages || [navigator.language || 'en'])) {
+    const lc = l.toLowerCase(), hit = LANG_LIST.find(x => !x.partial && (x.code.toLowerCase() === lc || x.code.toLowerCase() === lc.split('-')[0]));
+    if (hit) return hit.code;
+  }
+  return C.DEFAULT_LANG || 'en';
+}
+// payment modes: the language's standard list with this country's own payment apps added after Cash
+function payModes() {
+  if (S.payModes) return S.payModes;
+  const base = arr('pay_modes').slice(), extra = (R.PAY[S.region] || []).filter(x => !base.includes(x));
+  base.splice(1, 0, ...extra); return base;
+}
 let L = EN;
 const has = v => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 function t(k, v) {
@@ -77,7 +110,11 @@ function canModify(b, e) {
 function needsApproval(b, e) { const ap = b.approval || {}; return !!(b.cloud && ap.on && e.dir === 'out' && e.amt >= (ap.threshold || 0)); }
 
 /* ---------- formatting ---------- */
-const locale = () => S.lang === 'fr' ? 'fr-FR' : 'en-GB';
+const locale = () => {
+  const l = S.lang || 'en', r = S.region, want = r ? l + '-' + r : (l === 'en' ? 'en-GB' : l);
+  try { if (Intl.DateTimeFormat.supportedLocalesOf([want]).length) return want; } catch (e) { }
+  return l === 'en' ? 'en-GB' : l;
+};
 const mf = {};
 function money(n, c) {
   c = c || S.currency;
@@ -409,7 +446,7 @@ function renderBook() {
   const usedC = [...new Set(vis.map(e => e.cat).filter(Boolean))].sort();
   $('#fCat').hidden = !usedC.length && !flt.cat;
   fillSel('#fCat', [['', t('all_cats')]].concat(usedC.map(x => [x, x])), flt.cat);
-  const pms = [...new Set((S.payModes || arr('pay_modes')).concat(vis.map(e => e.pm).filter(Boolean)))];
+  const pms = [...new Set(payModes().concat(vis.map(e => e.pm).filter(Boolean)))];
   fillSel('#fPm', [['', t('all_modes')]].concat(pms.map(x => [x, x])), flt.pm);
   const vs = all('vehicle', b.id);
   $('#fVeh').hidden = !b.vehicles || !vs.length;
@@ -553,13 +590,19 @@ function currencyOptions(sel) {
   let dn = null; try { dn = new Intl.DisplayNames([locale()], { type: 'currency' }); } catch (e) { }
   return list.map(c => { let n = ''; try { n = dn ? dn.of(c) : ''; } catch (e) { } return `<option value="${c}"${c === sel ? ' selected' : ''}>${c}${n && n !== c ? ' – ' + esc(n) : ''}</option>`; }).join('');
 }
+function countryOptions(sel) {
+  let dn = null; try { dn = new Intl.DisplayNames([locale()], { type: 'region' }); } catch (e) { }
+  const list = Object.keys(R.CUR).map(c => { let n = c; try { n = dn ? dn.of(c) : c; } catch (e) { } return [c, n]; }).sort((a, b) => a[1].localeCompare(b[1], locale()));
+  return opt('', t('country_none'), sel || '') + list.map(([c, n]) => opt(c, n, sel)).join('');
+}
 function opt(v, l, sel) { return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }
 function renderSettings() {
   $('#ttl').textContent = t('settings');
   const plan = playFree() ? t('plan_android') : isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
   $('#sBody').innerHTML = accountHtml() + `
 <div class="sec" data-k="pref"><h3>${esc(t('s_general'))}</h3>
-<label class="row"><span>${esc(t('language'))}</span><select id="sLang">${opt('en', 'English', S.lang)}${opt('fr', 'Français (' + t('incomplete') + ')', S.lang)}</select></label>
+<label class="row"><span>${esc(t('language'))}</span><select id="sLang">${LANG_LIST.map(l => opt(l.code, l.name + (l.partial ? ' (' + t('incomplete') + ')' : ''), S.lang)).join('')}</select></label>
+<label class="row"><span>${esc(t('country'))}</span><select id="sRegion">${countryOptions(S.region)}</select></label>
 <label class="row"><span>${esc(t('default_currency'))}<small>${esc(t('default_currency_note'))}</small></span><select id="sCur">${currencyOptions(S.currency)}</select></label>
 <label class="row"><span>${esc(t('date_format'))}</span><select id="sDate">${opt('long', fmtDateAs('long'), S.datef)}${opt('dmy', fmtDateAs('dmy'), S.datef)}${opt('mdy', fmtDateAs('mdy'), S.datef)}${opt('ymd', fmtDateAs('ymd'), S.datef)}</select></label>
 <label class="row"><span>${esc(t('theme'))}</span><select id="sTheme">${opt('system', t('theme_system'), S.theme)}${opt('light', t('theme_light'), S.theme)}${opt('dark', t('theme_dark'), S.theme)}</select></label></div>
@@ -587,7 +630,8 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
 <div class="row"><span>${esc(t('version'))}<small>${esc(C.APP_NAME)} ${esc(C.VERSION)}</small></span></div></div>`;
   foldSettings();
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
-  bind('sLang', e => { S.lang = e.target.value; L = LANGS[S.lang] || EN; saveS(); applyI18n(); relist(); });
+  bind('sLang', async e => { const c = e.target.value; await loadLang(c); S.lang = c; L = LANGS[c] || EN; saveS(); applyI18n(); relist(); });
+  bind('sRegion', e => { S.region = e.target.value; saveS(); applyI18n(); relist(); toast(t('saved')); });
   bind('sCur', e => { S.currency = e.target.value; saveS(); toast(t('saved')); });
   bind('sDate', e => { S.datef = e.target.value; saveS(); toast(t('saved')); });
   bind('sTheme', e => { S.theme = e.target.value; applyTheme(); saveS(); });
@@ -937,9 +981,9 @@ function pastNotes(b, dir) {
 const usedCats = (b, dir) => [...new Set(all('entry', b.id).filter(e => e.dir === dir && e.cat && !e.bf).map(e => e.cat))].sort((x, y) => x.localeCompare(y, NL, { sensitivity: 'base' }));
 function entryForm(dir, e, pre) {
   const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
-  e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: (S.payModes || arr('pay_modes'))[0] }, e || {}, pre || {});
+  e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: payModes()[0] }, e || {}, pre || {});
   dir = e.dir;
-  const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = S.payModes || arr('pay_modes');
+  const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = payModes();
   if (b.vehicles && !e.id && !e.veh && vs.length === 1 && !pre) e.veh = vs[0].id;
   const odoV = e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', qtyV = e.qty ? +volOut(e.qty).toFixed(2) : '';
   const both = ds.length > 1 || !ds.includes(dir);
@@ -1195,7 +1239,7 @@ ${rs.length ? rs.map(r => `<div class="rem"><span class="dot${r.paused ? ' soon'
   });
 }
 function recurForm(bid, r) {
-  const b = items[bid], ds = dirsOf(b), pms = S.payModes || arr('pay_modes');
+  const b = items[bid], ds = dirsOf(b), pms = payModes();
   r = r || { dir: ds.includes('out') ? 'out' : 'in', every: 'month', next: today(), pm: pms[0] };
   let dir = r.dir, pm = r.pm || '';
   const cats = () => catsOf(b, dir);
@@ -1838,7 +1882,7 @@ function sample() {
   L0.push({ id: bid, kind: 'book', name: t('sample_name'), currency: S.currency, mode: 'mixed', vehicles: true, tpl: 'personal', archived: false, created: now, cats: { in: tp.in.slice(), out: tp.out.slice() } });
   L0.push({ id: vid, kind: 'vehicle', book: bid, name: 'Toyota Corolla 2012', plate: 'ABJ 123 XY', odo: 84200, start: 84200 });
   const sx = arr('sample');
-  sx.forEach((r, i) => L0.push({ id: uid() + i, kind: 'entry', book: bid, dir: r[1], amt: r[2], cat: r[3], note: r[4], date: addDays(r[0]), time: pad(8 + i % 10) + ':' + pad(i * 7 % 60), veh: r[5] || r[6] ? vid : '', odo: r[5] || null, qty: r[6] || null, svc: !!r[8], pm: (S.payModes || arr('pay_modes'))[r[7]] || '', ts: now + i }));
+  sx.forEach((r, i) => L0.push({ id: uid() + i, kind: 'entry', book: bid, dir: r[1], amt: r[2], cat: r[3], note: r[4], date: addDays(r[0]), time: pad(8 + i % 10) + ':' + pad(i * 7 % 60), veh: r[5] || r[6] ? vid : '', odo: r[5] || null, qty: r[6] || null, svc: !!r[8], pm: payModes()[r[7]] || '', ts: now + i }));
   const pr = arr('presets');
   L0.push({ id: uid() + 'a', kind: 'rem', book: bid, veh: vid, title: pr[0][0], cat: pr[0][1], dueKm: 89980, everyKm: 5000 });
   L0.push({ id: uid() + 'b', kind: 'rem', book: bid, veh: vid, title: pr[1][0], cat: pr[1][1], dueDate: addDays(20), everyMonths: 12 });
@@ -1873,7 +1917,8 @@ addEventListener('popstate', () => {
 /* ---------- theme, language, install ---------- */
 function applyTheme() { const r = document.documentElement; if (S.theme === 'system') delete r.dataset.theme; else r.dataset.theme = S.theme; }
 function applyI18n() {
-  document.documentElement.lang = S.lang === 'fr' ? 'fr' : 'en-GB';
+  const li = LANG_LIST.find(l => l.code === S.lang) || LANG_LIST[0];
+  document.documentElement.lang = locale(); document.documentElement.dir = li.dir || 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
@@ -1979,13 +2024,26 @@ function migrateCats() {
   if (up.length) { save(up); if (cur) render(); }
 }
 
+// a brand-new user gets their own language, currency and units straight away; they can change them in Settings
+function firstRunDefaults() {
+  const r = detectRegion();
+  S.region = r;
+  S.lang = detectLang();
+  if (r && R.CUR[r]) S.currency = R.CUR[r];
+  if (R.MILES.includes(r)) { S.dist = 'mi'; S.vol = r === 'GB' ? 'L' : 'galUS'; S.econ = r === 'GB' ? 'mpgUK' : 'mpgUS'; }
+  saveS();
+}
+
 /* ---------- start ---------- */
 (async function start() {
   try {
     const s = await DB.getMeta('settings');
     if (s) S = Object.assign({}, DEF, s);
     (await DB.all()).forEach(o => { items[o.id] = o; });
+    if (!s) firstRunDefaults();
+    else if (S.region === undefined) { S.region = detectRegion(); saveS(); }
   } catch (e) { storageOK = false; }
+  if (S.lang !== 'en') await loadLang(S.lang);
   L = LANGS[S.lang] || EN;
   if (QS.get('app') === 'android' || document.referrer.indexOf('android-app://') === 0) {
     if (!S.android) { S.android = true; saveS(); }

@@ -659,5 +659,7 @@ window.STR_FR = {
  this_year: "",
  cat_choose: "",
  cat_new: "",
- cat_new_ph: ""
+ cat_new_ph: "",
+ country: "",
+ country_none: ""
 };

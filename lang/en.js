@@ -67,6 +67,8 @@ window.STR_EN = {
   not_counted_1: '1 book not counted in these totals', not_counted_n: '{n} books not counted in these totals',
   total_exclude: "Don't count in overall totals", total_include: 'Count in overall totals',
   total_excluded: '{b} no longer counts in your overall totals', total_included: '{b} now counts in your overall totals',
+  // 4.9.0
+  country: 'Country or region', country_none: 'Not set',
   // 4.8.0
   cat_choose: 'Choose a category', cat_new: '+ Type a new category…', cat_new_ph: 'Type the new category',
   // 4.7.0
