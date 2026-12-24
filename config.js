@@ -3,7 +3,7 @@
    so phones pick up the new files. */
 window.CONFIG = {
   APP_NAME: 'CashFolio',
-  VERSION: '4.10.0',
+  VERSION: '4.10.1',
 
   // Free-plan limits. false = no limits (good while you test).
   // Set to true when Premium can be bought, so free users see the limits.
@@ -12,7 +12,7 @@ window.CONFIG = {
   // true = every user gets Premium (only for your own testing; keep false for the public).
   IS_PREMIUM: false,
 
-  FREE_LIMITS: { books: 3, vehicles: 1, reminders: 3 },
+  FREE_LIMITS: { books: 7, vehicles: 1, reminders: 5 },
 
   // Cloud sync and sharing (Phase 2). true = anyone signed in can use them (good while testing).
   // Set to false later so only Premium users can move books to the cloud and invite others.
