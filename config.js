@@ -3,7 +3,7 @@
    so phones pick up the new files. */
 window.CONFIG = {
   APP_NAME: 'CashFolio',
-  VERSION: '4.10.2',
+  VERSION: '4.10.3',
 
   // Free-plan limits. false = no limits (good while you test).
   // Set to true when Premium can be bought, so free users see the limits.
@@ -27,7 +27,7 @@ window.CONFIG = {
   SUPPORT_WHATSAPP: '',
   SUPPORT_EMAIL: 'handyapps.mid26@gmail.com',
   // Public key from the admin tool (step: Create keys). Paste the whole { ... } here. null = unlock codes not set up yet.
-  PREMIUM_PUBLIC_KEY: null,
+  PREMIUM_PUBLIC_KEY: {"kty":"EC","crv":"P-256","x":"fsT8MeKb3eVvviXk5FOlW8AlzqHNXA04PPidRiPHEu8","y":"2lMZEtj7RdqxtTh0xyrMNmjax7HTc2J7lhcy9zcayn0"},
 
   // Default amount for the approval rule in shared books (in the book's own currency).
   APPROVAL_DEFAULT: 50000,
