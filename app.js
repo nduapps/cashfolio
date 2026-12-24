@@ -7,7 +7,17 @@ const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
 const LANG_LIST = [
   { code: 'en', name: 'English' },
-  { code: 'fr', name: 'Français', partial: true }
+  { code: 'es', name: 'Español' },
+  { code: 'pt', name: 'Português (Brasil)' },
+  { code: 'fr', name: 'Français' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'id', name: 'Bahasa Indonesia' },
+  { code: 'sw', name: 'Kiswahili' },
+  { code: 'ar', name: 'العربية', dir: 'rtl' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'zh', name: '简体中文' }
 ];
 const LANGS = { en: window.STR_EN };
 const langVar = c => 'STR_' + c.toUpperCase().replace(/-/g, '_');
