@@ -1180,6 +1180,15 @@ async function shareApp() {
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
 }
+// Pay buttons: PAY_LINKS { monthly, yearly } gives one button per plan; PAY_LINK alone gives a single button
+function payButtons() {
+  const L = C.PAY_LINKS || {}, btn = (href, label, cls) => `<a class="btnlink${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  const out = [];
+  if (L.monthly) out.push(btn(L.monthly, t('pay_now') + ' – ' + t('monthly'), L.yearly ? '' : ' primary'));
+  if (L.yearly) out.push(btn(L.yearly, t('pay_now') + ' – ' + t('yearly'), ' primary'));
+  if (!out.length && C.PAY_LINK) out.push(btn(C.PAY_LINK, t('pay_now'), ' primary'));
+  return out.join('');
+}
 function premiumSheet() {
   const p = S.premium, active = isPremium();
   const perks = arr('premium_perks').map(x => `<li>${esc(x)}</li>`).join('');
@@ -1189,7 +1198,7 @@ ${active && p ? `<p class="note">${esc(t('premium_until', { d: fmtDate(p.u) }))}
 <ul class="perks">${perks}</ul><p><button type="button" class="linkbtn" id="pCmp">${esc(t('compare_plans'))} →</button></p>
 ${active ? '' : `<div class="kpis">${C.PRICES && C.PRICES.monthly ? `<div class="kpi"><span>${esc(t('monthly'))}</span><b>${esc(C.PRICES.monthly)}</b></div>` : ''}${C.PRICES && C.PRICES.yearly ? `<div class="kpi"><span>${esc(t('yearly'))}</span><b>${esc(C.PRICES.yearly)}</b></div>` : ''}</div>
 <ol class="steps"><li>${esc(t('pay_step1'))}</li><li>${esc(t('pay_step2'))}</li><li>${esc(t('pay_step3'))}</li></ol>
-<div class="tools">${C.PAY_LINK ? `<a class="btnlink primary" href="${esc(C.PAY_LINK)}" target="_blank" rel="noopener">${esc(t('pay_now'))}</a>` : ''}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
+<div class="tools">${payButtons()}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
 ${C.SUPPORT_EMAIL ? `<p class="note">${esc(t(wa ? 'or_email' : 'email_receipt', { e: C.SUPPORT_EMAIL }))}</p>` : ''}`}
 <label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}"></textarea></label>
 <p class="err" id="pErr"></p>
