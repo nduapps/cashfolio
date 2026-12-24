@@ -22,7 +22,7 @@ window.CONFIG = {
   // Prices shown on the Premium screen. Change them to what you decide to charge.
   PRICES: { monthly: '₦1,500 a month', yearly: '₦12,000 a year' },
   // Your Paystack (or other) payment page link, e.g. 'https://paystack.com/pay/cashfolio'. Leave '' to hide the Pay button.
-  PAY_LINK: '',
+  PAY_LINKS: { monthly: 'https://paystack.shop/pay/cashfolio-monthly', yearly: 'https://paystack.shop/pay/cashfolio-yearly' },
   // Where buyers send proof of payment. WhatsApp number with country code, no + or spaces, e.g. '2348012345678'.
   SUPPORT_WHATSAPP: '',
   SUPPORT_EMAIL: 'handyapps.mid26@gmail.com',
