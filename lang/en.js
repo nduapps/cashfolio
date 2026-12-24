@@ -277,7 +277,7 @@ window.STR_EN = {
   monthly: 'Monthly', yearly: 'Yearly',
   pay_step1: 'Pay with the button below (card, bank transfer or USSD).', pay_step2: 'Send your payment receipt and the email you sign in with.',
   pay_step3: 'You receive an unlock code. Paste it below.', pay_now: 'Pay now', send_receipt: 'Send receipt on WhatsApp', or_email: 'Or email {e}', email_receipt: 'Email your receipt to {e}',
-  wa_paid: 'Hello, I have paid for {a} Premium. My sign-in email is: {e}', unlock_code: 'Unlock code', unlock_ph: 'Paste the code you received',
+  wa_paid: 'Hello, I have paid for {a} Premium. My sign-in email is: {e}', unlock_code: 'Unlock code', unlock_ph: 'Paste the code you received', recent: 'Recent transactions', choose_book: 'Which book?', paste: "Paste", copy_code: "Copy code", unlock_ios: "Premium is now on in this browser. If you use CashFolio from your Home Screen, copy the code below, open CashFolio there and paste it on the Premium screen in Settings.",
   code_bad: 'That code is not valid. Check you copied all of it.', code_not_ready: 'Unlock codes are not set up in this app yet.',
   code_expired: 'That code has expired.', code_email: 'This code is for {e}. Sign in with that account first (Settings, Account and sync).',
   read: 'Read', delete_account: 'Delete my account', delete_word: 'DELETE',

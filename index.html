@@ -25,12 +25,14 @@
 
 <main id="vBooks">
   <section class="hero"><div class="wrap">
-    <small id="hTtl" data-i18n="this_month_all"></small>
+    <div class="per" id="hPer"></div>
+    <small id="hTtl" data-i18n="this_month_all" hidden></small>
     <div class="big" id="hNet"></div>
     <div class="split"><div><span data-i18n="money_in"></span><b id="hIn"></b></div><div><span data-i18n="money_out"></span><b id="hOut"></b></div><div><span data-i18n="books"></span><b id="hN"></b></div></div>
     <div class="other" id="hOther"></div>
   </div></section>
   <div class="wrap">
+    <div class="qadd" id="qAdd" hidden><button class="cin" id="qIn"></button><button class="cout" id="qOut"></button></div>
     <div id="hAlert"></div>
     <button class="add" id="addBook"><span data-i18n="add_book"></span><i>+</i></button>
     <div class="bkbar" id="bkBar" hidden><b data-i18n="your_books"></b><button class="ib" id="bkSrch" data-i18n-aria="search_books" aria-label="Search books"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><select id="bkSort" data-i18n-aria="sort_books" aria-label="Sort books"></select></div>
@@ -39,6 +41,7 @@
     <p class="count" id="bkNone" hidden></p>
     <div class="empty" id="hEmpty" hidden><p data-i18n="no_books"></p><button id="demo" data-i18n="try_sample"></button></div>
     <div id="arch"></div>
+    <div id="hRecent"></div>
   </div>
 </main>
 

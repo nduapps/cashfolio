@@ -361,7 +361,9 @@ function render() {
 function renderBooks() {
   $('#ttl').textContent = C.APP_NAME;
   const bl = bookList(), act = bl.filter(b => !b.archived), arch = bl.filter(b => b.archived);
-  const [a, z] = monthRange(0), byC = {};
+  const per = S.homePer || 'month', wd0 = (new Date().getDay() + 6) % 7;
+  const [a, z] = per === 'today' ? [today(), today()] : per === 'week' ? [addDays(-wd0), addDays(6 - wd0)] : monthRange(0), byC = {};
+  $('#hPer').innerHTML = [['today', t('today')], ['week', t('this_week')], ['month', t('this_month')]].map(([k, l]) => `<button type="button" data-per="${k}" class="${k === per ? 'on' : ''}" aria-pressed="${k === per}">${esc(l)}</button>`).join('');
   for (const e of all('entry')) {
     const b = items[e.book];
     if (!b || b.archived || !inTotal(b) || e.xfer || e.bf || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
@@ -413,9 +415,30 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   $('#bkNone').hidden = !q || shownA.length > 0;
   $('#bkNone').textContent = t('no_books_match', { q: bkQ.trim() });
   $('#hEmpty').hidden = bl.length > 0;
+  // quick add and recent transactions
+  const qi = quickBooks('in'), qo = quickBooks('out');
+  $('#qAdd').hidden = !qi.length && !qo.length;
+  $('#qIn').hidden = !qi.length; $('#qIn').textContent = '+ ' + t('money_in');
+  $('#qOut').hidden = !qo.length; $('#qOut').textContent = '− ' + t('money_out');
+  const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
+  $('#hRecent').innerHTML = rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; }).join('') : '';
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
 }
 
+// books the user can add money in (or out) to, last used first
+function quickBooks(dir) {
+  const l = bookList().filter(b => !b.archived && canEdit(b) && dirsOf(b).includes(dir));
+  return l.sort((x, y) => (y.id === S.lastBook) - (x.id === S.lastBook));
+}
+function quickAdd(dir) {
+  const l = quickBooks(dir);
+  const go = id => { closeSheet(); openBook(id); entryForm(dir); };
+  if (!l.length) return;
+  if (l.length === 1) return go(l[0].id);
+  openSheet(`<h2>${esc(t('choose_book'))}</h2><div class="pick">${l.map(b => `<button type="button" data-pk="${esc(b.id)}" class="${b.id === S.lastBook ? 'last' : ''}"><b>${esc(b.name)}</b><small>${esc(dirLabel(b, dir))} · ${esc(b.currency || S.currency)}${grpOf(b) ? ' · ' + esc(grpOf(b)) : ''}</small></button>`).join('')}</div><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button></div>`, s => {
+    s.querySelector('.pick').onclick = ev => { const p = ev.target.closest('[data-pk]'); if (p) go(p.dataset.pk); };
+  });
+}
 function fillSel(sel, opts, val) {
   $(sel).innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(l)}</option>`).join('');
 }
@@ -1189,7 +1212,7 @@ function payButtons() {
   if (!out.length && C.PAY_LINK) out.push(btn(C.PAY_LINK, t('pay_now'), ' primary'));
   return out.join('');
 }
-function premiumSheet() {
+function premiumSheet(prefill, msg) {
   const p = S.premium, active = isPremium();
   const perks = arr('premium_perks').map(x => `<li>${esc(x)}</li>`).join('');
   const wa = C.SUPPORT_WHATSAPP ? `https://wa.me/${encodeURIComponent(C.SUPPORT_WHATSAPP)}?text=${encodeURIComponent(t('wa_paid', { a: C.APP_NAME, e: me ? me.email : '' }))}` : '';
@@ -1200,17 +1223,23 @@ ${active ? '' : `<div class="kpis">${C.PRICES && C.PRICES.monthly ? `<div class=
 <ol class="steps"><li>${esc(t('pay_step1'))}</li><li>${esc(t('pay_step2'))}</li><li>${esc(t('pay_step3'))}</li></ol>
 <div class="tools">${payButtons()}${wa ? `<a class="btnlink" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('send_receipt'))}</a>` : ''}</div>
 ${C.SUPPORT_EMAIL ? `<p class="note">${esc(t(wa ? 'or_email' : 'email_receipt', { e: C.SUPPORT_EMAIL }))}</p>` : ''}`}
-<label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}"></textarea></label>
-<p class="err" id="pErr"></p>
+<label class="f">${esc(t('unlock_code'))}<textarea id="pCode" rows="3" style="min-height:80px;font-size:14px" placeholder="${esc(t('unlock_ph'))}">${esc(typeof prefill === 'string' ? prefill : '')}</textarea></label>
+<p><button type="button" class="linkbtn" id="pPaste">${esc(t('paste'))}</button></p>
+<p class="err" id="pErr">${esc(msg || '')}</p>
 <div class="acts"><button type="button" data-close>${esc(t('close'))}</button><button class="primary" id="pGo">${esc(t('unlock'))}</button></div>`, s => {
     s.querySelector('#pCmp').onclick = plansSheet;
+    s.querySelector('#pPaste').onclick = async () => {
+      const box = s.querySelector('#pCode');
+      try { const x = await navigator.clipboard.readText(); if (x) box.value = x.trim(); } catch (e) { }
+      box.focus();
+    };
     s.querySelector('#pGo').onclick = async () => {
       const err = m => { s.querySelector('#pErr').textContent = m; };
       const d = await verifyCode(s.querySelector('#pCode').value);
       if (!d) return err(t(C.PREMIUM_PUBLIC_KEY ? 'code_bad' : 'code_not_ready'));
       if (d.u < today()) return err(t('code_expired'));
       if (d.e && !(me && me.email && me.email.toLowerCase() === d.e.toLowerCase())) return err(t('code_email', { e: d.e }));
-      S.premium = { u: d.u, e: d.e || '', p: d.p || '' }; saveS();
+      S.premium = { u: d.u, e: d.e || '', p: d.p || '' }; saveS(); clearUnlock();
       closeSheet(); relist(); toast(t('premium_on', { d: fmtDate(d.u) }));
     };
   });
@@ -1646,6 +1675,35 @@ function activitySheet(id) {
     } catch (e) { const el = s.querySelector('#aList'); if (el) el.innerHTML = `<p class="err">${esc(cloudErr(e))}</p>`; }
   });
 }
+/* Unlock links: https://cashfolio.nduapps.com/#unlock-CODE opens the app and applies the code */
+let unlockCode = null;
+function checkUnlock() {
+  const m = location.hash.match(/^#unlock-([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)$/);
+  if (m) { unlockCode = m[1]; try { localStorage.setItem('cf_unlock', unlockCode); } catch (e) { } history.replaceState(history.state, '', location.pathname + location.search); }
+  else if (!unlockCode) { try { unlockCode = localStorage.getItem('cf_unlock'); } catch (e) { } }
+}
+function clearUnlock() { unlockCode = null; try { localStorage.removeItem('cf_unlock'); } catch (e) { } }
+const iosBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+async function handleUnlock(authKnown) {
+  if (!unlockCode) return;
+  const code = unlockCode;
+  if (S.android) { clearUnlock(); return; }
+  const d = await verifyCode(code);
+  if (!d) { clearUnlock(); toast(t(C.PREMIUM_PUBLIC_KEY ? 'code_bad' : 'code_not_ready')); return; }
+  if (d.u < today()) { clearUnlock(); toast(t('code_expired')); return; }
+  if (d.e && !(me && me.email && me.email.toLowerCase() === d.e.toLowerCase())) {
+    if (!authKnown) return; // wait until we know who is signed in
+    premiumSheet(code, t('code_email', { e: d.e })); return; // stays pending, so it applies after they sign in
+  }
+  S.premium = { u: d.u, e: d.e || '', p: d.p || '' }; saveS(); clearUnlock(); relist();
+  if (iosBrowser()) {
+    openSheet(`<h2>${esc(t('premium_active'))}</h2><p class="note">${esc(t('premium_on', { d: fmtDate(d.u) }))}</p><p>${esc(t('unlock_ios'))}</p>
+<textarea readonly rows="3" style="min-height:80px;font-size:13px;width:100%">${esc(code)}</textarea>
+<div class="acts"><button type="button" data-close>${esc(t('close'))}</button><button class="primary" id="uCp">${esc(t('copy_code'))}</button></div>`, s => {
+      s.querySelector('#uCp').onclick = () => { try { navigator.clipboard.writeText(code).then(() => { s.querySelector('#uCp').textContent = '✓ ' + t('copy_code'); }); } catch (e) { } };
+    });
+  } else toast(t('premium_on', { d: fmtDate(d.u) }));
+}
 function checkJoin() {
   const m = location.hash.match(/^#join-([a-z0-9]{8,40})$/);
   if (m) { joinCode = m[1]; try { localStorage.setItem('cf_join', joinCode); } catch (e) { } history.replaceState(history.state, '', location.pathname + location.search); }
@@ -1677,7 +1735,7 @@ function onCloud(type, d) {
   if (type === 'auth') {
     const was = me; me = d;
     if (!d && was) { for (const x of Object.values(items)) { const bk = x.kind === 'book' ? x : items[x.book]; if (bk && bk.cloud) delete items[x.id]; } }
-    relist(); if (d) handleJoin();
+    relist(); if (d) handleJoin(); handleUnlock(true);
   } else if (type === 'books') {
     const ids = new Set(d.map(b => b.id));
     for (const x of all('book')) if (x.cloud && !ids.has(x.id)) purgeBook(x.id);
@@ -1695,8 +1753,8 @@ function loadCloud() {
   if (!c || !c.apiKey) return;
   const sc = document.createElement('script');
   sc.src = 'cloud.bundle.js';
-  sc.onload = () => { if (window.Cloud) { cloudOn = true; Cloud.on(onCloud); } else cloudFail = true; relist(); };
-  sc.onerror = () => { cloudFail = true; relist(); };
+  sc.onload = () => { if (window.Cloud) { cloudOn = true; Cloud.on(onCloud); } else { cloudFail = true; handleUnlock(true); } relist(); };
+  sc.onerror = () => { cloudFail = true; relist(); handleUnlock(true); };
   document.body.appendChild(sc);
 }
 function accountHtml() {
@@ -1921,6 +1979,7 @@ function showIntro(i) {
 
 /* ---------- navigation ---------- */
 function openBook(id) {
+  if (S.lastBook !== id) { S.lastBook = id; saveS(); }
   cur = id; sub = 'entries'; flt = Object.assign({}, F0); limit = 200; showAll = false;
   $('#fQ').value = ''; $('#fFrom').value = ''; $('#fTo').value = '';
   push({ book: id });
@@ -1956,6 +2015,12 @@ $('#bkSort').onchange = ev => { S.bookSort = ev.target.value; saveS(); render();
 $('#bkSrch').onclick = () => { const q = $('#bkQ'); q.hidden = !q.hidden; if (q.hidden) { q.value = ''; bkQ = ''; render(); } else q.focus(); };
 $('#bkQ').oninput = ev => { bkQ = ev.target.value; render(); };
 $('#vBooks').onclick = ev => {
+  const pr = ev.target.closest('[data-per]');
+  if (pr) { S.homePer = pr.dataset.per; saveS(); renderBooks(); return; }
+  if (ev.target.closest('#qIn')) return quickAdd('in');
+  if (ev.target.closest('#qOut')) return quickAdd('out');
+  const re = ev.target.closest('[data-re]');
+  if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
   const gm = ev.target.closest('[data-gmenu]'), gt = ev.target.closest('[data-gtog]');
   if (gm) groupMenu(grpNames()[+gm.dataset.gmenu]);
@@ -1983,7 +2048,7 @@ $('#ents').onclick = ev => {
   else if (id === 'togAll') { showAll = !showAll; flt.dir = ''; render(); }
 };
 $('#ents').onkeydown = ev => { const e = ev.target.closest('[data-e]'); if (e && ev.key === 'Enter') e.click(); };
-addEventListener('hashchange', () => { checkJoin(); handleJoin(); });
+addEventListener('hashchange', () => { checkJoin(); handleJoin(); checkUnlock(); handleUnlock(cloudFail || !window.FIREBASE_CONFIG || me !== null); });
 $('#bSumT').onclick = () => { S.sumOpen = !S.sumOpen; saveS(); render(); };
 $('#fab').onclick = ev => { const b = ev.target.closest('[data-dir]'); if (b) entryForm(b.dataset.dir); };
 $('#pVehicles').onclick = ev => {
@@ -2068,7 +2133,7 @@ function firstRunDefaults() {
     if (!S.android) { S.android = true; saveS(); }
     history.replaceState(history.state, '', location.pathname + location.hash);
   }
-  checkJoin();
+  checkJoin(); checkUnlock();
   applyTheme(); applyI18n(); migrateCats(); render();
   loadCloud();
   setTimeout(migrateCats, 6000);
@@ -2077,5 +2142,6 @@ function firstRunDefaults() {
   if (S.pin) lock();
   else if (!S.onboarded) showIntro(0);
   if (joinCode && !window.FIREBASE_CONFIG) handleJoin();
+  if (unlockCode) setTimeout(() => handleUnlock(!window.FIREBASE_CONFIG || cloudFail), 400);
 })();
 })();
