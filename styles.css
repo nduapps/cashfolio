@@ -276,3 +276,7 @@ table.plans thead th:first-child{text-align:start}
 [dir=rtl] .grp.open .chev{transform:rotate(-90deg)}
 [dir=rtl] input[type=date],[dir=rtl] input[type=time],[dir=rtl] #eAmt{direction:ltr;text-align:end}
 .ipv{list-style:none;padding:0;margin:8px 0}.ipv .ent{cursor:default}
+.pptot{display:flex;gap:12px;margin:8px 0 4px}.pptot div{flex:1;background:var(--mist);border-radius:12px;padding:10px 12px}.pptot span{display:block;font-size:13px;color:var(--mute)}.pptot b{font-size:18px}
+.ppbig{font-size:17px;font-weight:600;margin:0 0 8px}.ppdone summary{cursor:pointer;color:var(--mute);margin:8px 0}
+.hloan{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 14px;margin:10px 0;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.tag.pp{background:transparent;border:1px solid var(--line)}

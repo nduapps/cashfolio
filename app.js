@@ -286,7 +286,7 @@ function applyF(l) {
   const [a, z] = rangeOf(flt.per, flt.from, flt.to), q = flt.q.trim().toLowerCase(), qn = q.replace(/[,\s]/g, '');
   return l.filter(e => e.date >= a && e.date <= z && (!flt.dir || e.dir === flt.dir) && (!flt.cat || e.cat === flt.cat) &&
     (!flt.pm || (e.pm || '') === flt.pm) && (!flt.veh || e.veh === flt.veh) && (!flt.st || (e.status || '') === flt.st) &&
-    (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q) || (qn && String(e.amt).includes(qn))));
+    (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q) || (e.pp || '').toLowerCase().includes(q) || (qn && String(e.amt).includes(qn))));
 }
 const isF = () => ['q', 'per', 'dir', 'cat', 'pm', 'veh', 'st'].some(k => flt[k] !== F0[k]);
 
@@ -422,8 +422,72 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   $('#qOut').hidden = !qo.length; $('#qOut').textContent = '− ' + t('money_out');
   $('#qPasteW').hidden = !qi.length && !qo.length; $('#qPaste').textContent = '📋 ' + t('paste_alert');
   const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
-  $('#hRecent').innerHTML = rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; }).join('') : '';
+  $('#hRecent').innerHTML = loanHomeHtml() + (rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; }).join('') : '');
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
+}
+
+/* ---------- loans and credit: who owes whom ---------- */
+// Entries with a person's name count towards that person: money out to them = they owe you, money in from them = less owed (or you owe them)
+const ppKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function people(bid, skipId) {
+  const m = {};
+  sorted(all('entry', bid)).forEach(e => {
+    if (!e.pp || e.id === skipId || !counts(e)) return;
+    const k = ppKey(e.pp), x = m[k] = m[k] || { key: k, name: '', bal: 0, n: 0, last: '' };
+    if (!x.name) x.name = String(e.pp).trim(); x.bal = Math.round((x.bal + (e.dir === 'out' ? e.amt : -e.amt)) * 100) / 100; x.n++; if (e.date > x.last) x.last = e.date;
+  });
+  return m;
+}
+const ppOpen = x => Math.abs(x.bal) >= 0.005;
+const ppLine = (bal, name, c) => Math.abs(bal) < 0.005 ? t('pp_settled', { p: name }) : bal > 0 ? t('pp_owes_you', { p: name, x: money(bal, c) }) : t('pp_you_owe', { p: name, x: money(-bal, c) });
+function loanTotals(bid) { let i = 0, o = 0; Object.values(people(bid)).forEach(x => { if (!ppOpen(x)) return; if (x.bal > 0) i += x.bal; else o -= x.bal; }); return { i, o }; }
+function goBook(bid) { if (cur !== bid) openBook(bid); }
+function loansSheet(bid) {
+  const b = items[bid], list = Object.values(people(bid)).sort((a, z) => Math.abs(z.bal) - Math.abs(a.bal) || z.last.localeCompare(a.last));
+  const open = list.filter(ppOpen), done = list.filter(x => !ppOpen(x)), tot = loanTotals(bid), c = b.currency;
+  const row = x => `<li class="ent" data-pp="${esc(x.key)}" role="button" tabindex="0"><div class="note">${esc(x.name)}</div><div class="amt ${x.bal > 0.004 ? 'in' : x.bal < -0.004 ? 'out' : 'muted'}">${ppOpen(x) ? money(Math.abs(x.bal), c) : '✓'}</div><div class="meta">${esc(t(x.bal > 0.004 ? 'pp_owes_you_s' : x.bal < -0.004 ? 'pp_you_owe_s' : 'pp_settled_s'))} · ${esc(fmtDate(x.last))}</div></li>`;
+  openSheet(`<h2>${esc(t('pp_title'))}</h2><p class="note">${esc(b.name)}</p>
+${list.length ? `<div class="pptot"><div><span>${esc(t('pp_owed_total'))}</span><b class="in">${money(tot.i, c)}</b></div><div><span>${esc(t('pp_owe_total'))}</span><b class="out">${money(tot.o, c)}</b></div></div>` : `<p class="note">${esc(t('pp_empty'))}</p>`}
+${open.length ? `<ul class="list">${open.map(row).join('')}</ul>` : ''}
+${done.length ? `<details class="ppdone"><summary>${esc(t('pp_settled_n', { n: done.length }))}</summary><ul class="list">${done.map(row).join('')}</ul></details>` : ''}
+<div class="acts"><button data-close>${esc(t('close'))}</button>${canEdit(b) ? `<button class="primary" id="ppNew">${esc(t('pp_new'))}</button>` : ''}</div>`, s => {
+    s.querySelectorAll('[data-pp]').forEach(el => el.onclick = () => personSheet(bid, el.dataset.pp));
+    const nb = s.querySelector('#ppNew'); if (nb) nb.onclick = () => { closeSheet(); goBook(bid); setTimeout(() => entryForm(dirsOf(b).includes('out') ? 'out' : dirsOf(b)[0], null, { _pp: 1 }), 60); };
+  });
+}
+function personSheet(bid, key) {
+  const b = items[bid], x = people(bid)[key]; if (!x) return;
+  const c = b.currency, ds = dirsOf(b), back = x.bal > 0.004 ? 'in' : x.bal < -0.004 ? 'out' : '';
+  const es = sorted(all('entry', bid).filter(e => ppKey(e.pp) === key)).reverse();
+  openSheet(`<h2>${esc(x.name)}</h2><p class="ppbig ${x.bal > 0.004 ? 'in' : x.bal < -0.004 ? 'out' : ''}">${esc(ppLine(x.bal, x.name, c))}</p>
+<ul class="list">${es.map(e => `<li class="ent" data-pe="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t(e.dir === 'out' ? 'pp_gave' : 'pp_got'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, c)}</div><div class="meta">${esc(fmtDate(e.date))} · ${esc(t(e.dir === 'out' ? 'pp_gave' : 'pp_got'))}</div></li>`).join('')}</ul>
+<div class="acts col">${canEdit(b) && back && ds.includes(back) ? `<button class="primary" id="ppRep">${esc(t(back === 'in' ? 'pp_rec_in' : 'pp_rec_out'))}</button>` : ''}${back === 'in' ? `<button id="ppRem">💬 ${esc(t('pp_remind'))}</button>` : ''}${canEdit(b) ? `<button id="ppMore">${esc(t('pp_more', { p: x.name }))}</button>` : ''}<button id="ppBack">${esc(t('back'))}</button></div>`, s => {
+    s.querySelectorAll('[data-pe]').forEach(el => el.onclick = () => { const e = items[el.dataset.pe]; if (!e) return; closeSheet(); goBook(bid); setTimeout(() => entryView(e), 60); });
+    const on = (k, f) => { const el = s.querySelector('#' + k); if (el) el.onclick = f; };
+    on('ppRep', () => { closeSheet(); goBook(bid); setTimeout(() => entryForm(back, null, { amt: Math.abs(x.bal), pp: x.name, note: t('pp_repay') }), 60); });
+    on('ppMore', () => { closeSheet(); goBook(bid); setTimeout(() => entryForm(ds.includes('out') ? 'out' : ds[0], null, { pp: x.name }), 60); });
+    on('ppBack', () => loansSheet(bid));
+    on('ppRem', async () => {
+      const msg = t('pp_remind_msg', { p: x.name, x: money(x.bal, c) });
+      try { if (navigator.share) { await navigator.share({ text: msg }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(msg); toast(t('pp_copied')); } catch (er) { toast(msg); }
+    });
+  });
+}
+let loanBooks = [];
+function loansHome() {
+  if (loanBooks.length === 1) return loansSheet(loanBooks[0]);
+  openSheet(`<h2>${esc(t('pp_title'))}</h2><div class="acts col">${loanBooks.map(id => { const b = items[id], tt = loanTotals(id); return `<button data-lb="${esc(id)}">${esc(b.name)} · <span class="in">${money(tt.i, b.currency)}</span> / <span class="out">${money(tt.o, b.currency)}</span></button>`; }).join('')}<button data-close>${esc(t('close'))}</button></div>`, s => {
+    s.querySelectorAll('[data-lb]').forEach(el => el.onclick = () => loansSheet(el.dataset.lb));
+  });
+}
+function loanHomeHtml() {
+  const lo = {}; loanBooks = [];
+  all('book').filter(b => !b.archived).forEach(b => { const tt = loanTotals(b.id); if (!tt.i && !tt.o) return; loanBooks.push(b.id); const x = lo[b.currency] = lo[b.currency] || { i: 0, o: 0 }; x.i += tt.i; x.o += tt.o; });
+  if (!loanBooks.length) return '';
+  const part = k => Object.entries(lo).filter(([, v]) => v[k]).map(([cc, v]) => money(v[k], cc)).join(' + ');
+  const pi = part('i'), po = part('o');
+  return `<div class="hloan" id="hLoan" role="button" tabindex="0"><b>👤 ${esc(t('pp_title'))}</b><span>${pi ? `<span class="in">${esc(t('pp_owed_total'))}: ${pi}</span>` : ''}${pi && po ? ' · ' : ''}${po ? `<span class="out">${esc(t('pp_owe_total'))}: ${po}</span>` : ''}</span></div>`;
 }
 
 /* ---------- bank alerts: paste an SMS or email alert to fill in an entry ---------- */
@@ -579,7 +643,7 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   for (const e of desc.slice(0, limit)) {
     if (e.date !== d) { d = e.date; h += `<div class="day"><span>${esc(fmtDate(d))}</span>${dayLine(d)}</div>`; }
     const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
-    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}${e.pp ? `<span class="tag pp">👤 ${esc(e.pp)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
   if (isF()) h += `<div class="tools"><button id="clr">${esc(t('clear_filters'))}</button></div>`;
@@ -906,6 +970,7 @@ function bookMenu(id) {
   if (!b.archived) h += btn('mG', grpOf(b) ? t('grp_in', { g: grpOf(b) }) : t('grp_add'));
   h += btn('mF', t('carry_forward'));
   h += btn('mP', t('pdf_statement'));
+  if (canEdit(b) || all('entry', id).some(e => e.pp)) h += btn('mW', t('pp_title'));
   h += btn('mC', t('export_csv'));
   if (canEdit(b) && (own || !b.cloud)) h += btn('mI', t('imp_title'));
   if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
@@ -919,6 +984,7 @@ function bookMenu(id) {
     on('mU', () => { closeSheet(); if (me) moveToCloud([id]); else signInSheet(); });
     on('mC', () => { closeSheet(); exportCSV(id); });
     on('mI', () => importForm(id));
+    on('mW', () => loansSheet(id));
     on('mR', () => recurringSheet(id));
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
@@ -1092,6 +1158,8 @@ ${e.id ? '' : `<p style="margin:2px 0 8px"><button type="button" class="linkbtn"
 <p class="note" id="apNote" hidden></p>
 <div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="eDate" value="${esc(e.date)}"></label><label class="f">${esc(t('time'))}<input type="time" id="eTime" value="${esc(e.time || '')}"></label></div>
 <label class="f">${esc(t('remark'))}<input id="eNote" list="noteL" autocomplete="off" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label><datalist id="noteL">${pastNotes(b, dir).map(x => `<option value="${esc(x.note)}">`).join('')}</datalist>
+<p style="margin:0 0 8px" id="ppOnW"${e.pp || e._pp ? ' hidden' : ''}><button type="button" class="linkbtn" id="ppOn">👤 ${esc(t('pp_add'))}</button></p>
+<label class="f" id="ppF"${e.pp || e._pp ? '' : ' hidden'}>${esc(t('pp_label'))}<input id="ePp" list="ppL" autocomplete="off" maxlength="40" value="${esc(e.pp || '')}" placeholder="${esc(t('pp_ph'))}"><small class="note" id="ppHint"></small></label><datalist id="ppL">${Object.values(people(b.id)).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
 <label class="f">${esc(t('category'))}<select id="eCatS"><option value="">${esc(t('cat_choose'))}</option>${(e.cat && !cats.includes(e.cat) ? [e.cat] : []).concat(cats, usedCats(b, dir).filter(c => !cats.includes(c) && c !== e.cat)).map(c => `<option value="${esc(c)}"${c === e.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">${esc(t('cat_new'))}</option></select></label>
 <input id="eCat" class="catnew" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_new_ph'))}" maxlength="40" hidden>
 <div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
@@ -1102,7 +1170,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
 <div class="acts">${e.id ? `<button type="button" class="danger" id="eDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button>${e.id ? '' : `<button type="button" id="eAgain">${esc(t('save_another'))}</button>`}<button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     let pm = e.pm || '', rData = null, rDrop = false, shown = null;
     const collect = () => {
-      const o = { id: e.id, ts: e.ts, dir, amt: calcAmt(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat').trim(), pm };
+      const o = { id: e.id, ts: e.ts, dir, amt: calcAmt(val(s, 'eAmt')), date: val(s, 'eDate') || today(), time: val(s, 'eTime'), note: val(s, 'eNote'), cat: val(s, 'eCat').trim(), pm, pp: s.querySelector('#ppF').hidden ? '' : val(s, 'ePp').trim().slice(0, 40) };
       if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo')), uOf(items[o.veh])); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
@@ -1115,7 +1183,15 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
     };
     const amtI = s.querySelector('#eAmt'), calcP = s.querySelector('#eCalc');
     const showCalc = () => { const v = amtI.value, r = calcAmt(v), on = hasOp(v); calcP.hidden = !on; calcP.textContent = on ? (r != null ? '= ' + money(r, b.currency) : t('calc_err')) : ''; };
-    amtI.oninput = () => { showCalc(); apNote(); };
+    amtI.oninput = () => { showCalc(); apNote(); ppHint(); };
+    const ppF = s.querySelector('#ppF'), ppI = s.querySelector('#ePp'), ppH = s.querySelector('#ppHint');
+    function ppHint() {
+      const nm = ppI.value.trim(); if (!nm) { ppH.textContent = t('pp_hint'); return; }
+      const was = (people(b.id, e.id)[ppKey(nm)] || { bal: 0 }).bal, a = calcAmt(amtI.value) || 0;
+      ppH.textContent = t('pp_after') + ' ' + ppLine(Math.round((was + (dir === 'out' ? a : -a)) * 100) / 100, nm, b.currency);
+    }
+    ppI.oninput = ppHint; ppHint();
+    s.querySelector('#ppOn').onclick = () => { ppF.hidden = false; s.querySelector('#ppOnW').hidden = true; ppI.focus(); };
     s.querySelectorAll('.opk').forEach(k => k.onclick = () => {
       let v = amtI.value.replace(/\s+$/, ''); if (!v) { amtI.focus(); return; }
       if (/[+\-−×*/]$/.test(v)) v = v.slice(0, -1);
@@ -1177,6 +1253,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       const o = collect(), err = m => { s.querySelector('#eErr').textContent = m; };
       if (!(o.amt > 0)) return err(t('err_amount'));
       const rec = { id: o.id || uid(), kind: 'entry', book: b.id, dir: o.dir, amt: o.amt, date: o.date, time: o.time, note: o.note, cat: o.cat, pm: o.pm, ts: o.ts || Date.now() };
+      if (o.pp) rec.pp = o.pp;
       if (b.vehicles) { rec.veh = o.veh || ''; rec.odo = o.odo || null; rec.qty = o.qty || null; rec.svc = !!o.svc; }
       else if (e.id) ['veh', 'odo', 'qty', 'svc'].forEach(k => { if (e[k] != null) rec[k] = e[k]; });
       if (e.by) { rec.by = e.by; rec.byName = e.byName; }
@@ -1250,6 +1327,7 @@ function plansSheet() {
     [t('pl_reports'), Y, Y],
     [t('pl_budget'), Y, Y],
     [t('pl_transfer'), Y, Y],
+    [t('pl_loans'), Y, Y],
     [t('pl_csv'), Y, Y],
     [t('pl_import'), N, Y],
     [t('pl_offline'), Y, Y],
@@ -2001,10 +2079,11 @@ function exportCSV(id) {
   const b = items[id], vn = {}; all('vehicle', id).forEach(v => vn[v.id] = v.name);
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
   const rows = [[t('date'), t('time'), t('entry_type'), t('amount'), t('currency'), t('category'), t('pay_mode'), t('remark')].concat(b.vehicles ? [t('vehicle'), t('odometer'), t('dist_unit'), t('fuel_qty') + ' (' + vU() + ')'] : []).concat(b.mode === 'mixed' ? [t('balance')] : []).concat(b.cloud ? [t('status'), t('added_by')] : [])];
+  const hasPp = all('entry', id).some(e => e.pp); if (hasPp) rows[0].push(t('pp_person'));
   let bal = 0;
   for (const e of sorted(all('entry', id))) {
     if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt;
-    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []));
+    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []).concat(hasPp ? [e.pp || ''] : []));
   }
   download(safeName(b.name) + ' ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 }
@@ -2325,6 +2404,7 @@ $('#vBooks').onclick = ev => {
   if (ev.target.closest('#qIn')) return quickAdd('in');
   if (ev.target.closest('#qOut')) return quickAdd('out');
   if (ev.target.closest('#qPaste')) return pasteAlertHome();
+  if (ev.target.closest('#hLoan')) return loansHome();
   const re = ev.target.closest('[data-re]');
   if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
