@@ -64,5 +64,14 @@
       "form_factor": "narrow",
       "label": "Vehicle costs and reminders"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

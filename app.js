@@ -469,8 +469,8 @@ const CAT_HINTS = [[/salar|\bsal\b|ippis|payroll|pyt.*staff|staff.*pay/i, 'Salar
 const guessCat = (note, cats) => { for (const [re, c] of CAT_HINTS) if (re.test(note) && cats.includes(c)) return c; return ''; };
 // bank alerts come from the bank, so default the payment mode to bank transfer
 const bankPm = () => { const x = (arr('pay_modes') || [])[1]; return x && payModes().includes(x) ? x : ''; };
-async function pasteAlertHome() {
-  let x = ''; try { x = await navigator.clipboard.readText(); } catch (er) { }
+async function pasteAlertHome(shared) {
+  let x = shared || ''; if (!x) try { x = await navigator.clipboard.readText(); } catch (er) { }
   const go = txt => {
     const p = parseAlert(txt); if (!p) { toast(t('alert_bad')); return false; }
     const dir = p.dir || 'out';
@@ -478,7 +478,7 @@ async function pasteAlertHome() {
     quickAdd(dir, { dir, amt: p.amt, date: p.date || today(), time: p.time || nowT(), note: p.note, pm: bankPm() || undefined, _guess: p.note, _alert: 1 }); return true;
   };
   if (x && parseAlert(x)) return go(x);
-  openSheet(`<h2>${esc(t('paste_alert'))}</h2><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}"></textarea><p class="err" id="pAE"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
+  openSheet(`<h2>${esc(t('paste_alert'))}</h2><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}">${esc(shared || '')}</textarea><p class="err" id="pAE">${shared ? esc(t('alert_bad')) : ''}</p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
     const ta = sh.querySelector('#pA'); setTimeout(() => ta.focus(), 60);
     sh.querySelector('#pAU').onclick = () => { const v = ta.value; if (!parseAlert(v)) { sh.querySelector('#pAE').textContent = t('alert_bad'); return; } closeSheet(); go(v); };
   });
@@ -1757,6 +1757,14 @@ function checkUnlock() {
   if (m) { unlockCode = m[1]; try { localStorage.setItem('cf_unlock', unlockCode); } catch (e) { } history.replaceState(history.state, '', location.pathname + location.search); }
   else if (!unlockCode) { try { unlockCode = localStorage.getItem('cf_unlock'); } catch (e) { } }
 }
+/* Share to CashFolio: Android's Share menu opens the app with ?title=…&text=… (see share_target in manifest.webmanifest) */
+let shareText = '';
+function checkShare() {
+  const q = new URLSearchParams(location.search), a = q.get('title'), b = q.get('text'), u = q.get('url');
+  if (a == null && b == null && u == null) return;
+  shareText = [a, b, u].filter(x => x && x.trim()).join('\n');
+  history.replaceState(history.state, '', location.pathname + (q.get('app') ? '?app=' + encodeURIComponent(q.get('app')) : '') + location.hash);
+}
 function clearUnlock() { unlockCode = null; try { localStorage.removeItem('cf_unlock'); } catch (e) { } }
 const iosBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
 async function handleUnlock(authKnown) {
@@ -2209,7 +2217,7 @@ function firstRunDefaults() {
     if (!S.android) { S.android = true; saveS(); }
     history.replaceState(history.state, '', location.pathname + location.hash);
   }
-  checkJoin(); checkUnlock();
+  checkJoin(); checkUnlock(); checkShare();
   applyTheme(); applyI18n(); migrateCats(); render();
   loadCloud();
   setTimeout(migrateCats, 6000);
@@ -2219,5 +2227,6 @@ function firstRunDefaults() {
   else if (!S.onboarded) showIntro(0);
   if (joinCode && !window.FIREBASE_CONFIG) handleJoin();
   if (unlockCode) setTimeout(() => handleUnlock(!window.FIREBASE_CONFIG || cloudFail), 400);
+  if (shareText) setTimeout(() => { const x = shareText; shareText = ''; pasteAlertHome(x); }, 500);
 })();
 })();
