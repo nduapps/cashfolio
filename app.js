@@ -420,19 +420,77 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   $('#qAdd').hidden = !qi.length && !qo.length;
   $('#qIn').hidden = !qi.length; $('#qIn').textContent = '+ ' + t('money_in');
   $('#qOut').hidden = !qo.length; $('#qOut').textContent = '− ' + t('money_out');
+  $('#qPasteW').hidden = !qi.length && !qo.length; $('#qPaste').textContent = '📋 ' + t('paste_alert');
   const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
   $('#hRecent').innerHTML = rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; }).join('') : '';
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
 }
 
+/* ---------- bank alerts: paste an SMS or email alert to fill in an entry ---------- */
+// Reads a bank debit/credit alert (SMS or email text) and returns what it can
+function parseAlert(raw) {
+  const s = String(raw || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  if (!s) return null;
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const p2 = n => String(n).padStart(2, '0');
+  // amount: prefer "Amt/Amount", then a currency sign
+  let m = s.match(/\b(?:amt|amount|amnt|value)\b\s*[:=\-]?\s*(?:ngn|ghs|kes|usd|n|₦|\$|£|€)?\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || s.match(/(?:ngn|₦|ghs|kes|usd|\$|£|€)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (!m) return null;
+  const amt = parseFloat(m[1].replace(/,/g, ''));
+  if (!(amt > 0)) return null;
+  // money in or out
+  const dm = s.match(/\b(debit(?:ed)?|dr|withdrawal|debit alert|purchase|payment|spent|sent)\b/i), cm = s.match(/\b(credit(?:ed)?|cr|deposit|received|reversal|refund|credit alert)\b/i);
+  let dir = null;
+  if (dm && cm) dir = dm.index < cm.index ? 'out' : 'in'; else if (dm) dir = 'out'; else if (cm) dir = 'in';
+  // date and time
+  let date = '', time = '';
+  let d = s.match(/\b(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ,]+(\d{2,4})\b/);
+  if (d && MON[d[2].toLowerCase()]) { let y = +d[3]; if (y < 100) y += 2000; date = `${y}-${p2(MON[d[2].toLowerCase()])}-${p2(+d[1])}`; }
+  if (!date && (d = s.match(/\b(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\b/))) date = `${d[1]}-${p2(+d[2])}-${p2(+d[3])}`;
+  if (!date && (d = s.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/))) { let y = +d[3]; if (y < 100) y += 2000; const a = +d[1], b = +d[2]; const day = a > 12 ? a : (b > 12 ? b : a), mon = a > 12 ? b : (b > 12 ? a : b); if (mon >= 1 && mon <= 12) date = `${y}-${p2(mon)}-${p2(day)}`; }
+  const tm = s.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?\b/i);
+  if (tm) { let h = +tm[1]; const ap = (tm[3] || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; time = `${p2(h)}:${tm[2]}`; }
+  // description
+  let desc = '';
+  const dd = s.match(/\b(?:desc(?:ription)?|des|narration|details|remarks?|ref(?:erence)?)\b\s*[:\-]\s*([\s\S]+?)(?=\s*(?:\b(?:avail(?:able)?(?:\s+bal(?:ance)?)?|bal(?:ance)?|date|time|amt|amount|acc(?:t|ount)?|total)\b\s*[:\-]|$|\n))/i);
+  if (dd) desc = cleanDesc(dd[1]);
+  return { dir, amt, date, time, note: desc };
+}
+function cleanDesc(x) {
+  let parts = String(x).replace(/[\r\n]+/g, ' ').split(/[\/|]+/).map(p => p.trim()).filter(Boolean);
+  parts = parts.map(p => p.replace(/^(?:REM|TRF|TRANSFER|NIP|FBNMOBILE|MOB|USSD|POS|WEB)\s*:\s*/i, m0 => /POS|WEB|TRF|TRANSFER|NIP|USSD/i.test(m0) ? m0.replace(/\s*:\s*$/, ' ').trim() + ' ' : '').trim())
+    .filter(p => p && !(/^[A-Za-z0-9\-]{8,}$/.test(p) && (p.match(/\d/g) || []).length >= 4) && !/^[A-Z]-?\d{3,}$/i.test(p) && !/^\d+$/.test(p));
+  let out = parts.join(' · ').replace(/[+.,;:\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (out.length > 60) out = out.slice(0, 60).trim() + '…';
+  return out;
+}
+const CAT_HINTS = [[/salar|\bsal\b|ippis|payroll|pyt.*staff|staff.*pay/i, 'Salary'], [/airtime|\bdata\b|\bmtn\b|\bglo\b|airtel|9mobile|recharge/i, 'Airtime and data'], [/fuel|petrol|filling|diesel/i, 'Fuel'], [/stamp duty|sms alert|\bvat\b|charge|maint(?:enance)? fee|commission/i, 'Charges and fees'], [/dstv|gotv|startimes|aedc|ikedc|ekedc|phcn|electric|prepaid meter|water bill/i, 'Bills'], [/rent\b/i, 'Rent']];
+const guessCat = (note, cats) => { for (const [re, c] of CAT_HINTS) if (re.test(note) && cats.includes(c)) return c; return ''; };
+// bank alerts come from the bank, so default the payment mode to bank transfer
+const bankPm = () => { const x = (arr('pay_modes') || [])[1]; return x && payModes().includes(x) ? x : ''; };
+async function pasteAlertHome() {
+  let x = ''; try { x = await navigator.clipboard.readText(); } catch (er) { }
+  const go = txt => {
+    const p = parseAlert(txt); if (!p) { toast(t('alert_bad')); return false; }
+    const dir = p.dir || 'out';
+    if (!quickBooks(dir).length) { toast(t('alert_wrong')); return true; }
+    quickAdd(dir, { dir, amt: p.amt, date: p.date || today(), time: p.time || nowT(), note: p.note, pm: bankPm() || undefined, _guess: p.note, _alert: 1 }); return true;
+  };
+  if (x && parseAlert(x)) return go(x);
+  openSheet(`<h2>${esc(t('paste_alert'))}</h2><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}"></textarea><p class="err" id="pAE"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
+    const ta = sh.querySelector('#pA'); setTimeout(() => ta.focus(), 60);
+    sh.querySelector('#pAU').onclick = () => { const v = ta.value; if (!parseAlert(v)) { sh.querySelector('#pAE').textContent = t('alert_bad'); return; } closeSheet(); go(v); };
+  });
+}
 // books the user can add money in (or out) to, last used first
 function quickBooks(dir) {
   const l = bookList().filter(b => !b.archived && canEdit(b) && dirsOf(b).includes(dir));
   return l.sort((x, y) => (y.id === S.lastBook) - (x.id === S.lastBook));
 }
-function quickAdd(dir) {
+function quickAdd(dir, pre) {
   const l = quickBooks(dir);
-  const go = id => { closeSheet(); openBook(id); entryForm(dir); };
+  const go = id => { closeSheet(); openBook(id); entryForm(dir, null, pre); };
   if (!l.length) return;
   if (l.length === 1) return go(l[0].id);
   openSheet(`<h2>${esc(t('choose_book'))}</h2><div class="pick">${l.map(b => `<button type="button" data-pk="${esc(b.id)}" class="${b.id === S.lastBook ? 'last' : ''}"><b>${esc(b.name)}</b><small>${esc(dirLabel(b, dir))} · ${esc(b.currency || S.currency)}${grpOf(b) ? ' · ' + esc(grpOf(b)) : ''}</small></button>`).join('')}</div><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button></div>`, s => {
@@ -1014,6 +1072,7 @@ function pastNotes(b, dir) {
 const usedCats = (b, dir) => [...new Set(all('entry', b.id).filter(e => e.dir === dir && e.cat && !e.bf).map(e => e.cat))].sort((x, y) => x.localeCompare(y, NL, { sensitivity: 'base' }));
 function entryForm(dir, e, pre) {
   const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
+  if (pre && pre._guess && !pre.cat) pre = Object.assign({}, pre, { cat: guessCat(pre._guess, catsOf(b, pre.dir || dir || ds[0])) });
   e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: payModes()[0] }, e || {}, pre || {});
   dir = e.dir;
   const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = payModes();
@@ -1027,6 +1086,7 @@ ${e.status === 'rejected' ? `<div class="alert"><span>${esc(t('rejected_note'))}
 ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${dir === 'in' ? 'on' : ''}">${esc(dirLabel(b, 'in'))}</button><button type="button" data-dir="out" class="${dir === 'out' ? 'on o' : ''}">${esc(dirLabel(b, 'out'))}</button></div>` : ''}
 <label class="f">${esc(t('amount'))} (${esc(b.currency)})<span class="amtw"><input id="eAmt" inputmode="decimal" autocomplete="off" value="${e.amt ?? ''}" placeholder="0" data-focus><button type="button" class="opk" data-op="+" aria-label="${esc(t('calc_add'))}">+</button><button type="button" class="opk" data-op="-" aria-label="${esc(t('calc_sub'))}">−</button></span></label>
 <p class="calc" id="eCalc" hidden></p>
+${e.id ? '' : `<p style="margin:2px 0 8px"><button type="button" class="linkbtn" id="ePaste">📋 ${esc(t('paste_alert'))}</button></p><textarea id="eAlert" class="sel" rows="3" style="width:100%;min-height:80px" hidden placeholder="${esc(t('alert_ph'))}"></textarea>`}
 <p class="note" id="apNote" hidden></p>
 <div class="g2"><label class="f">${esc(t('date'))}<input type="date" id="eDate" value="${esc(e.date)}"></label><label class="f">${esc(t('time'))}<input type="time" id="eTime" value="${esc(e.time || '')}"></label></div>
 <label class="f">${esc(t('remark'))}<input id="eNote" list="noteL" autocomplete="off" value="${esc(e.note || '')}" placeholder="${esc(t(dir === 'in' ? 'remark_ph_in' : 'remark_ph_out'))}"></label><datalist id="noteL">${pastNotes(b, dir).map(x => `<option value="${esc(x.note)}">`).join('')}</datalist>
@@ -1082,6 +1142,21 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (v && ![...catS.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; catS.insertBefore(o, catS.options[1]); }
       catS.value = v; catI.value = v; catI.hidden = true;
     };
+    const ePaste = s.querySelector('#ePaste');
+    if (ePaste) {
+      const ta = s.querySelector('#eAlert'), errEl = s.querySelector('#eErr');
+      const fill = txt => {
+        const p = parseAlert(txt); if (!p) { errEl.textContent = t('alert_bad'); return false; }
+        errEl.textContent = '';
+        const nd = p.dir || dir;
+        if (!ds.includes(nd)) { errEl.textContent = t('alert_wrong'); return true; }
+        const o = collect();
+        entryForm(nd, null, Object.assign(o, { dir: nd, amt: p.amt, date: p.date || o.date, time: p.time || o.time, note: o.note || p.note, cat: nd === dir ? o.cat : '', pm: bankPm() || o.pm, _guess: p.note, _alert: 1 })); return true;
+      };
+      ePaste.onclick = async () => { let x = ''; try { x = await navigator.clipboard.readText(); } catch (er) { } if (x && parseAlert(x)) { ta.hidden = true; fill(x); } else { ta.hidden = false; ta.focus(); } };
+      ta.oninput = () => { if (parseAlert(ta.value)) { const v = ta.value; ta.value = ''; ta.hidden = true; fill(v); } };
+    }
+    if (pre && pre._alert) setTimeout(() => toast(t('alert_ok')), 50);
     catS.onchange = () => {
       const v = catS.value;
       if (v === '__new') { catI.value = ''; catI.hidden = false; catI.focus(); return; }
@@ -2019,6 +2094,7 @@ $('#vBooks').onclick = ev => {
   if (pr) { S.homePer = pr.dataset.per; saveS(); renderBooks(); return; }
   if (ev.target.closest('#qIn')) return quickAdd('in');
   if (ev.target.closest('#qOut')) return quickAdd('out');
+  if (ev.target.closest('#qPaste')) return pasteAlertHome();
   const re = ev.target.closest('[data-re]');
   if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
