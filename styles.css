@@ -1,7 +1,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ed);--mute:light-dark(#59625e,#9fb3a8);--g:#00995a;--gd:light-dark(#007a47,#4ad899);--mist:light-dark(#eafaf2,#10241a);--r:light-dark(#c9302c,#ff7f73);--line:light-dark(#e1e7e3,#1f3a2c);--card:light-dark(#fff,#0b1b13);--warn:light-dark(#9a5b00,#ffb547);--wbg:light-dark(#fff3e0,#2a1d06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* tapping figures and labels should not select text or start Chrome's Touch to Search; typing and code boxes stay selectable */
+input,textarea,select,[contenteditable],.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 h1,h2,h3{line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
