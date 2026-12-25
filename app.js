@@ -907,6 +907,7 @@ function bookMenu(id) {
   h += btn('mF', t('carry_forward'));
   h += btn('mP', t('pdf_statement'));
   h += btn('mC', t('export_csv'));
+  if (canEdit(b) && (own || !b.cloud)) h += btn('mI', t('imp_title'));
   if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
   else h += btn('mX', t('leave_book'), 'danger');
   openSheet(`<h2>${esc(b.name)}</h2>${b.cloud ? `<p class="note">${esc(t(own ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b)))}</p>` : ''}<div class="acts col">${h}<button data-close>${esc(t('close'))}</button></div>`, s => {
@@ -917,6 +918,7 @@ function bookMenu(id) {
     on('mL', () => activitySheet(id));
     on('mU', () => { closeSheet(); if (me) moveToCloud([id]); else signInSheet(); });
     on('mC', () => { closeSheet(); exportCSV(id); });
+    on('mI', () => importForm(id));
     on('mR', () => recurringSheet(id));
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
@@ -1249,6 +1251,7 @@ function plansSheet() {
     [t('pl_budget'), Y, Y],
     [t('pl_transfer'), Y, Y],
     [t('pl_csv'), Y, Y],
+    [t('pl_import'), N, Y],
     [t('pl_offline'), Y, Y],
     [t('pl_cloud'), cloudFree ? Y : N, Y],
     [t('pl_vehicles'), L.vehicles, t('unlimited')],
@@ -2004,6 +2007,225 @@ function exportCSV(id) {
     rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []));
   }
   download(safeName(b.name) + ' ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+}
+/* ---------- import from Excel (.xlsx) or CSV ---------- */
+// CSV text to rows; works out the separator (comma, semicolon or tab) from the first line
+function parseCSV(text) {
+  text = String(text).replace(/^\ufeff/, '');
+  const first = text.split(/\r?\n/, 1)[0] || '', cnt = c => first.split(c).length;
+  const sep = [',', ';', '\t'].sort((a, b) => cnt(b) - cnt(a))[0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+// Reads the first sheet of an .xlsx file with no extra library: unzip, then read the sheet XML
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('zip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  const files = {}, dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const meth = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[dec.decode(u8.subarray(p + 46, p + 46 + nl))] = { meth, csize, off };
+    p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), raw = u8.subarray(start, start + f.csize);
+    if (f.meth === 0) return dec.decode(raw);
+    if (typeof DecompressionStream === 'undefined') throw new Error('old');
+    const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(s).text();
+  };
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml'), tags = (d, tg) => Array.from(d.getElementsByTagNameNS('*', tg));
+  let sheet = 'xl/worksheets/sheet1.xml';
+  try {
+    const wb = xml(await get('xl/workbook.xml')), rels = xml(await get('xl/_rels/workbook.xml.rels'));
+    const s1 = tags(wb, 'sheet')[0], rid = s1 && (s1.getAttribute('r:id') || s1.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    const rel = tags(rels, 'Relationship').find(r => r.getAttribute('Id') === rid);
+    if (rel) { const tg = rel.getAttribute('Target').replace(/^\//, ''); sheet = tg.startsWith('xl/') ? tg : 'xl/' + tg; }
+  } catch (x) { }
+  const ssT = await get('xl/sharedStrings.xml'), ss = ssT ? tags(xml(ssT), 'si').map(si => tags(si, 't').map(t0 => t0.textContent).join('')) : [];
+  const shT = await get(sheet); if (!shT) throw new Error('sheet');
+  const colN = r => { let c = 0; for (const ch of r.replace(/\d+$/, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const rows = [];
+  tags(xml(shT), 'row').forEach(rw => {
+    const row = [];
+    tags(rw, 'c').forEach((c, ci) => {
+      const ty = c.getAttribute('t'), v = tags(c, 'v')[0], r = c.getAttribute('r');
+      let val = '';
+      if (ty === 's') val = ss[+(v ? v.textContent : 0)] || '';
+      else if (ty === 'inlineStr') val = tags(c, 't').map(t0 => t0.textContent).join('');
+      else if (v) val = ty === 'str' || ty === 'b' || ty === 'e' ? v.textContent : (isNaN(+v.textContent) ? v.textContent : +v.textContent);
+      row[r ? colN(r) : ci] = val;
+    });
+    for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';
+    rows.push(row);
+  });
+  return rows;
+}
+// "₦1,234.50", "(500)", "-2 000,75" and 1234.5 all become numbers
+function impNum(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v || '').trim(); if (!s) return NaN;
+  const neg = /^\(.*\)$/.test(s) || /^-|-$|\bdr\b/i.test(s);
+  s = s.replace(/[^\d.,]/g, '');
+  if (!s) return NaN;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc > -1 && ld > -1) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (lc > -1) s = /,\d{1,2}$/.test(s) && (s.match(/,/g) || []).length === 1 ? s.replace(',', '.') : s.replace(/,/g, '');
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : (neg ? -n : n);
+}
+// Excel day numbers, 2026-12-24, 24/12/2026, 24-Dec-2026, "Dec 24, 2026" → 2026-12-24
+function impDate(v, dayFirst) {
+  const p2 = n => String(n).padStart(2, '0'), ok = (y, m, d) => y > 1900 && y < 2200 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${p2(m)}-${p2(d)}` : '';
+  if (typeof v === 'number') { if (v < 20000 || v > 80000) return ''; const d = new Date(Math.round((v - 25569) * 864e5)); return ok(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  const s = String(v || '').trim(); if (!s) return '';
+  if (/^\d{5}(\.\d+)?$/.test(s)) return impDate(+s, dayFirst);
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/); if (m) return ok(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3})[A-Za-z]*\.?[-\/. ,]+(\d{2,4})/); if (m && MON[m[2].toLowerCase()]) { let y = +m[3]; if (y < 100) y += 2000; return ok(y, MON[m[2].toLowerCase()], +m[1]); }
+  m = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/); if (m && MON[m[1].toLowerCase()]) return ok(+m[3], MON[m[1].toLowerCase()], +m[2]);
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);
+  if (m) { let y = +m[3]; if (y < 100) y += 2000; const a = +m[1], b = +m[2]; return a > 12 ? ok(y, b, a) : b > 12 ? ok(y, a, b) : dayFirst ? ok(y, b, a) : ok(y, a, b); }
+  return '';
+}
+function impTime(v) {
+  if (typeof v === 'number' && v >= 0 && v < 1) { const mn = Math.round(v * 1440); return String(Math.floor(mn / 60) % 24).padStart(2, '0') + ':' + String(mn % 60).padStart(2, '0'); }
+  const m = String(v || '').match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?/i);
+  if (!m) return '';
+  let h = +m[1]; const ap = (m[3] || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+  return String(h).padStart(2, '0') + ':' + m[2];
+}
+const IMP_MAX = 2000;
+function importForm(id) {
+  const b = items[id];
+  if (!premiumGate()) return;
+  openSheet(`<h2>${esc(t('imp_title'))}</h2><p class="note">${esc(t('imp_note'))}</p>
+<input type="file" id="iF" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<div class="acts col"><button class="primary" id="iP">${esc(t('imp_pick'))}</button></div><p class="err" id="iE"></p><div id="iM"></div>
+<div class="acts"><button data-close>${esc(t('cancel'))}</button></div>`, s => {
+    const fi = s.querySelector('#iF'), errEl = s.querySelector('#iE');
+    s.querySelector('#iP').onclick = () => fi.click();
+    fi.onchange = async () => {
+      const f = fi.files[0]; fi.value = ''; if (!f) return;
+      errEl.textContent = '';
+      let rows;
+      try {
+        if (/\.xls$/i.test(f.name)) throw new Error('xls');
+        const buf = await f.arrayBuffer(), u = new Uint8Array(buf, 0, 4);
+        rows = u[0] === 0x50 && u[1] === 0x4b ? await readXlsx(buf) : (u[0] === 0xd0 && u[1] === 0xcf ? (() => { throw new Error('xls'); })() : parseCSV(new TextDecoder().decode(buf)));
+      } catch (x) { errEl.textContent = t(x.message === 'xls' || x.message === 'old' ? 'imp_xls' : 'imp_bad'); return; }
+      rows = rows.filter(r => r.some(c => String(c).trim() !== ''));
+      if (rows.length < 1) { errEl.textContent = t('imp_bad'); return; }
+      mapStep(rows, f.name);
+    };
+    function mapStep(rows, fname) {
+      const width = Math.max(...rows.slice(0, 50).map(r => r.length));
+      const looksHead = rows[0].some(c => typeof c === 'string' && c.trim() && isNaN(impNum(c)) && !impDate(c, true));
+      const H = i => String((rows[0] || [])[i] ?? '').trim();
+      const want = {
+        date: [/date|dt\b|value date|trans.*date|posted|day/i, t('date')], time: [/^time$|hour/i, t('time')],
+        amt: [/^amount$|^amt$|value|^sum$|naira|ngn|total/i, t('amount')], typ: [/type|in.?out|dr.?cr|direction|kind/i, t('entry_type')],
+        in: [/credit|deposit|money in|income|inflow|^in$|^cr$/i, t('cash_in')], out: [/debit|withdraw|money out|expense|spent|outflow|^out$|^dr$/i, t('cash_out')],
+        cat: [/categor|head|class|group/i, t('category')], pm: [/pay.*(mode|method)|method|channel/i, t('pay_mode')],
+        note: [/remark|desc|narration|detail|note|memo|particular|purpose|item|reference/i, t('remark')]
+      };
+      const guess = {}, used = new Set();
+      if (looksHead) for (const k of ['date', 'time', 'in', 'out', 'typ', 'cat', 'pm', 'note', 'amt']) {
+        const [re, loc] = want[k];
+        for (let i = 0; i < width; i++) { if (used.has(i)) continue; const h = H(i); if (h && (h.toLowerCase() === String(loc).toLowerCase() || re.test(h))) { guess[k] = i; used.add(i); break; } }
+      }
+      if (guess.in != null && guess.out == null && guess.amt == null) { guess.amt = guess.in; delete guess.in; }
+      if (guess.out != null && guess.in == null && guess.amt == null) { guess.amt = guess.out; delete guess.out; }
+      if (guess.in != null && guess.out != null) delete guess.amt;
+      // day-first unless the dates show otherwise
+      let df = true; const dc = guess.date;
+      if (dc != null) for (const r of rows.slice(looksHead ? 1 : 0, 200)) { const m = String(r[dc] ?? '').match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/); if (m && +m[2] > 12 && +m[1] <= 12) { df = false; break; } if (m && +m[1] > 12) break; }
+      const colOpts = sel => `<option value="">${esc(t('imp_none'))}</option>` + Array.from({ length: width }, (_, i) => `<option value="${i}"${sel === i ? ' selected' : ''}>${esc(looksHead && H(i) ? H(i) : t('imp_col', { n: i + 1 }))}</option>`).join('');
+      const dirs = dirsOf(b), both = dirs.length > 1;
+      const fld = (k, label) => `<label class="f"><span>${esc(label)}</span><select data-m="${k}">${colOpts(guess[k])}</select></label>`;
+      s.querySelector('#iM').innerHTML = `<p class="note"><b>${esc(fname)}</b> · ${esc(t('imp_rows', { n: rows.length - (looksHead ? 1 : 0) }))}</p>
+<label class="sw"><span>${esc(t('imp_head'))}</span><input type="checkbox" role="switch" id="iH"${looksHead ? ' checked' : ''}></label>
+${fld('date', t('date') + ' *')}${fld('amt', t('amount'))}${both ? fld('in', t('imp_in')) + fld('out', t('imp_out')) + fld('typ', t('imp_type')) : ''}
+${fld('cat', t('category'))}${fld('note', t('remark'))}${fld('pm', t('pay_mode'))}${fld('time', t('time'))}
+${both ? `<label class="f"><span>${esc(t('imp_pos'))}</span><select id="iPos"><option value="in">${esc(dirLabel(b, 'in'))}</option><option value="out">${esc(dirLabel(b, 'out'))}</option></select></label>` : ''}
+<label class="f"><span>${esc(t('imp_dmy'))}</span><select id="iD"><option value="1"${df ? ' selected' : ''}>31/12/2026</option><option value="0"${df ? '' : ' selected'}>12/31/2026</option></select></label>
+<div id="iR" class="note"></div><div class="acts col"><button class="primary" id="iGo" disabled></button></div>`;
+      if (both) s.querySelector('#iPos').value = 'out';
+      const go = s.querySelector('#iGo'), rep = s.querySelector('#iR');
+      let ready = [];
+      const build = () => {
+        const m = {}; s.querySelectorAll('[data-m]').forEach(el => { if (el.value !== '') m[el.dataset.m] = +el.value; });
+        const head = s.querySelector('#iH').checked, dayF = s.querySelector('#iD').value === '1', posEl = s.querySelector('#iPos'), posDir = posEl ? posEl.value : dirs[0];
+        ready = [];
+        if (m.date == null || (m.amt == null && m.in == null && m.out == null)) { rep.textContent = t('imp_need'); go.disabled = true; go.textContent = t('imp_go', { n: 0 }); return; }
+        const have = new Set(all('entry', id).map(e => [e.date, e.dir, Math.round(e.amt * 100), (e.note || '').trim().toLowerCase()].join('|')));
+        const outRe = new RegExp('^(?:out|debit|dr|d|expense|exp|withdrawal|payment|spent|-|' + [t('cash_out'), t('expense')].map(x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'i');
+        let skip = 0, dup = 0, extra = 0;
+        rows.slice(head ? 1 : 0).forEach(r => {
+          const date = impDate(r[m.date], dayF);
+          let dir = null, amt = NaN;
+          if (m.in != null || m.out != null) {
+            const vi = m.in != null ? impNum(r[m.in]) : NaN, vo = m.out != null ? impNum(r[m.out]) : NaN;
+            if (vi > 0) { dir = 'in'; amt = vi; } else if (vo > 0) { dir = 'out'; amt = vo; } else if (vo < 0) { dir = 'out'; amt = -vo; }
+          }
+          if (dir == null && m.amt != null) {
+            const v = impNum(r[m.amt]);
+            if (v) {
+              amt = Math.abs(v);
+              if (m.typ != null && String(r[m.typ] ?? '').trim()) dir = outRe.test(String(r[m.typ]).trim()) ? 'out' : 'in';
+              else dir = v < 0 ? 'out' : posDir;
+            }
+          }
+          if (!date || !(amt > 0) || !dir || !dirs.includes(dir)) { skip++; return; }
+          amt = Math.round(amt * 100) / 100;
+          const note = m.note != null ? String(r[m.note] ?? '').trim().slice(0, 200) : '';
+          const key = [date, dir, Math.round(amt * 100), note.toLowerCase()].join('|');
+          if (have.has(key)) { dup++; return; }
+          have.add(key);
+          if (ready.length >= IMP_MAX) { extra++; return; }
+          let cat = m.cat != null ? String(r[m.cat] ?? '').trim().slice(0, 60) : '';
+          if (!cat && note) cat = guessCat(note, catsOf(b, dir));
+          ready.push({ dir, amt, date, time: m.time != null ? impTime(r[m.time]) : '', note, cat, pm: m.pm != null ? String(r[m.pm] ?? '').trim().slice(0, 40) : '' });
+        });
+        const si = ready.filter(x => x.dir === 'in').reduce((a, x) => a + x.amt, 0), so = ready.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
+        const lines = [t('imp_ready', { n: ready.length })];
+        if (ready.length) lines.push((dirs.includes('in') ? dirLabel(b, 'in') + ': ' + money(si, b.currency) : '') + (dirs.length > 1 ? ' · ' : '') + (dirs.includes('out') ? dirLabel(b, 'out') + ': ' + money(so, b.currency) : ''));
+        if (skip) lines.push(t('imp_skip', { n: skip }));
+        if (dup) lines.push(t('imp_dup', { n: dup }));
+        if (extra) lines.push(t('imp_max', { n: IMP_MAX }));
+        rep.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('') + (ready.length ? `<ul class="list ipv">${ready.slice(0, 4).map(x => `<li class="ent"><div class="note">${esc(x.note || x.cat || t('no_remark'))}</div><div class="amt ${x.dir}">${x.dir === 'in' ? '+' : '−'}${money(x.amt, b.currency)}</div><div class="meta">${esc(fmtDate(x.date))}${x.cat ? ' · ' + esc(x.cat) : ''}</div></li>`).join('')}</ul>` : '');
+        go.disabled = !ready.length; go.textContent = t('imp_go', { n: ready.length });
+      };
+      s.querySelector('#iM').onchange = build;
+      build();
+      go.onclick = () => {
+        if (!ready.length) return;
+        const base = Date.now(), recs = ready.map((x, i) => {
+          const rec = { id: uid() + i.toString(36), kind: 'entry', book: id, dir: x.dir, amt: x.amt, date: x.date, time: x.time, note: x.note, cat: x.cat, pm: x.pm, ts: base + i, imp: 1 };
+          if (b.cloud) rec.status = '';
+          return rec;
+        });
+        closeSheet();
+        for (let i = 0; i < recs.length; i += 400) save(recs.slice(i, i + 400), i ? '' : t('imp_done', { n: recs.length }));
+        const ids = recs.map(r => r.id);
+        toast(t('imp_done', { n: recs.length }), t('undo'), () => { for (let i = 0; i < ids.length; i += 400) remove(ids.slice(i, i + 400), i ? '' : t('imp_undone', { n: ids.length })); });
+      };
+    }
+  });
 }
 function backup() {
   const s = Object.assign({}, S); delete s.pin; delete s.salt;

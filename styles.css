@@ -275,3 +275,4 @@ table.plans thead th:first-child{text-align:start}
 [dir=rtl] .back,[dir=rtl] .grp .chev{transform:scaleX(-1)}
 [dir=rtl] .grp.open .chev{transform:rotate(-90deg)}
 [dir=rtl] input[type=date],[dir=rtl] input[type=time],[dir=rtl] #eAmt{direction:ltr;text-align:end}
+.ipv{list-style:none;padding:0;margin:8px 0}.ipv .ent{cursor:default}
