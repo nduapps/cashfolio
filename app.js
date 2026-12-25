@@ -995,26 +995,34 @@ ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('a
     };
   });
 }
-function bookMenu(id) {
-  const b = items[id], own = isOwnerB(b);
-  const btn = (k, label, cls) => `<button id="${k}"${cls ? ` class="${cls}"` : ''}>${esc(label)}</button>`;
-  let h = btn('mO', t('open'));
-  if (own) h += btn('mS', t('book_settings'));
-  if (b.cloud) h += btn('mM', t(own ? 'members_share' : 'members')) + btn('mL', t('activity'));
-  else if (cloudOn) h += btn('mU', t(me ? 'move_cloud' : 'signin_to_share'));
-  if (canEdit(b)) h += btn('mR', t('recurring'));
-  if (canEdit(b) && dirsOf(b).includes('out') && xferTargets(id).length) h += btn('mT', t('transfer_title'));
-  if (!b.archived) h += btn('mN', t(inTotal(b) ? 'total_exclude' : 'total_include'));
-  if (!b.archived) h += btn('mG', grpOf(b) ? t('grp_in', { g: grpOf(b) }) : t('grp_add'));
-  h += btn('mF', t('carry_forward'));
-  h += btn('mP', t('pdf_statement'));
-  if (own && b.mode !== 'out') h += btn('mY', t('goal_title'));
-  if (canEdit(b) || all('entry', id).some(e => e.pp)) h += btn('mW', t('pp_title'));
-  h += btn('mC', t('export_csv'));
-  if (canEdit(b) && (own || !b.cloud)) h += btn('mI', t('imp_title'));
-  if (own) h += btn('mA', t(b.archived ? 'unarchive' : 'archive')) + btn('mD', t('delete_book'), 'danger');
-  else h += btn('mX', t('leave_book'), 'danger');
-  openSheet(`<h2>${esc(b.name)}</h2>${b.cloud ? `<p class="note">${esc(t(own ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b)))}</p>` : ''}<div class="acts col">${h}<button data-close>${esc(t('close'))}</button></div>`, s => {
+function bookMenu(id, inBook) {
+  const b = items[id], own = isOwnerB(b), ce = canEdit(b);
+  const tile = (k, ic, label) => `<button id="${k}"><span aria-hidden="true">${ic}</span>${esc(label)}</button>`;
+  const row = (k, ic, label, cls) => `<button id="${k}"${cls ? ` class="${cls}"` : ''}><span aria-hidden="true">${ic}</span>${esc(label)}</button>`;
+  // most-used tools as a grid
+  let g = tile('mP', '📄', t('pdf_statement'));
+  if (ce || all('entry', id).some(e => e.pp)) g += tile('mW', '👤', t('pp_title'));
+  if (own && b.mode !== 'out') g += tile('mY', '🎯', t('goal_title'));
+  if (ce) g += tile('mR', '🔁', t('recurring'));
+  if (ce && dirsOf(b).includes('out') && xferTargets(id).length) g += tile('mT', '↔️', t('transfer_title'));
+  g += tile('mE', '📊', t('excel_csv'));
+  // book management as a short list
+  let r = '';
+  if (own) r += row('mS', '⚙️', t('book_settings'));
+  if (b.cloud) r += row('mM', '👥', t(own ? 'members_share' : 'members')) + row('mL', '🕘', t('activity'));
+  else if (cloudOn) r += row('mU', '☁️', t(me ? 'move_cloud' : 'signin_to_share'));
+  // rarely used, folded away
+  let m = '';
+  if (!b.archived) m += row('mG', '🗂️', grpOf(b) ? t('grp_in', { g: grpOf(b) }) : t('grp_add'));
+  if (!b.archived) m += row('mN', '∑', t(inTotal(b) ? 'total_exclude' : 'total_include'));
+  m += row('mF', '➡️', t('carry_forward'));
+  if (own) m += row('mA', '📦', t(b.archived ? 'unarchive' : 'archive')) + row('mD', '🗑️', t('delete_book'), 'danger');
+  else m += row('mX', '🚪', t('leave_book'), 'danger');
+  openSheet(`<h2>${esc(b.name)}</h2>${b.cloud ? `<p class="note">${esc(t(own ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b)))}</p>` : ''}
+${inBook ? '' : `<div class="acts col"><button class="primary" id="mO">${esc(t('open'))}</button></div>`}
+<div class="mgrid">${g}</div>${r ? `<div class="mrows">${r}</div>` : ''}
+<details class="mmore"><summary>${esc(t('more_options'))}</summary><div class="mrows">${m}</div></details>
+<div class="acts col"><button data-close>${esc(t('close'))}</button></div>`, s => {
     const on = (k, f) => { const el = s.querySelector('#' + k); if (el) el.onclick = f; };
     on('mO', () => { closeSheet(); openBook(id); });
     on('mS', () => bookForm(b));
@@ -1023,6 +1031,11 @@ function bookMenu(id) {
     on('mU', () => { closeSheet(); if (me) moveToCloud([id]); else signInSheet(); });
     on('mC', () => { closeSheet(); exportCSV(id); });
     on('mI', () => importForm(id));
+    on('mE', () => openSheet(`<h2>${esc(t('excel_csv'))}</h2><div class="mrows">${row('mC2', '⬇️', t('export_csv'))}${ce && (own || !b.cloud) ? row('mI2', '⬆️', t('imp_title')) : ''}</div><div class="acts col"><button id="mBk">${esc(t('back'))}</button></div>`, s2 => {
+      s2.querySelector('#mC2').onclick = () => { closeSheet(); exportCSV(id); };
+      const im = s2.querySelector('#mI2'); if (im) im.onclick = () => importForm(id);
+      s2.querySelector('#mBk').onclick = () => bookMenu(id, inBook);
+    }));
     on('mW', () => loansSheet(id));
     on('mY', () => goalForm(id));
     on('mR', () => recurringSheet(id));
@@ -2435,7 +2448,7 @@ async function doInstall() { if (!installEvt) return; installEvt.prompt(); try {
 
 /* ---------- events ---------- */
 $('#back').onclick = () => history.back();
-$('#bmenu').onclick = () => { if (cur) bookMenu(cur); };
+$('#bmenu').onclick = () => { if (cur) bookMenu(cur, true); };
 $('#bnav').onclick = ev => { const b = ev.target.closest('[data-v]'); if (b && b.dataset.v !== view) { view = b.dataset.v; render(); scrollTo(0, 0); } };
 $('#addBook').onclick = () => bookForm();
 $('#demo').onclick = sample;

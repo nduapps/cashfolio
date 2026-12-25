@@ -655,6 +655,8 @@ window.STR_ID = {
  "alert_ok": "Diisi dari notifikasi bank. Periksa, lalu simpan.",
  "alert_wrong": "Notifikasi ini jenis lainnya (masuk atau keluar) dan buku ini tidak menerimanya. Gunakan buku lain.",
  "use": "Gunakan",
+ "excel_csv": "Excel dan CSV",
+ "more_options": "Opsi lainnya",
  "goal_title": "Target tabungan",
  "goal_amt": "Jumlah target",
  "goal_date": "Tanggal target (opsional)",

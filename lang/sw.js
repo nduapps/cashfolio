@@ -655,6 +655,8 @@ window.STR_SW = {
  "alert_ok": "Imejazwa kutoka taarifa ya benki. Ikague, kisha uhifadhi.",
  "alert_wrong": "Taarifa hii ni ya aina nyingine (ndani au nje) na kitabu hiki hakiipokei. Tumia kitabu kingine.",
  "use": "Tumia",
+ "excel_csv": "Excel na CSV",
+ "more_options": "Chaguo zaidi",
  "goal_title": "Lengo la akiba",
  "goal_amt": "Kiasi cha lengo",
  "goal_date": "Tarehe ya lengo (si lazima)",

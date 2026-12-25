@@ -655,6 +655,8 @@ window.STR_ES = {
  "alert_ok": "Completado con la alerta del banco. Revísalo y guarda.",
  "alert_wrong": "Esta alerta es del otro tipo (entrada o salida) y este libro no la admite. Usa otro libro.",
  "use": "Usar",
+ "excel_csv": "Excel y CSV",
+ "more_options": "Más opciones",
  "goal_title": "Meta de ahorro",
  "goal_amt": "Monto de la meta",
  "goal_date": "Fecha objetivo (opcional)",

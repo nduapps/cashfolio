@@ -655,6 +655,8 @@ window.STR_DE = {
  "alert_ok": "Aus der Banknachricht ausgefüllt. Prüfen und speichern.",
  "alert_wrong": "Diese Nachricht ist die andere Art (Einnahme oder Ausgabe), und dieses Buch nimmt sie nicht an. Nutzen Sie ein anderes Buch.",
  "use": "Übernehmen",
+ "excel_csv": "Excel und CSV",
+ "more_options": "Weitere Optionen",
  "goal_title": "Sparziel",
  "goal_amt": "Zielbetrag",
  "goal_date": "Zieldatum (optional)",

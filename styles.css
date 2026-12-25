@@ -281,3 +281,10 @@ table.plans thead th:first-child{text-align:start}
 .hloan{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 14px;margin:10px 0;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
 .tag.pp{background:transparent;border:1px solid var(--line)}
 .goal{margin-top:12px;background:rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;color:#fff;cursor:pointer;font-size:14px}.goal .gt{height:8px;background:rgba(255,255,255,.28);border-radius:4px;margin:6px 0 4px;overflow:hidden}.goal .gt i{display:block;height:100%;background:#fff;border-radius:4px}.goal small{opacity:.92;font-size:13px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.mgrid button{min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;padding:8px 6px;text-align:center;line-height:1.2}
+.mgrid button span{font-size:20px;line-height:1}
+.mrows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
+.mrows button{border:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:start;min-height:48px}
+.mrows button:last-child{border-bottom:0}.mrows button span{width:22px;text-align:center;flex:none}
+.mmore summary{cursor:pointer;color:var(--mute);padding:8px 4px;font-size:14px;list-style-position:inside}

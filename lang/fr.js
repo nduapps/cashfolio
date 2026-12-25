@@ -655,6 +655,8 @@ window.STR_FR = {
  "alert_ok": "Rempli à partir de l'alerte bancaire. Vérifiez, puis enregistrez.",
  "alert_wrong": "Cette alerte est de l'autre type (entrée ou sortie) et ce carnet ne l'accepte pas. Utilisez un autre carnet.",
  "use": "Utiliser",
+ "excel_csv": "Excel et CSV",
+ "more_options": "Plus d'options",
  "goal_title": "Objectif d'épargne",
  "goal_amt": "Montant de l'objectif",
  "goal_date": "Date cible (facultatif)",

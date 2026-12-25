@@ -655,6 +655,8 @@ window.STR_ZH = {
  "alert_ok": "已根据银行通知填写。请核对后保存。",
  "alert_wrong": "此通知属于另一类型（收入或支出），该账本不接受。请使用其他账本。",
  "use": "使用",
+ "excel_csv": "Excel 和 CSV",
+ "more_options": "更多选项",
  "goal_title": "储蓄目标",
  "goal_amt": "目标金额",
  "goal_date": "目标日期（可选）",
