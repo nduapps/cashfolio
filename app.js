@@ -270,7 +270,8 @@ function setGroup(ids, g) {
   S.groups = m; saveS();
 }
 
-function monthRange(off) { const d = new Date(); return [ymd(new Date(d.getFullYear(), d.getMonth() + off, 1)), ymd(new Date(d.getFullYear(), d.getMonth() + off + 1, 0))]; }
+// a "month" runs from the chosen start day (payday) to the day before it next month
+function monthRange(off) { const st = Math.min(28, Math.max(1, +S.monthStart || 1)), d = new Date(); let m = d.getMonth(); if (st > 1 && d.getDate() < st) m--; return [ymd(new Date(d.getFullYear(), m + off, st)), ymd(new Date(d.getFullYear(), m + off + 1, st - 1))]; }
 function rangeOf(per, from, to) {
   const d = new Date(), y = d.getFullYear();
   switch (per) {
@@ -424,6 +425,39 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
   $('#hRecent').innerHTML = loanHomeHtml() + (rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; }).join('') : '');
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
+}
+
+/* ---------- savings goal: progress is the book's balance ---------- */
+function goalInfo(b) {
+  const g = b.goal; if (!g || !(g.amt > 0) || b.mode === 'out') return null;
+  const s = sums(modeEntries(b)), have = b.mode === 'in' ? s.i : s.n, pct = Math.max(0, Math.min(100, have / g.amt * 100)), togo = Math.max(0, Math.round((g.amt - have) * 100) / 100);
+  let perM = 0, late = false;
+  if (g.date && togo > 0) {
+    const td = today();
+    if (g.date < td) late = true;
+    else perM = togo / Math.max(1, Math.ceil((new Date(g.date + 'T00:00') - new Date(td + 'T00:00')) / 864e5 / 30.44));
+  }
+  return { g, have, pct, togo, perM, late };
+}
+function goalHtml(b) {
+  const x = goalInfo(b); if (!x) return '';
+  const c = b.currency, sub = x.togo <= 0 ? t('goal_done') : [t('goal_togo', { x: money(x.togo, c) }), x.g.date ? t('goal_by', { d: fmtDate(x.g.date) }) : '', x.late ? t('goal_late') : x.perM ? t('goal_pm', { x: money(Math.ceil(x.perM), c) }) : ''].filter(Boolean).join(' · ');
+  return `<div class="goal" role="button" tabindex="0"><div>🎯 ${esc(t('goal_line', { x: money(x.g.amt, c), p: Math.floor(x.pct) }))}</div><div class="gt"><i style="width:${x.pct.toFixed(1)}%"></i></div><small>${esc(sub)}</small></div>`;
+}
+function goalForm(id) {
+  const b = items[id], g = b.goal || {};
+  openSheet(`<form id="gf" novalidate><h2>${esc(t('goal_title'))}</h2><p class="note">${esc(t('goal_note'))}</p>
+<label class="f">${esc(t('goal_amt'))} (${esc(b.currency)})<input id="gA" inputmode="decimal" value="${g.amt || ''}" data-focus></label>
+<label class="f">${esc(t('goal_date'))}<input type="date" id="gD" value="${esc(g.date || '')}"></label>
+<p class="err" id="gE"></p><div class="acts">${g.amt ? `<button type="button" class="danger" id="gR">${esc(t('goal_rm'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
+    s.querySelector('#gf').onsubmit = ev => {
+      ev.preventDefault();
+      const a = num(val(s, 'gA')), dt = val(s, 'gD') || '';
+      if (!(a > 0)) { s.querySelector('#gE').textContent = t('err_amount'); return; }
+      closeSheet(); put(Object.assign({}, b, { goal: { amt: a, date: dt } }), t('log_settings')); toast(t('goal_saved'));
+    };
+    const r = s.querySelector('#gR'); if (r) r.onclick = () => { closeSheet(); put(Object.assign({}, b, { goal: null }), t('log_settings')); toast(t('goal_removed')); };
+  });
 }
 
 /* ---------- loans and credit: who owes whom ---------- */
@@ -593,6 +627,8 @@ function renderBook() {
   $('#bSub').textContent = label + filt;
   $('#bBig').textContent = big;
   $('#bSplit').innerHTML = split.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  let gc = $('#bGoal'); if (!gc) { gc = document.createElement('div'); gc.id = 'bGoal'; $('#bSplit').after(gc); gc.onclick = () => { const bb = items[cur]; if (bb && isOwnerB(bb)) goalForm(cur); }; }
+  gc.innerHTML = goalHtml(b);
   renderSummary(b, vis, ds);
   // filters
   fillSel('#fPer', perOpts(true), flt.per);
@@ -617,7 +653,7 @@ function renderSummary(b, vis, ds) {
   const open = !!S.sumOpen, c = b.currency, btn = $('#bSumT'), box = $('#bSum');
   btn.textContent = t(open ? 'sum_hide' : 'sum_show'); btn.setAttribute('aria-expanded', open);
   box.hidden = !open; if (!open) { box.innerHTML = ''; return; }
-  const d = new Date(), td = today(), wd = (d.getDay() + 6) % 7, wk = addDays(-wd), mo = td.slice(0, 8) + '01', yr = td.slice(0, 5) + '01-01';
+  const d = new Date(), td = today(), wd = (d.getDay() + 6) % 7, wk = addDays(-wd), mo = monthRange(0)[0], yr = td.slice(0, 5) + '01-01';
   const rows = [[t('today'), td], [t('this_week'), wk], [t('this_month'), mo], [t('this_year'), yr], [t('all_time'), '']];
   const hasIn = ds.includes('in'), hasOut = ds.includes('out'), both = hasIn && hasOut;
   const head = [''].concat(hasIn ? [dirLabel(b, 'in')] : [], hasOut ? [dirLabel(b, 'out')] : [], both ? [t('balance')] : []);
@@ -701,7 +737,7 @@ function renderReports() {
   if (ds.includes('out')) { const top = group(outs, e => e.cat)[0]; h += `<div class="card"><h3>${esc(top ? t('biggest_cost', { c: top[0] }) : t('no_spending'))}</h3><p class="sub">${esc(t('out_by_cat', { x: dirLabel(b, 'out') }))}</p>${bars(group(outs, e => e.cat), '', c)}</div>`; }
   if (ds.includes('in')) h += `<div class="card"><h3>${esc(t('in_by_cat', { x: dirLabel(b, 'in') }))}</h3>${bars(group(ins, e => e.cat), 'g', c)}</div>`;
   const ms = [], d0 = new Date();
-  for (let i = 5; i >= 0; i--) { const [ma, mz] = monthRange(-i); ms.push([mon(new Date(d0.getFullYear(), d0.getMonth() - i, 1)), sums(list.filter(e => e.date >= ma && e.date <= mz))]); }
+  for (let i = 5; i >= 0; i--) { const [ma, mz] = monthRange(-i); ms.push([mon(new Date(ma + 'T00:00')), sums(list.filter(e => e.date >= ma && e.date <= mz))]); }
   const mx = Math.max(1, ...ms.map(m => Math.max(ds.includes('in') ? m[1].i : 0, ds.includes('out') ? m[1].o : 0)));
   h += `<div class="card"><h3>${esc(t('six_months'))}</h3><p class="sub">${esc(ds.length > 1 ? t('six_legend') : '')}</p>${ms.map(([lbl, m]) => {
     const bi = ds.includes('in') ? `<div class="bt"><i class="g" style="width:${(m.i / mx * 100).toFixed(1)}%"></i></div>` : '';
@@ -727,7 +763,7 @@ function renderGroupReport(g) {
   if (outs.length) h += `<div class="card"><h3>${esc(t('out_by_cat', { x: t('cash_out') }))}</h3>${bars(group(outs, e => e.cat), '', c)}</div>`;
   if (ins.length) h += `<div class="card"><h3>${esc(t('in_by_cat', { x: t('cash_in') }))}</h3>${bars(group(ins, e => e.cat), 'g', c)}</div>`;
   const ms = [], d0 = new Date();
-  for (let i = 5; i >= 0; i--) { const [ma, mz] = monthRange(-i); ms.push([mon(new Date(d0.getFullYear(), d0.getMonth() - i, 1)), sums(list.filter(e => e.date >= ma && e.date <= mz))]); }
+  for (let i = 5; i >= 0; i--) { const [ma, mz] = monthRange(-i); ms.push([mon(new Date(ma + 'T00:00')), sums(list.filter(e => e.date >= ma && e.date <= mz))]); }
   const mx = Math.max(1, ...ms.map(m => Math.max(m[1].i, m[1].o)));
   h += `<div class="card"><h3>${esc(t('six_months'))}</h3><p class="sub">${esc(t('six_legend'))}</p>${ms.map(([lbl, m]) => `<div class="mrow"><b>${esc(lbl)}</b><div><div class="bt"><i class="g" style="width:${(m.i / mx * 100).toFixed(1)}%"></i></div><div class="bt"><i style="width:${(m.o / mx * 100).toFixed(1)}%"></i></div></div><small>${esc(t('in_out_net', { i: money(m.i, c), o: money(m.o, c), n: money(m.n, c), l: t('net') }))}</small></div>`).join('')}</div>`;
   h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
@@ -760,6 +796,7 @@ function renderSettings() {
 <label class="row"><span>${esc(t('country'))}</span><select id="sRegion">${countryOptions(S.region)}</select></label>
 <label class="row"><span>${esc(t('default_currency'))}<small>${esc(t('default_currency_note'))}</small></span><select id="sCur">${currencyOptions(S.currency)}</select></label>
 <label class="row"><span>${esc(t('date_format'))}</span><select id="sDate">${opt('long', fmtDateAs('long'), S.datef)}${opt('dmy', fmtDateAs('dmy'), S.datef)}${opt('mdy', fmtDateAs('mdy'), S.datef)}${opt('ymd', fmtDateAs('ymd'), S.datef)}</select></label>
+<label class="row"><span>${esc(t('ms_label'))}<small>${esc(t('ms_note'))}</small></span><select id="sMs">${Array.from({ length: 28 }, (_, i) => opt(String(i + 1), i ? String(i + 1) : t('ms_1'), String(S.monthStart || 1))).join('')}</select></label>
 <label class="row"><span>${esc(t('theme'))}</span><select id="sTheme">${opt('system', t('theme_system'), S.theme)}${opt('light', t('theme_light'), S.theme)}${opt('dark', t('theme_dark'), S.theme)}</select></label></div>
 <div class="sec" data-k="units"><h3>${esc(t('s_units'))}</h3>
 <label class="row"><span>${esc(t('distance'))}</span><select id="sDist">${opt('km', t('u_km'), S.dist)}${opt('mi', t('u_mi'), S.dist)}</select></label>
@@ -789,6 +826,7 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
   bind('sRegion', e => { S.region = e.target.value; saveS(); applyI18n(); relist(); toast(t('saved')); });
   bind('sCur', e => { S.currency = e.target.value; saveS(); toast(t('saved')); });
   bind('sDate', e => { S.datef = e.target.value; saveS(); toast(t('saved')); });
+  bind('sMs', e => { S.monthStart = +e.target.value || 1; saveS(); toast(t('saved')); });
   bind('sTheme', e => { S.theme = e.target.value; applyTheme(); saveS(); });
   bind('sDist', e => { S.dist = e.target.value; saveS(); toast(t('saved')); });
   bind('sVol', e => { S.vol = e.target.value; saveS(); toast(t('saved')); });
@@ -970,6 +1008,7 @@ function bookMenu(id) {
   if (!b.archived) h += btn('mG', grpOf(b) ? t('grp_in', { g: grpOf(b) }) : t('grp_add'));
   h += btn('mF', t('carry_forward'));
   h += btn('mP', t('pdf_statement'));
+  if (own && b.mode !== 'out') h += btn('mY', t('goal_title'));
   if (canEdit(b) || all('entry', id).some(e => e.pp)) h += btn('mW', t('pp_title'));
   h += btn('mC', t('export_csv'));
   if (canEdit(b) && (own || !b.cloud)) h += btn('mI', t('imp_title'));
@@ -985,6 +1024,7 @@ function bookMenu(id) {
     on('mC', () => { closeSheet(); exportCSV(id); });
     on('mI', () => importForm(id));
     on('mW', () => loansSheet(id));
+    on('mY', () => goalForm(id));
     on('mR', () => recurringSheet(id));
     on('mT', () => transferForm(id));
     on('mP', () => pdfForm(id));
@@ -1328,6 +1368,7 @@ function plansSheet() {
     [t('pl_budget'), Y, Y],
     [t('pl_transfer'), Y, Y],
     [t('pl_loans'), Y, Y],
+    [t('pl_goals'), Y, Y],
     [t('pl_csv'), Y, Y],
     [t('pl_import'), N, Y],
     [t('pl_offline'), Y, Y],
@@ -1840,8 +1881,11 @@ function checkUnlock() {
 }
 /* Share to CashFolio: Android's Share menu opens the app with ?title=…&text=… (see share_target in manifest.webmanifest) */
 let shareText = '';
+let doAct = '';
 function checkShare() {
-  const q = new URLSearchParams(location.search), a = q.get('title'), b = q.get('text'), u = q.get('url');
+  const q = new URLSearchParams(location.search), a = q.get('title'), b = q.get('text'), u = q.get('url'), dq = q.get('do');
+  // app icon shortcuts: ?do=in, ?do=out, ?do=paste
+  if (dq && ['in', 'out', 'paste'].includes(dq)) { doAct = dq; history.replaceState(history.state, '', location.pathname + (q.get('app') ? '?app=' + encodeURIComponent(q.get('app')) : '') + location.hash); }
   if (a == null && b == null && u == null) return;
   shareText = [a, b, u].filter(x => x && x.trim()).join('\n');
   history.replaceState(history.state, '', location.pathname + (q.get('app') ? '?app=' + encodeURIComponent(q.get('app')) : '') + location.hash);
@@ -2058,7 +2102,7 @@ function pinOffForm() {
 function lock() { if (!S.pin) return; $('#lock').hidden = false; $('#lockPin').value = ''; $('#lockErr').textContent = ''; setTimeout(() => $('#lockPin').focus(), 60); }
 $('#lockF').onsubmit = async ev => {
   ev.preventDefault();
-  if (await hashPin($('#lockPin').value.trim(), S.salt) === S.pin) { $('#lock').hidden = true; if (!S.onboarded) showIntro(0); }
+  if (await hashPin($('#lockPin').value.trim(), S.salt) === S.pin) { $('#lock').hidden = true; if (!S.onboarded) showIntro(0); else if (doAct) { const d = doAct; doAct = ''; setTimeout(() => d === 'paste' ? pasteAlertHome() : quickAdd(d), 200); } }
   else { $('#lockErr').textContent = t('wrong_pin'); $('#lockPin').value = ''; }
 };
 $('#forgot').onclick = () => { $('#lock').hidden = true; eraseForm(true); };
@@ -2530,5 +2574,6 @@ function firstRunDefaults() {
   if (joinCode && !window.FIREBASE_CONFIG) handleJoin();
   if (unlockCode) setTimeout(() => handleUnlock(!window.FIREBASE_CONFIG || cloudFail), 400);
   if (shareText) setTimeout(() => { const x = shareText; shareText = ''; pasteAlertHome(x); }, 500);
+  else if (doAct && !S.pin) setTimeout(() => { const d = doAct; doAct = ''; if (d === 'paste') pasteAlertHome(); else quickAdd(d); }, 500);
 })();
 })();

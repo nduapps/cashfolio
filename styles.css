@@ -280,3 +280,4 @@ table.plans thead th:first-child{text-align:start}
 .ppbig{font-size:17px;font-weight:600;margin:0 0 8px}.ppdone summary{cursor:pointer;color:var(--mute);margin:8px 0}
 .hloan{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 14px;margin:10px 0;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
 .tag.pp{background:transparent;border:1px solid var(--line)}
+.goal{margin-top:12px;background:rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;color:#fff;cursor:pointer;font-size:14px}.goal .gt{height:8px;background:rgba(255,255,255,.28);border-radius:4px;margin:6px 0 4px;overflow:hidden}.goal .gt i{display:block;height:100%;background:#fff;border-radius:4px}.goal small{opacity:.92;font-size:13px}

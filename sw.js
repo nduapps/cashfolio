@@ -1,7 +1,7 @@
 /* Offline support. Raise VERSION every time you upload changed files. */
-const VERSION = 'cashfolio-v4.16.0';
+const VERSION = 'cashfolio-v4.18.0';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'firebase-config.js', 'cloud.bundle.js', 'pdf.bundle.js', 'vendor/pdfview.js', 'vendor/pdfview.worker.js', 'privacy.html', 'terms.html', 'get.html', 'delete-account.html', 'db.js', 'app.js', 'lang/en.js', 'region.js',
-  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/sc-in-96.png', 'icons/sc-out-96.png', 'icons/sc-paste-96.png'];
 
 // fetch fresh copies (not the browser's own cache) when a new version installs
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });

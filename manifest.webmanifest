@@ -73,5 +73,61 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Money in",
+      "short_name": "Money in",
+      "description": "Record money received",
+      "url": "./?do=in",
+      "icons": [
+        {
+          "src": "icons/sc-in-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "icons/sc-in-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Money out",
+      "short_name": "Money out",
+      "description": "Record money spent",
+      "url": "./?do=out",
+      "icons": [
+        {
+          "src": "icons/sc-out-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "icons/sc-out-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Paste bank alert",
+      "short_name": "Bank alert",
+      "description": "Fill in an entry from a bank SMS or email alert",
+      "url": "./?do=paste",
+      "icons": [
+        {
+          "src": "icons/sc-paste-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "icons/sc-paste-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
