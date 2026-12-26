@@ -314,6 +314,59 @@ function vstats(v, list) {
   const svc = sorted(all('entry', v.book).filter(e => e.veh === v.id && e.svc)).pop();
   return { spend, income, now, km, kmL, cpk: km > 0 ? spend / km : null, svc };
 }
+/* ---------- distance by date: odometer readings on entries plus "Update odometer" history ---------- */
+function odoReads(v) {
+  const r = all('entry', v.book).filter(e => e.veh === v.id && +e.odo > 0 && counts(e) && e.date).map(e => ({ d: e.date, o: +e.odo }));
+  (v.reads || []).forEach(x => { if (x && x.d && +x.o > 0) r.push({ d: x.d, o: +x.o }); });
+  if (v.sd && +v.start > 0) r.push({ d: v.sd, o: +v.start });
+  return r.sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
+}
+const dayN = d => Math.round(new Date(d + 'T12:00').getTime() / 864e5);
+// distance covered between two dates (inclusive)
+function distBetween(rs, a, z) {
+  let base = null, end = null;
+  for (const x of rs) {
+    if (x.d < a) base = Math.max(base ?? 0, x.o);
+    else if (x.d <= z) { end = Math.max(end ?? 0, x.o); if (base === null) base = x.o; }
+  }
+  if (base === null || end === null) return 0;
+  return Math.max(0, end - base);
+}
+// recent average per day: from the last reading at least 90 days old (or the first reading) to the latest one
+function avgPerDay(rs) {
+  if (rs.length < 2) return null;
+  const last = rs[rs.length - 1], cut = dayN(today()) - 90;
+  let first = rs[0];
+  for (const x of rs) if (dayN(x.d) <= cut) first = x;
+  const days = dayN(last.d) - dayN(first.d);
+  return days >= 1 && last.o > first.o ? (last.o - first.o) / days : null;
+}
+function fleetRow(v) {
+  const rs = odoReads(v), [a, z] = monthRange(0), s = vstats(v);
+  return { v, month: distBetween(rs, a, z), avg: avgPerDay(rs), s, u: uOf(v) };
+}
+function fleetHtml(b, vs) {
+  if (vs.length < 2) return '';
+  const rows = vs.map(fleetRow), cu = b.currency, one = rows.every(r => r.u === rows[0].u), u = rows[0].u;
+  const cpk = r => r.s.cpk ? money(Math.round(r.s.cpk / distOut(1, r.u) * 100) / 100, cu) : '—';
+  let h = `<div class="card fleet"><h3>${esc(t('fleet_sum'))}</h3><div class="ftab"><table><thead><tr><th>${esc(t('vehicle'))}</th><th>${esc(t('this_month'))}</th><th>${esc(t('veh_avg'))}</th><th>${esc(t('cost_per', { u: one ? dU(u) : 'km' }))}</th></tr></thead><tbody>`;
+  rows.forEach(r => { h += `<tr><td>${esc(r.v.name)}</td><td>${r.month ? showDist(r.month, r.u) : '—'}</td><td>${r.avg ? showDist(r.avg, r.u) : '—'}</td><td>${cpk(r)}</td></tr>`; });
+  if (one) {
+    const m = rows.reduce((x, r) => x + r.month, 0), av = rows.reduce((x, r) => x + (r.avg || 0), 0), sp = rows.reduce((x, r) => x + r.s.spend, 0), km = rows.reduce((x, r) => x + (r.s.km || 0), 0);
+    h += `<tr class="tot"><td>${esc(t('fleet_total'))}</td><td>${m ? showDist(m, u) : '—'}</td><td>${av ? showDist(av, u) : '—'}</td><td>${km > 0 ? money(Math.round(sp / km / distOut(1, u) * 100) / 100, cu) : '—'}</td></tr>`;
+  }
+  h += `</tbody></table></div><p class="sub">${esc(t('fleet_note'))}</p><div class="tools"><button data-act="fleetCsv">${esc(t('fleet_csv'))}</button></div></div>`;
+  return h;
+}
+function fleetCSV(b) {
+  const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"', [a, z] = monthRange(0), [la, lz] = monthRange(-1);
+  const rows = [[t('vehicle'), t('plate'), t('dist_unit'), t('odometer'), t('this_month') + ` (${a} – ${z})`, `${la} – ${lz}`, t('veh_avg'), t('fuel_economy'), t('total_spent'), t('cost_per', { u: 'unit' })]];
+  all('vehicle', b.id).forEach(v => {
+    const rs = odoReads(v), s = vstats(v), u = uOf(v), avg = avgPerDay(rs), r1 = n => n ? Math.round(distOut(n, u)) : '';
+    rows.push([v.name, v.plate || '', dU(u), r1(s.now), r1(distBetween(rs, a, z)), r1(distBetween(rs, la, lz)), avg ? Math.round(distOut(avg, u) * 10) / 10 : '', s.kmL ? econ(s.kmL) : '', s.spend, s.cpk ? Math.round(s.cpk / distOut(1, u) * 100) / 100 : '']);
+  });
+  download(safeName(b.name) + ' fleet ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+}
 function remState(r) {
   const v = items[r.veh], odo = v ? vehOdo(v) : 0, why = [];
   let st = 'ok';
@@ -688,9 +741,10 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   $('#ents').innerHTML = h;
 }
 
-function kpis(s, b, u) {
+function kpis(s, b, u, v) {
   const k = [[t('total_spent'), money(s.spend, b.currency)]];
   if (b.mode !== 'out' && b.mode !== 'in' && s.income) k.push([t('profit_vehicle'), money(s.income - s.spend, b.currency)]);
+  if (v) { const rs = odoReads(v), [ma, mz] = monthRange(0), md = distBetween(rs, ma, mz), av = avgPerDay(rs); k.push([t('dist_month'), md ? showDist(md, u) : '—'], [t('veh_avg'), av ? showDist(av, u) : '—']); }
   k.push([t('odometer'), s.now ? showDist(s.now, u) : '—'], [t('fuel_economy'), econ(s.kmL)], [t('cost_per', { u: dU(u) }), s.cpk ? money(Math.round(s.cpk / distOut(1, u) * 100) / 100, b.currency) : '—']);
   return `<div class="kpis">${k.map(([a, v]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
 }
@@ -701,8 +755,9 @@ function renderVehicles(b) {
   if (!vs.length) h += `<div class="empty">${esc(t('no_vehicles'))}</div>`;
   for (const v of vs) {
     const s = vstats(v);
-    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b, uOf(v))}<div class="btns"${canEdit(b) ? '' : ' hidden'}><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
+    h += `<div class="card"><div class="vh"><div><h3>${esc(v.name)}</h3><p>${esc(v.plate || t('no_plate'))}${s.svc ? ' · ' + esc(t('last_service', { d: fmtDate(s.svc.date) })) : ''}</p></div><span class="ic">${ICON_CAR}</span></div>${kpis(s, b, uOf(v), v)}<div class="btns"${canEdit(b) ? '' : ' hidden'}><button data-act="odo" data-id="${esc(v.id)}">${esc(t('update_odo'))}</button><button data-act="fuel" data-id="${esc(v.id)}">${esc(t('log_fuel'))}</button><button data-act="editVeh" data-id="${esc(v.id)}">${esc(t('edit'))}</button></div></div>`;
   }
+  h += fleetHtml(b, vs);
   if (canEdit(b)) h += `<div class="tools"><button class="primary" data-act="addVeh">${esc(t('add_vehicle'))}</button>${vs.length ? `<button data-act="addRem">${esc(t('add_reminder'))}</button>` : ''}</div>`;
   if (vs.length) h += `<div class="card"><h3>${esc(t('service_rems'))}</h3>${rs.length ? rs.map(([r, s]) => `<div class="rem"><span class="dot ${s.st}"></span><div><b>${esc(r.title)}</b><span class="${s.st === 'over' ? 'over' : ''}">${esc(items[r.veh] ? items[r.veh].name : '')} · ${esc(s.why)}</span></div>${canEdit(b) ? `<button data-act="done" data-id="${esc(r.id)}">${esc(t('done'))}</button><button class="dots" data-act="editRem" data-id="${esc(r.id)}" aria-label="${esc(t('edit'))}">⋮</button>` : ''}</div>`).join('') : `<p class="sub">${esc(t('no_rems'))}</p>`}</div>`;
   $('#pVehicles').innerHTML = h;
@@ -2021,7 +2076,7 @@ function vehForm(v) {
       ev.preventDefault();
       const n = val(s, 'vName'); if (!n) { s.querySelector('#vErr').textContent = t('err_name'); return; }
       const o = distIn(num(val(s, 'vOdo')), unit) || 0, plate = val(s, 'vPlate');
-      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate, unit, odo: o, start: v.id ? (v.start || o) : o }), t('log_vehicle', { v: n }));
+      closeSheet(); put(Object.assign({}, v, { id: v.id || uid(), kind: 'vehicle', book: v.book || cur, name: n, plate, unit, odo: o, start: v.id ? (v.start || o) : o, sd: v.sd || (v.id ? '' : today()) }, v.id && o && Math.abs(o - (+v.odo || 0)) > 0.5 ? { reads: (v.reads || []).concat({ d: today(), o }).slice(-300) } : {}), t('log_vehicle', { v: n }));
     };
   });
 }
@@ -2032,7 +2087,7 @@ function odoForm(v) {
       const o = distIn(num(val(s, 'oOdo')), uOf(v));
       if (!(o > 0)) { s.querySelector('#oErr').textContent = t('err_reading'); return; }
       if (o < vehOdo(v) - 0.5) { s.querySelector('#oErr').textContent = t('err_lower'); return; }
-      closeSheet(); put(Object.assign({}, v, { odo: o }), t('log_odo', { v: v.name, n: showDist(o, uOf(v)) })); toast(t('odo_updated'));
+      closeSheet(); put(Object.assign({}, v, { odo: o, reads: (v.reads || []).concat({ d: today(), o }).slice(-300) }), t('log_odo', { v: v.name, n: showDist(o, uOf(v)) })); toast(t('odo_updated'));
     };
   });
 }
@@ -2505,7 +2560,7 @@ $('#fab').onclick = ev => { const b = ev.target.closest('[data-dir]'); if (b) en
 $('#pVehicles').onclick = ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const it = items[b.dataset.id];
-  ({ addVeh: () => vehForm(), editVeh: () => vehForm(Object.assign({}, it)), odo: () => odoForm(it), fuel: () => entryForm('out', null, { cat: (arr('vcats').out || [])[0] || '', veh: it.id }), addRem: () => remForm(), editRem: () => remForm(Object.assign({}, it)), done: () => doneRem(it) })[b.dataset.act]();
+  ({ fleetCsv: () => fleetCSV(items[cur]), addVeh: () => vehForm(), editVeh: () => vehForm(Object.assign({}, it)), odo: () => odoForm(it), fuel: () => entryForm('out', null, { cat: (arr('vcats').out || [])[0] || '', veh: it.id }), addRem: () => remForm(), editRem: () => remForm(Object.assign({}, it)), done: () => doneRem(it) })[b.dataset.act]();
 };
 $('#rBook').onchange = ev => { rptBook = ev.target.value; render(); };
 $('#rPer').onchange = ev => { rptPer = ev.target.value; render(); };
