@@ -579,19 +579,18 @@ function loanHomeHtml() {
 
 /* ---------- bank alerts: paste an SMS or email alert to fill in an entry ---------- */
 // Reads a bank debit/credit alert (SMS or email text) and returns what it can
-function parseAlert(raw) {
+function parseAlert(raw, loose) {
   const s = String(raw || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
   if (!s) return null;
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   const p2 = n => String(n).padStart(2, '0');
   // amount: prefer "Amt/Amount", then a currency sign
-  let m = s.match(/\b(?:amt|amount|amnt|value)\b\s*[:=\-]?\s*(?:ngn|ghs|kes|usd|n|₦|\$|£|€)?\s*([\d,]+(?:\.\d{1,2})?)/i)
+  let m = s.match(/\b(?:amt|amount|amnt|value)\b\s*[:=\-]?\s*(?:ngn|ghs|kes|usd|n|₦|\$|£|€|[^\d\s\n]{1,3})?\s*([\d,]*\d(?:\.\d{1,2})?)/i)
     || s.match(/(?:ngn|₦|ghs|kes|usd|\$|£|€)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  if (!m) return null;
-  const amt = parseFloat(m[1].replace(/,/g, ''));
-  if (!(amt > 0)) return null;
+  const amt = m ? parseFloat(m[1].replace(/,/g, '')) : 0;
+  if (!(amt > 0) && !loose) return null;
   // money in or out
-  const dm = s.match(/\b(debit(?:ed)?|dr|withdrawal|debit alert|purchase|payment|spent|sent)\b/i), cm = s.match(/\b(credit(?:ed)?|cr|deposit|received|reversal|refund|credit alert)\b/i);
+  const dm = s.match(/\b(debit(?:ed)?|dr|withdrawal|debit alert|purchase|payment|spent|sent|receiver|beneficiary|trf to|transfer to|transferred to)\b/i), cm = s.match(/\b(credit(?:ed)?|cr|deposit|received|reversal|refund|credit alert|sender|trf from|transfer from)\b/i);
   let dir = null;
   if (dm && cm) dir = dm.index < cm.index ? 'out' : 'in'; else if (dm) dir = 'out'; else if (cm) dir = 'in';
   // date and time
@@ -606,7 +605,7 @@ function parseAlert(raw) {
   let desc = '';
   const dd = s.match(/\b(?:desc(?:ription)?|des|narration|details|remarks?|ref(?:erence)?)\b\s*[:\-]\s*([\s\S]+?)(?=\s*(?:\b(?:avail(?:able)?(?:\s+bal(?:ance)?)?|bal(?:ance)?|date|time|amt|amount|acc(?:t|ount)?|total)\b\s*[:\-]|$|\n))/i);
   if (dd) desc = cleanDesc(dd[1]);
-  return { dir, amt, date, time, note: desc };
+  return { dir, amt: amt > 0 ? amt : '', date, time, note: desc };
 }
 function cleanDesc(x) {
   let parts = String(x).replace(/[\r\n]+/g, ' ').split(/[\/|]+/).map(p => p.trim()).filter(Boolean);
@@ -622,19 +621,12 @@ const guessCat = (note, cats) => { for (const [re, c] of CAT_HINTS) if (re.test(
 const bankPm = () => { const x = (arr('pay_modes') || [])[1]; return x && payModes().includes(x) ? x : ''; };
 async function pasteAlertHome(shared) {
   let x = shared || ''; if (!x) try { x = await navigator.clipboard.readText(); } catch (er) { }
-  const go = txt => {
-    const p = parseAlert(txt); if (!p) { toast(t('alert_bad')); return false; }
-    const dir = p.dir || 'out';
-    if (!quickBooks(dir).length) { toast(t('alert_wrong')); return true; }
-    quickAdd(dir, { dir, amt: p.amt, date: p.date || today(), time: p.time || nowT(), note: p.note, pm: bankPm() || undefined, _guess: p.note, _alert: 1 }); return true;
-  };
-  if (x && parseAlert(x)) return go(x);
-  // nothing usable on the clipboard: explain how, and show whatever was copied so the user can see the problem
-  const seen = shared || x || '';
-  openSheet(`<h2>${esc(t('paste_alert'))}</h2><p class="note">${esc(t(seen ? 'alert_not' : 'alert_how'))}</p><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}">${esc(seen)}</textarea><p class="err" id="pAE"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
-    const ta = sh.querySelector('#pA'); setTimeout(() => ta.focus(), 60);
-    sh.querySelector('#pAU').onclick = () => { const v = ta.value; if (!parseAlert(v)) { sh.querySelector('#pAE').textContent = t('alert_bad'); return; } closeSheet(); go(v); };
-  });
+  // always go straight to the entry form, filled with whatever could be read; the user checks it and saves
+  const p = x ? parseAlert(x, true) : null, dir = (p && p.dir) || 'out';
+  if (!quickBooks(dir).length) { toast(t('alert_wrong')); return true; }
+  if (!x) toast(t('alert_none')); else if (!p.amt) toast(t('alert_noamt'));
+  quickAdd(dir, p ? { dir, amt: p.amt, date: p.date || today(), time: p.time || nowT(), note: p.note, pm: bankPm() || undefined, _guess: p.note, _alert: p.amt ? 1 : undefined } : { pm: bankPm() || undefined });
+  return true;
 }
 // books the user can add money in (or out) to, last used first
 function quickBooks(dir) {

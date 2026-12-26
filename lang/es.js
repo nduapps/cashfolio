@@ -655,6 +655,8 @@ window.STR_ES = {
  "alert_ok": "Completado con la alerta del banco. Revísalo y guarda.",
  "alert_wrong": "Esta alerta es del otro tipo (entrada o salida) y este libro no la admite. Usa otro libro.",
  "use": "Usar",
+ "alert_none": "No se copió nada. Copia primero la alerta del banco o rellena el movimiento tú mismo.",
+ "alert_noamt": "No se pudo leer el importe de la alerta. Escríbelo, revisa el resto y guarda.",
  "dist_month": "Distancia este mes",
  "veh_avg": "Promedio diario",
  "fleet_sum": "Resumen de la flota",

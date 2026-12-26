@@ -655,6 +655,8 @@ window.STR_DE = {
  "alert_ok": "Aus der Banknachricht ausgefüllt. Prüfen und speichern.",
  "alert_wrong": "Diese Nachricht ist die andere Art (Einnahme oder Ausgabe), und dieses Buch nimmt sie nicht an. Nutzen Sie ein anderes Buch.",
  "use": "Übernehmen",
+ "alert_none": "Nichts wurde kopiert. Kopieren Sie zuerst die Bankmitteilung oder füllen Sie die Buchung selbst aus.",
+ "alert_noamt": "Der Betrag konnte nicht gelesen werden. Bitte eintippen, den Rest prüfen und speichern.",
  "dist_month": "Strecke diesen Monat",
  "veh_avg": "Durchschnitt pro Tag",
  "fleet_sum": "Flottenübersicht",

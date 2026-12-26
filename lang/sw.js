@@ -655,6 +655,8 @@ window.STR_SW = {
  "alert_ok": "Imejazwa kutoka taarifa ya benki. Ikague, kisha uhifadhi.",
  "alert_wrong": "Taarifa hii ni ya aina nyingine (ndani au nje) na kitabu hiki hakiipokei. Tumia kitabu kingine.",
  "use": "Tumia",
+ "alert_none": "Hakuna kilichonakiliwa. Nakili kwanza ujumbe wa benki, au jaza ingizo mwenyewe.",
+ "alert_noamt": "Kiasi hakikusomeka kwenye ujumbe. Andika kiasi, kagua mengine kisha hifadhi.",
  "dist_month": "Umbali mwezi huu",
  "veh_avg": "Wastani kwa siku",
  "fleet_sum": "Muhtasari wa magari",

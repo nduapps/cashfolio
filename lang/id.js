@@ -655,6 +655,8 @@ window.STR_ID = {
  "alert_ok": "Diisi dari notifikasi bank. Periksa, lalu simpan.",
  "alert_wrong": "Notifikasi ini jenis lainnya (masuk atau keluar) dan buku ini tidak menerimanya. Gunakan buku lain.",
  "use": "Gunakan",
+ "alert_none": "Tidak ada yang disalin. Salin dulu notifikasi bank, atau isi catatan sendiri.",
+ "alert_noamt": "Jumlah tidak terbaca dari notifikasi. Ketik jumlahnya, periksa sisanya, lalu simpan.",
  "dist_month": "Jarak bulan ini",
  "veh_avg": "Rata-rata per hari",
  "fleet_sum": "Ringkasan armada",

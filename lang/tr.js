@@ -655,6 +655,8 @@ window.STR_TR = {
  "alert_ok": "Banka bildiriminden dolduruldu. Kontrol edip kaydedin.",
  "alert_wrong": "Bu bildirim diğer türde (giren veya çıkan) ve bu defter onu kabul etmiyor. Başka bir defter kullanın.",
  "use": "Kullan",
+ "alert_none": "Hiçbir şey kopyalanmadı. Önce banka bildirimini kopyalayın ya da kaydı kendiniz doldurun.",
+ "alert_noamt": "Bildirimden tutar okunamadı. Lütfen yazın, gerisini kontrol edip kaydedin.",
  "dist_month": "Bu ayki mesafe",
  "veh_avg": "Günlük ortalama",
  "fleet_sum": "Filo özeti",
