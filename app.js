@@ -1952,9 +1952,14 @@ async function handleJoin() {
   });
 }
 function purgeBook(id) { for (const x of Object.values(items)) if (x.id === id || x.book === id) delete items[x.id]; if (cur === id) cur = null; }
+let splashDone = false;
+// the opening screen stays until real figures are ready, so "No books yet" never flashes for synced users
+function hideSplash() { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('gone'); setTimeout(() => sp.remove(), 300); }
 function onCloud(type, d) {
   if (type === 'auth') {
     const was = me; me = d;
+    if (!!d !== !!S.cloudUser) { S.cloudUser = !!d; saveS(); }
+    if (!d) hideSplash();
     if (!d && was) { for (const x of Object.values(items)) { const bk = x.kind === 'book' ? x : items[x.book]; if (bk && bk.cloud) delete items[x.id]; } }
     relist(); if (d) handleJoin(); handleUnlock(true);
   } else if (type === 'books') {
@@ -1962,6 +1967,7 @@ function onCloud(type, d) {
     for (const x of all('book')) if (x.cloud && !ids.has(x.id)) purgeBook(x.id);
     d.forEach(b => { items[b.id] = Object.assign({}, b, { kind: 'book', cloud: true, role: (b.members || {})[me && me.uid] || 'viewer' }); });
     if (!cur && view === 'settings') relist(); else soon();
+    if (!splashDone) { if (!d.length) hideSplash(); else setTimeout(hideSplash, 350); }
   } else if (type === 'items') {
     d.up.forEach(o => { items[o.id] = o; }); d.rm.forEach(id => { delete items[id]; });
     soon(); recurSoon();
@@ -1974,8 +1980,8 @@ function loadCloud() {
   if (!c || !c.apiKey) return;
   const sc = document.createElement('script');
   sc.src = 'cloud.bundle.js';
-  sc.onload = () => { if (window.Cloud) { cloudOn = true; Cloud.on(onCloud); } else { cloudFail = true; handleUnlock(true); } relist(); };
-  sc.onerror = () => { cloudFail = true; relist(); handleUnlock(true); };
+  sc.onload = () => { if (window.Cloud) { cloudOn = true; Cloud.on(onCloud); } else { cloudFail = true; hideSplash(); handleUnlock(true); } relist(); };
+  sc.onerror = () => { cloudFail = true; hideSplash(); relist(); handleUnlock(true); };
   document.body.appendChild(sc);
 }
 function accountHtml() {
@@ -2578,6 +2584,7 @@ function firstRunDefaults() {
   }
   checkJoin(); checkUnlock(); checkShare();
   applyTheme(); applyI18n(); migrateCats(); render();
+  if (S.cloudUser && !S.pin && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) setTimeout(hideSplash, 3000); else hideSplash();
   loadCloud();
   setTimeout(migrateCats, 6000);
   setTimeout(runRecurring, 800);
