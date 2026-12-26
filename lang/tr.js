@@ -655,6 +655,8 @@ window.STR_TR = {
  "alert_ok": "Banka bildiriminden dolduruldu. Kontrol edip kaydedin.",
  "alert_wrong": "Bu bildirim diğer türde (giren veya çıkan) ve bu defter onu kabul etmiyor. Başka bir defter kullanın.",
  "use": "Kullan",
+ "alert_how": "Önce banka SMS'inin veya e-postasının tamamını kopyalayın (mesaja uzun basıp Kopyala'ya dokunun), sonra Banka bildirimini yapıştır'a tekrar dokunun. Ya da aşağıdaki kutuya uzun basıp Yapıştır'a dokunun.",
+ "alert_not": "Bu bir banka bildirimi gibi görünmüyor. Tutar dahil SMS'in veya e-postanın tamamını kopyalayıp tekrar deneyin.",
  "excel_csv": "Excel ve CSV",
  "more_options": "Diğer seçenekler",
  "goal_title": "Birikim hedefi",

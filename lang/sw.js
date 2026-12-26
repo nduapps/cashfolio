@@ -655,6 +655,8 @@ window.STR_SW = {
  "alert_ok": "Imejazwa kutoka taarifa ya benki. Ikague, kisha uhifadhi.",
  "alert_wrong": "Taarifa hii ni ya aina nyingine (ndani au nje) na kitabu hiki hakiipokei. Tumia kitabu kingine.",
  "use": "Tumia",
+ "alert_how": "Kwanza nakili ujumbe mzima wa SMS au barua pepe ya benki (bonyeza ujumbe kwa muda, kisha Nakili), kisha gusa Bandika taarifa ya benki tena. Au bonyeza kisanduku kilicho chini kwa muda na uguse Bandika.",
+ "alert_not": "Hii haionekani kama taarifa ya benki. Nakili SMS au barua pepe nzima, pamoja na kiasi, kisha ujaribu tena.",
  "excel_csv": "Excel na CSV",
  "more_options": "Chaguo zaidi",
  "goal_title": "Lengo la akiba",

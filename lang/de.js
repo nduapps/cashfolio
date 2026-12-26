@@ -655,6 +655,8 @@ window.STR_DE = {
  "alert_ok": "Aus der Banknachricht ausgefüllt. Prüfen und speichern.",
  "alert_wrong": "Diese Nachricht ist die andere Art (Einnahme oder Ausgabe), und dieses Buch nimmt sie nicht an. Nutzen Sie ein anderes Buch.",
  "use": "Übernehmen",
+ "alert_how": "Kopieren Sie zuerst die ganze SMS oder E-Mail der Bank (Nachricht lange drücken, dann Kopieren) und tippen Sie dann erneut auf Bankbenachrichtigung einfügen. Oder lange in das Feld unten drücken und Einfügen tippen.",
+ "alert_not": "Das sieht nicht wie eine Bankbenachrichtigung aus. Kopieren Sie die ganze SMS oder E-Mail mit dem Betrag und versuchen Sie es erneut.",
  "excel_csv": "Excel und CSV",
  "more_options": "Weitere Optionen",
  "goal_title": "Sparziel",

@@ -655,6 +655,8 @@ window.STR_ID = {
  "alert_ok": "Diisi dari notifikasi bank. Periksa, lalu simpan.",
  "alert_wrong": "Notifikasi ini jenis lainnya (masuk atau keluar) dan buku ini tidak menerimanya. Gunakan buku lain.",
  "use": "Gunakan",
+ "alert_how": "Salin dulu seluruh SMS atau email notifikasi bank (tekan lama pesannya, lalu Salin), lalu ketuk Tempel notifikasi bank lagi. Atau tekan lama kotak di bawah dan ketuk Tempel.",
+ "alert_not": "Ini tidak terlihat seperti notifikasi bank. Salin seluruh SMS atau email, termasuk jumlahnya, lalu coba lagi.",
  "excel_csv": "Excel dan CSV",
  "more_options": "Opsi lainnya",
  "goal_title": "Target tabungan",

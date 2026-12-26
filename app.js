@@ -576,7 +576,9 @@ async function pasteAlertHome(shared) {
     quickAdd(dir, { dir, amt: p.amt, date: p.date || today(), time: p.time || nowT(), note: p.note, pm: bankPm() || undefined, _guess: p.note, _alert: 1 }); return true;
   };
   if (x && parseAlert(x)) return go(x);
-  openSheet(`<h2>${esc(t('paste_alert'))}</h2><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}">${esc(shared || '')}</textarea><p class="err" id="pAE">${shared ? esc(t('alert_bad')) : ''}</p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
+  // nothing usable on the clipboard: explain how, and show whatever was copied so the user can see the problem
+  const seen = shared || x || '';
+  openSheet(`<h2>${esc(t('paste_alert'))}</h2><p class="note">${esc(t(seen ? 'alert_not' : 'alert_how'))}</p><textarea id="pA" rows="6" class="sel" style="width:100%;min-height:120px" placeholder="${esc(t('alert_ph'))}">${esc(seen)}</textarea><p class="err" id="pAE"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button type="button" class="primary" id="pAU">${esc(t('use'))}</button></div>`, sh => {
     const ta = sh.querySelector('#pA'); setTimeout(() => ta.focus(), 60);
     sh.querySelector('#pAU').onclick = () => { const v = ta.value; if (!parseAlert(v)) { sh.querySelector('#pAE').textContent = t('alert_bad'); return; } closeSheet(); go(v); };
   });

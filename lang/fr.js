@@ -655,6 +655,8 @@ window.STR_FR = {
  "alert_ok": "Rempli à partir de l'alerte bancaire. Vérifiez, puis enregistrez.",
  "alert_wrong": "Cette alerte est de l'autre type (entrée ou sortie) et ce carnet ne l'accepte pas. Utilisez un autre carnet.",
  "use": "Utiliser",
+ "alert_how": "Copiez d'abord tout le SMS ou l'e-mail d'alerte de la banque (appui long sur le message, puis Copier), puis touchez à nouveau Coller l'alerte bancaire. Ou faites un appui long dans la zone ci-dessous et touchez Coller.",
+ "alert_not": "Cela ne ressemble pas à une alerte bancaire. Copiez tout le SMS ou l'e-mail, montant compris, et réessayez.",
  "excel_csv": "Excel et CSV",
  "more_options": "Plus d'options",
  "goal_title": "Objectif d'épargne",

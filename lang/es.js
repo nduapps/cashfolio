@@ -655,6 +655,8 @@ window.STR_ES = {
  "alert_ok": "Completado con la alerta del banco. Revísalo y guarda.",
  "alert_wrong": "Esta alerta es del otro tipo (entrada o salida) y este libro no la admite. Usa otro libro.",
  "use": "Usar",
+ "alert_how": "Primero copia todo el SMS o correo de alerta del banco (mantén pulsado el mensaje y elige Copiar) y vuelve a tocar Pegar alerta bancaria. O mantén pulsado el cuadro de abajo y toca Pegar.",
+ "alert_not": "Esto no parece una alerta bancaria. Copia todo el SMS o correo, incluido el monto, e inténtalo de nuevo.",
  "excel_csv": "Excel y CSV",
  "more_options": "Más opciones",
  "goal_title": "Meta de ahorro",
