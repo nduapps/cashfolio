@@ -655,6 +655,7 @@ window.STR_FR = {
  "alert_ok": "Rempli à partir de l'alerte bancaire. Vérifiez, puis enregistrez.",
  "alert_wrong": "Cette alerte est de l'autre type (entrée ou sortie) et ce carnet ne l'accepte pas. Utilisez un autre carnet.",
  "use": "Utiliser",
+ "n_members": "{n} membres",
  "alert_none": "Rien n'a été copié. Copiez d'abord l'alerte de la banque, ou remplissez l'opération vous-même.",
  "alert_noamt": "Impossible de lire le montant de l'alerte. Saisissez-le, vérifiez le reste et enregistrez.",
  "dist_month": "Distance ce mois-ci",

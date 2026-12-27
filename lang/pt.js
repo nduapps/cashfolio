@@ -655,6 +655,7 @@ window.STR_PT = {
  "alert_ok": "Preenchido com o alerta do banco. Confira e salve.",
  "alert_wrong": "Este alerta é do outro tipo (entrada ou saída) e este livro não o aceita. Use outro livro.",
  "use": "Usar",
+ "n_members": "{n} membros",
  "alert_none": "Nada foi copiado. Copie primeiro o alerta do banco ou preencha o lançamento você mesmo.",
  "alert_noamt": "Não foi possível ler o valor do alerta. Digite-o, confira o resto e salve.",
  "dist_month": "Distância neste mês",

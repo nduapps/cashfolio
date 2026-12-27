@@ -90,6 +90,7 @@ const nf = new Intl.NumberFormat(NL, { maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat(NL, { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat(NL, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ICON_BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 0v9l2.5-1.6L13 11V2z"/></svg>';
+const ICON_PEOPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
 const ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.6L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.4a1 1 0 0 0-1-.6h-5.2a1 1 0 0 0-1 .6zM7 15.5a1.2 1.2 0 1 0 0-.01zm10 0a1.2 1.2 0 1 0 0-.01z"/></svg>';
 
 /* ---------- state ---------- */
@@ -444,7 +445,9 @@ function renderBooks() {
   $('#hAlert').innerHTML = al;
   const row = b => {
     const h = headline(b, modeEntries(b));
-    return `<li class="book"><span class="ic">${b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><b>${esc(b.name)}</b><span>${b.cloud ? esc(t(roleOf(b) === 'owner' ? (shared(b) ? 'shared_owner' : 'in_cloud') : 'role_' + roleOf(b))) + ' · ' : ''}${esc(t('mode_' + b.mode))}${inTotal(b) ? '' : ' · ' + esc(t('not_in_total'))} · ${esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }))}</span></div><div class="bk-r"><span class="amt ${h.c}">${money(h.v, b.currency)}</span><small>${esc(t(h.k))}</small></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
+    const nm = Object.keys(b.members || {}).length, sh = shared(b);
+    const sub = (sh ? esc(t('n_members', { n: nf.format(nm) })) + ' · ' : '') + esc(t('updated', { t: ago(lastTs(b.id) || b.created || b.upd) }));
+    return `<li class="book bk2"><span class="ic${sh ? ' pp' : ''}">${sh ? ICON_PEOPLE : b.vehicles ? ICON_CAR : ICON_BOOK}</span><div class="nm" data-open="${esc(b.id)}" role="button" tabindex="0"><div class="r1"><b>${esc(b.name)}</b><span class="amt ${h.c}">${money(h.v, b.currency)}</span></div><span class="sub">${sub}</span></div><button class="dots" data-menu="${esc(b.id)}" aria-label="${esc(t('book_options'))}">⋮</button></li>`;
   };
   // search and sort
   $('#bkBar').hidden = bl.length < 2; $('#bkQ').placeholder = t('search_books_ph');
@@ -616,7 +619,31 @@ function cleanDesc(x) {
   return out;
 }
 const CAT_HINTS = [[/salar|\bsal\b|ippis|payroll|pyt.*staff|staff.*pay/i, 'Salary'], [/airtime|\bdata\b|\bmtn\b|\bglo\b|airtel|9mobile|recharge/i, 'Airtime and data'], [/fuel|petrol|filling|diesel/i, 'Fuel'], [/stamp duty|sms alert|\bvat\b|charge|maint(?:enance)? fee|commission/i, 'Charges and fees'], [/dstv|gotv|startimes|aedc|ikedc|ekedc|phcn|electric|prepaid meter|water bill/i, 'Bills'], [/rent\b/i, 'Rent']];
-const guessCat = (note, cats) => { for (const [re, c] of CAT_HINTS) if (re.test(note) && cats.includes(c)) return c; return ''; };
+const CAT_HINTS2 = [[/offering|tithe|church|seed|donat|charity|harvest|thanksgiving|zakat|mosque|almsgiv/i, ['Giving', 'Church', 'Offering', 'Tithe', 'Donations', 'Charity']], [/restaurant|eatery|chicken republic|kfc|dominos|food|grocer|supermarket|shoprite|spar\b|market/i, ['Food', 'Groceries', 'Food and groceries', 'Household']], [/uber|bolt|taxi|indrive|transport|bus fare|keke|okada|flight|airline|air peace/i, ['Transport', 'Travel']], [/school|tuition|fees|exam|jamb|waec|neco|book/i, ['Education', 'School fees']], [/hospital|clinic|pharm|medic|drug|lab\b|diagnost|hmo/i, ['Health', 'Medical']], [/shop|jumia|konga|amazon|aliexpress/i, ['Shopping']], [/loan|repay/i, ['Loan']], [/refund|reversal/i, ['Refund']], [/savings|piggyvest|cowrywise|target sav/i, ['Savings']]];
+const CAT_STOP = new Set('from via trf transfer nip ussd mob mobile app pos web ref reference narration payment pay paid acct account bank naira the and for to of on in at by with credit debit alert txn transaction ngn'.split(' '));
+const catWords = n => String(n || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(w => w.length > 2 && !CAT_STOP.has(w) && !/^\d+$/.test(w));
+// learn from this book's earlier entries: a remark that shares unusual words with past remarks gets the same category
+function learnCat(note, cats, bid, dir) {
+  if (!bid) return '';
+  const past = all('entry', bid).filter(e => e.cat && e.note && (!dir || e.dir === dir) && cats.includes(e.cat)).slice(-400);
+  if (!past.length) return '';
+  const words = new Set(catWords(note)); if (!words.size) return '';
+  const df = {}; past.forEach(e => new Set(catWords(e.note)).forEach(w => df[w] = (df[w] || 0) + 1));
+  const score = {};
+  past.forEach(e => { let sc = 0; new Set(catWords(e.note)).forEach(w => { if (words.has(w) && df[w] <= Math.max(2, past.length * 0.4)) sc += 1 / df[w]; }); if (sc > 0) score[e.cat] = (score[e.cat] || 0) + sc; });
+  let best = '', bs = 0; for (const c in score) if (score[c] > bs) { bs = score[c]; best = c; }
+  return bs >= 0.2 ? best : '';
+}
+const guessCat = (note, cats, bid, dir) => {
+  if (!note || !cats || !cats.length) return '';
+  const l = learnCat(note, cats, bid, dir); if (l) return l;
+  for (const [re, c] of CAT_HINTS) if (re.test(note) && cats.includes(c)) return c;
+  for (const [re, list] of CAT_HINTS2) if (re.test(note)) { const c = list.find(x => cats.includes(x)); if (c) return c; }
+  // the remark names one of the book's own categories (any language)
+  const low = ' ' + String(note).toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ') + ' ';
+  for (const c of cats) { const w = String(c).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 3); if (w.length && w.some(x => low.includes(' ' + x + ' '))) return c; }
+  return '';
+};
 // bank alerts come from the bank, so default the payment mode to bank transfer
 const bankPm = () => { const x = (arr('pay_modes') || [])[1]; return x && payModes().includes(x) ? x : ''; };
 async function pasteAlertHome(shared) {
@@ -1242,7 +1269,7 @@ function pastNotes(b, dir) {
 const usedCats = (b, dir) => [...new Set(all('entry', b.id).filter(e => e.dir === dir && e.cat && !e.bf).map(e => e.cat))].sort((x, y) => x.localeCompare(y, NL, { sensitivity: 'base' }));
 function entryForm(dir, e, pre) {
   const b = items[cur], ds = dirsOf(b), own = isOwnerB(b);
-  if (pre && pre._guess && !pre.cat) pre = Object.assign({}, pre, { cat: guessCat(pre._guess, catsOf(b, pre.dir || dir || ds[0])) });
+  if (pre && pre._guess && !pre.cat) pre = Object.assign({}, pre, { cat: guessCat(pre._guess, catsOf(b, pre.dir || dir || ds[0]), b.id, pre.dir || dir || ds[0]) });
   e = Object.assign({ dir: dir || ds[0], date: today(), time: nowT(), pm: payModes()[0] }, e || {}, pre || {});
   dir = e.dir;
   const cats = catsOf(b, dir), vs = all('vehicle', b.id), pms = payModes();
@@ -2389,7 +2416,7 @@ ${both ? `<label class="f"><span>${esc(t('imp_pos'))}</span><select id="iPos"><o
           have.add(key);
           if (ready.length >= IMP_MAX) { extra++; return; }
           let cat = m.cat != null ? String(r[m.cat] ?? '').trim().slice(0, 60) : '';
-          if (!cat && note) cat = guessCat(note, catsOf(b, dir));
+          if (!cat && note) cat = guessCat(note, catsOf(b, dir), b.id, dir);
           ready.push({ dir, amt, date, time: m.time != null ? impTime(r[m.time]) : '', note, cat, pm: m.pm != null ? String(r[m.pm] ?? '').trim().slice(0, 40) : '' });
         });
         const si = ready.filter(x => x.dir === 'in').reduce((a, x) => a + x.amt, 0), so = ready.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
