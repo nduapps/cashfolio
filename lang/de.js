@@ -463,7 +463,7 @@ window.STR_DE = {
  "choose_file": "Datei wählen",
  "restore_done": "{n} Einträge wiederhergestellt",
  "restore_none": "Nichts Neues in dieser Sicherung",
- "restore_bad": "Diese Datei ist keine CashFolio-Sicherung",
+ "take_photo": "Foto aufnehmen", "choose_gallery": "Aus Galerie wählen", "photos_restored": "Wiederhergestellte Belegfotos: {n}", "photos_missing": "Belegfotos, die in dieser Sicherung fehlen: {n}", "backup_cloud_photos": "Belegfotos aus Cloud-Büchern bleiben in Ihrem Konto und sind nicht in dieser Datei.", "search_all_ph": "Bücher und Buchungen suchen", "no_found": "Nichts gefunden für „{q}“", "restore_bad": "Diese Datei ist keine CashFolio-Sicherung",
  "storage": "Speicher",
  "storage_safe": "Geschützt: Das Handy löscht ihn nicht, um Platz zu schaffen.",
  "storage_not": "Noch nicht geschützt. Installiere die App und füge eine Buchung hinzu.",

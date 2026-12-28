@@ -463,7 +463,7 @@ window.STR_FR = {
  "choose_file": "Choisir un fichier",
  "restore_done": "{n} éléments restaurés",
  "restore_none": "Rien de nouveau dans cette sauvegarde",
- "restore_bad": "Ce fichier n'est pas une sauvegarde CashFolio",
+ "take_photo": "Prendre une photo", "choose_gallery": "Choisir dans la galerie", "photos_restored": "Photos de reçus restaurées : {n}", "photos_missing": "Photos de reçus absentes de cette sauvegarde : {n}", "backup_cloud_photos": "Les photos de reçus des livres dans le cloud restent dans votre compte et ne sont pas dans ce fichier.", "search_all_ph": "Rechercher carnets et opérations", "no_found": "Aucun résultat pour « {q} »", "restore_bad": "Ce fichier n'est pas une sauvegarde CashFolio",
  "storage": "Stockage",
  "storage_safe": "Protégé : le téléphone ne l'effacera pas pour libérer de l'espace.",
  "storage_not": "Pas encore protégé. Installez l'application et ajoutez une opération.",

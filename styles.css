@@ -192,6 +192,9 @@ main{padding-bottom:90px}
 .bkbar select{width:auto;padding:8px 10px;font-size:15px}
 .ib{border:0;background:none;color:var(--gd,inherit);padding:6px;display:flex;align-items:center;cursor:pointer}
 #bkQ{margin:6px 0 2px}
+/* while searching on the home screen: only the search box and what it finds, so the keyboard does not cover the results */
+#vBooks.srch .hero,#vBooks.srch #qAdd,#vBooks.srch #qPasteW,#vBooks.srch #hAlert,#vBooks.srch #addBook,#vBooks.srch #arch{display:none}
+#pEntries.srch{min-height:100vh}#fQ{scroll-margin-top:calc(72px + env(safe-area-inset-top))}
 .day{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .dtot{font-size:13px;font-weight:600;display:flex;gap:10px}
 
