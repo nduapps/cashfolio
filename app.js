@@ -489,7 +489,7 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   $('#bkNone').textContent = t('no_found', { q });
   if (!$('#bkQ').hidden && !$('#bkBar').hidden) { $('#hRecent').innerHTML = found.length ? `<div class="bkbar"><b>${esc(t('entries'))}</b></div>` + (found.length > 50 ? `<p class="count">${esc(t('showing', { n: 50, t: nf.format(found.length) }))}</p>` : '') + found.slice(0, 50).map(reRow).join('') : ''; return; }
   const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
-  $('#hRecent').innerHTML = loanHomeHtml() + (rec.length ? `<div class="bkbar"><b>${esc(t('recent'))}</b></div>` + rec.map(reRow).join('') : '');
+  $('#hRecent').innerHTML = loanHomeHtml() + (rec.length ? `<div class="rech" id="recT" role="button" tabindex="0" aria-expanded="${!!S.recOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('recent'))}</b></div>` + (S.recOpen ? rec.map(reRow).join('') : '') : '');
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
 }
 
@@ -2584,6 +2584,8 @@ $('#vBooks').onclick = ev => {
   if (ev.target.closest('#qOut')) return quickAdd('out');
   if (ev.target.closest('#qPaste')) return pasteAlertHome();
   if (ev.target.closest('#hLoan')) return loansHome();
+  // recent transactions: folded or open, remembered on this phone; opening brings the list into view above the bottom bar
+  if (ev.target.closest('#recT')) { S.recOpen = !S.recOpen; saveS(); render(); $('#recT').focus({ preventScroll: true }); if (S.recOpen) [...document.querySelectorAll('#hRecent .ent')].pop().scrollIntoView({ block: 'nearest' }); return; }
   const re = ev.target.closest('[data-re]');
   if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
@@ -2597,7 +2599,7 @@ $('#vBooks').onclick = ev => {
   else if (ev.target.id === 'instBtn2') doInstall();
   else if (ev.target.id === 'iosOk') { S.iosHintOff = true; saveS(); render(); }
 };
-$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog]'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
+$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
 $('#fBox').onchange = ev => { const k = { fPer: 'per', fDir: 'dir', fCat: 'cat', fPm: 'pm', fVeh: 'veh' }[ev.target.id]; if (k) { flt[k] = ev.target.value; limit = 200; render(); } };
 $('#fFrom').onchange = ev => { flt.from = ev.target.value; render(); };

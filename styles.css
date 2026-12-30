@@ -253,6 +253,10 @@ table.plans thead th:first-child{text-align:start}
 .grp .gk span{display:block;font-size:12px;color:var(--mute)}
 .grp .gk b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grp .go{display:block;font-size:12px;color:var(--mute);margin-top:6px}
+/* recent transactions fold like a book group */
+.rech{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:48px;margin:14px 0 4px}.rech b{flex:1;font-size:17px;color:var(--mute);font-weight:600}
+.rech .chev{font-size:24px;line-height:1;color:var(--gd);transition:transform .15s;width:18px;text-align:center}.rech[aria-expanded=true] .chev{transform:rotate(90deg)}[dir=rtl] .rech[aria-expanded=true] .chev{transform:rotate(-90deg)}
+#hRecent .ent{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
 .book.ing{padding-inline-start:18px;border-inline-start:3px solid var(--mist);margin-inline-start:6px}
 .glbl{list-style:none;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 0}
 .gb{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.gb:last-child{border-bottom:0}
