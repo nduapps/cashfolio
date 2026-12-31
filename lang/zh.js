@@ -463,7 +463,7 @@ window.STR_ZH = {
  "choose_file": "选择文件",
  "restore_done": "已恢复 {n} 条记录",
  "restore_none": "该备份中没有新内容",
- "take_photo": "拍照", "choose_gallery": "从相册选择", "photos_restored": "已恢复收据照片：{n}", "photos_missing": "此备份中没有的收据照片：{n}", "backup_cloud_photos": "云端账本的收据照片保留在您的账户中，不包含在此文件里。", "search_all_ph": "搜索账本和记录", "no_found": "未找到与“{q}”相关的内容", "restore_bad": "该文件不是 CashFolio 备份",
+ "take_photo": "拍照", "choose_gallery": "从相册选择", "photos_restored": "已恢复收据照片：{n}", "photos_missing": "此备份中没有的收据照片：{n}", "backup_cloud_photos": "云端账本的收据照片保留在您的账户中，不包含在此文件里。", "search_all_ph": "搜索账本和记录", "no_found": "未找到与“{q}”相关的内容", "view_small": "缩小图片", "restore_bad": "该文件不是 CashFolio 备份",
  "storage": "存储",
  "storage_safe": "已保护：手机不会为了腾空间而清除它。",
  "storage_not": "尚未保护。请安装应用并添加一笔记录。",

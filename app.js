@@ -1313,7 +1313,10 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (b.vehicles) { o.veh = val(s, 'eVeh'); o.odo = distIn(num(val(s, 'eOdo')), uOf(items[o.veh])); o.qty = volIn(num(val(s, 'eQty'))); o.svc = s.querySelector('#eSvc').checked; }
       return o;
     };
-    const img = s.querySelector('#rImg'), showR = d => { shown = d; img.src = d; img.hidden = false; s.querySelector('#rView').hidden = false; };
+    const img = s.querySelector('#rImg'), rV = s.querySelector('#rView');
+    // the button says what the next tap does: View larger, then View smaller
+    const bigR = on => { img.classList.toggle('full', on); rV.textContent = t(on ? 'view_small' : 'view'); };
+    const showR = d => { shown = d; img.src = d; img.hidden = false; rV.hidden = false; bigR(false); };
     if (e.hasReceipt && e.id) loadReceipt(b, e.id).then(d => { if (okImg(d) && !rData && !rDrop) showR(d); });
     const apNote = () => {
       const o = collect(), need = !own && needsApproval(b, o);
@@ -1352,7 +1355,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       if (!d) { s.querySelector('#eErr').textContent = t('err_photo'); return; }
       rData = d; rDrop = false; showR(d); s.querySelector('#rDel').hidden = false;
     };
-    s.querySelector('#rView').onclick = () => { if (shown) { img.classList.toggle('full'); } };
+    rV.onclick = () => { if (shown) bigR(!img.classList.contains('full')); };
     s.querySelector('#rDel').onclick = () => { rData = null; rDrop = true; shown = null; img.hidden = true; s.querySelector('#rView').hidden = true; s.querySelector('#rDel').hidden = true; };
     s.querySelectorAll('[data-dir]').forEach(x => x.onclick = () => { if (x.dataset.dir !== dir) { const o = collect(); o.dir = x.dataset.dir; o.status = e.status; o.hasReceipt = e.hasReceipt; o.by = e.by; o.byName = e.byName; if (!catsOf(b, o.dir).includes(o.cat)) o.cat = ''; entryForm(o.dir, o); } });
     const catS = s.querySelector('#eCatS'), catI = s.querySelector('#eCat');

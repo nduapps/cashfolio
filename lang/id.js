@@ -463,7 +463,7 @@ window.STR_ID = {
  "choose_file": "Pilih file",
  "restore_done": "{n} data dipulihkan",
  "restore_none": "Tidak ada yang baru di cadangan itu",
- "take_photo": "Ambil foto", "choose_gallery": "Pilih dari galeri", "photos_restored": "Foto struk dipulihkan: {n}", "photos_missing": "Foto struk yang tidak ada di cadangan ini: {n}", "backup_cloud_photos": "Foto struk dari buku cloud tetap ada di akun Anda dan tidak ada di file ini.", "search_all_ph": "Cari buku dan catatan", "no_found": "Tidak ada hasil untuk \"{q}\"", "restore_bad": "File itu bukan cadangan CashFolio",
+ "take_photo": "Ambil foto", "choose_gallery": "Pilih dari galeri", "photos_restored": "Foto struk dipulihkan: {n}", "photos_missing": "Foto struk yang tidak ada di cadangan ini: {n}", "backup_cloud_photos": "Foto struk dari buku cloud tetap ada di akun Anda dan tidak ada di file ini.", "search_all_ph": "Cari buku dan catatan", "no_found": "Tidak ada hasil untuk \"{q}\"", "view_small": "Lihat lebih kecil", "restore_bad": "File itu bukan cadangan CashFolio",
  "storage": "Penyimpanan",
  "storage_safe": "Terlindungi: ponsel tidak akan menghapusnya untuk menghemat ruang.",
  "storage_not": "Belum terlindungi. Pasang aplikasi dan tambahkan catatan.",

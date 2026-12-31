@@ -463,7 +463,7 @@ window.STR_TR = {
  "choose_file": "Dosya seç",
  "restore_done": "{n} kayıt geri yüklendi",
  "restore_none": "O yedekte yeni bir şey yok",
- "take_photo": "Fotoğraf çek", "choose_gallery": "Galeriden seç", "photos_restored": "Geri yüklenen fiş fotoğrafı: {n}", "photos_missing": "Bu yedekte olmayan fiş fotoğrafı: {n}", "backup_cloud_photos": "Bulut defterlerindeki fiş fotoğrafları hesabınızda kalır ve bu dosyada yer almaz.", "search_all_ph": "Defter ve kayıt ara", "no_found": "\"{q}\" için sonuç bulunamadı", "restore_bad": "Bu bir CashFolio yedek dosyası değil",
+ "take_photo": "Fotoğraf çek", "choose_gallery": "Galeriden seç", "photos_restored": "Geri yüklenen fiş fotoğrafı: {n}", "photos_missing": "Bu yedekte olmayan fiş fotoğrafı: {n}", "backup_cloud_photos": "Bulut defterlerindeki fiş fotoğrafları hesabınızda kalır ve bu dosyada yer almaz.", "search_all_ph": "Defter ve kayıt ara", "no_found": "\"{q}\" için sonuç bulunamadı", "view_small": "Küçük gör", "restore_bad": "Bu bir CashFolio yedek dosyası değil",
  "storage": "Depolama",
  "storage_safe": "Korunuyor: telefon yer açmak için silmeyecek.",
  "storage_not": "Henüz korunmuyor. Uygulamayı yükleyip bir kayıt ekleyin.",

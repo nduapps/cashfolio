@@ -463,7 +463,7 @@ window.STR_PT = {
  "choose_file": "Escolher arquivo",
  "restore_done": "{n} registros restaurados",
  "restore_none": "Nada novo nesse backup",
- "take_photo": "Tirar foto", "choose_gallery": "Escolher da galeria", "photos_restored": "Fotos de comprovantes restauradas: {n}", "photos_missing": "Fotos de comprovantes que não estão neste backup: {n}", "backup_cloud_photos": "As fotos de comprovantes dos livros na nuvem ficam na sua conta e não estão neste arquivo.", "search_all_ph": "Pesquisar livros e lançamentos", "no_found": "Nada encontrado para \"{q}\"", "restore_bad": "Esse arquivo não é um backup do CashFolio",
+ "take_photo": "Tirar foto", "choose_gallery": "Escolher da galeria", "photos_restored": "Fotos de comprovantes restauradas: {n}", "photos_missing": "Fotos de comprovantes que não estão neste backup: {n}", "backup_cloud_photos": "As fotos de comprovantes dos livros na nuvem ficam na sua conta e não estão neste arquivo.", "search_all_ph": "Pesquisar livros e lançamentos", "no_found": "Nada encontrado para \"{q}\"", "view_small": "Ver menor", "restore_bad": "Esse arquivo não é um backup do CashFolio",
  "storage": "Armazenamento",
  "storage_safe": "Protegido: o celular não vai apagá-lo para liberar espaço.",
  "storage_not": "Ainda não protegido. Instale o aplicativo e adicione um lançamento.",

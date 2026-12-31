@@ -463,7 +463,7 @@ window.STR_SW = {
  "choose_file": "Chagua faili",
  "restore_done": "Rekodi {n} zimerejeshwa",
  "restore_none": "Hakuna kipya kwenye nakala hiyo",
- "take_photo": "Piga picha", "choose_gallery": "Chagua kwenye galari", "photos_restored": "Picha za risiti zilizorejeshwa: {n}", "photos_missing": "Picha za risiti ambazo hazimo kwenye nakala hii: {n}", "backup_cloud_photos": "Picha za risiti za vitabu vya wingu hubaki kwenye akaunti yako na hazimo kwenye faili hili.", "search_all_ph": "Tafuta vitabu na maingizo", "no_found": "Hakuna kilichopatikana kwa \"{q}\"", "restore_bad": "Faili hilo si nakala ya CashFolio",
+ "take_photo": "Piga picha", "choose_gallery": "Chagua kwenye galari", "photos_restored": "Picha za risiti zilizorejeshwa: {n}", "photos_missing": "Picha za risiti ambazo hazimo kwenye nakala hii: {n}", "backup_cloud_photos": "Picha za risiti za vitabu vya wingu hubaki kwenye akaunti yako na hazimo kwenye faili hili.", "search_all_ph": "Tafuta vitabu na maingizo", "no_found": "Hakuna kilichopatikana kwa \"{q}\"", "view_small": "Tazama ndogo", "restore_bad": "Faili hilo si nakala ya CashFolio",
  "storage": "Hifadhi",
  "storage_safe": "Imelindwa: simu haitaifuta ili kupata nafasi.",
  "storage_not": "Bado haijalindwa. Sakinisha programu na uongeze ingizo.",

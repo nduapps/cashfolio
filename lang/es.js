@@ -463,7 +463,7 @@ window.STR_ES = {
  "choose_file": "Elegir archivo",
  "restore_done": "{n} registros restaurados",
  "restore_none": "No hay nada nuevo en esa copia",
- "take_photo": "Tomar foto", "choose_gallery": "Elegir de la galería", "photos_restored": "Fotos de recibos restauradas: {n}", "photos_missing": "Fotos de recibos que no están en esta copia: {n}", "backup_cloud_photos": "Las fotos de recibos de los libros en la nube siguen en tu cuenta y no están en este archivo.", "search_all_ph": "Buscar libros y registros", "no_found": "No se encontró nada para \"{q}\"", "restore_bad": "Ese archivo no es una copia de CashFolio",
+ "take_photo": "Tomar foto", "choose_gallery": "Elegir de la galería", "photos_restored": "Fotos de recibos restauradas: {n}", "photos_missing": "Fotos de recibos que no están en esta copia: {n}", "backup_cloud_photos": "Las fotos de recibos de los libros en la nube siguen en tu cuenta y no están en este archivo.", "search_all_ph": "Buscar libros y registros", "no_found": "No se encontró nada para \"{q}\"", "view_small": "Ver más pequeño", "restore_bad": "Ese archivo no es una copia de CashFolio",
  "storage": "Almacenamiento",
  "storage_safe": "Protegido: el teléfono no lo borrará para liberar espacio.",
  "storage_not": "Aún no está protegido. Instala la aplicación y agrega un registro.",
