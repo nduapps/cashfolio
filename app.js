@@ -2,6 +2,9 @@
 (() => {
 'use strict';
 const C = window.CONFIG, EN = window.STR_EN;
+// The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
+// Keep it the same as the number in sw.js.
+const VER = '4.20.5';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -905,7 +908,7 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
 <div class="sec" data-k="about"><h3>${esc(t('s_about'))}</h3>
 <div class="row"><span>${esc(t('privacy'))}<small>${esc(t(me ? 'privacy_cloud' : 'privacy_text'))}</small></span><a class="btnlink" href="privacy.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
 <div class="row"><span>${esc(t('terms'))}<small>${esc(t('terms_note'))}</small></span><a class="btnlink" href="terms.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
-<div class="row"><span>${esc(t('version'))}<small>${esc(C.APP_NAME)} ${esc(C.VERSION)}</small></span></div></div>`;
+<div class="row"><span>${esc(t('version'))}<small>${esc(C.APP_NAME)} ${esc(VER)}</small></span></div></div>`;
   foldSettings();
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
   bind('sLang', async e => { const c = e.target.value; await loadLang(c); S.lang = c; L = LANGS[c] || EN; saveS(); applyI18n(); relist(); });
@@ -954,7 +957,7 @@ function foldSettings() {
 }
 function helpHtml() {
   const faq = arr('faq').map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
-  const ver = C.APP_NAME + ' ' + C.VERSION + (S.android ? ' (Android app)' : IS_IOS ? ' (iPhone)' : '');
+  const ver = C.APP_NAME + ' ' + VER + (S.android ? ' (Android app)' : IS_IOS ? ' (iPhone)' : '');
   const wa = C.SUPPORT_WHATSAPP ? `https://wa.me/${encodeURIComponent(String(C.SUPPORT_WHATSAPP).replace(/\D/g, ''))}?text=${encodeURIComponent(t('wa_help', { v: ver }))}` : '';
   const em = C.SUPPORT_EMAIL ? `mailto:${C.SUPPORT_EMAIL}?subject=${encodeURIComponent(t('mail_help_subject', { a: C.APP_NAME }))}&body=${encodeURIComponent(t('mail_help_body', { v: ver }))}` : '';
   return `<div class="sec" data-k="help"><h3>${esc(t('s_help'))}</h3>
