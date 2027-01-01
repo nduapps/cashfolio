@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.22.0';
+const VER = '4.22.1';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.

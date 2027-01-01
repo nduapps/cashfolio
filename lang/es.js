@@ -101,23 +101,27 @@ window.STR_ES = {
   ],
   [
    "¿Cómo registro entradas o salidas de dinero?",
-   "Abre el libro y toca el botón verde o rojo de abajo. Escribe el monto, agrega una nota, categoría y forma de pago si quieres, y toca Guardar."
+   "En la pantalla Libros, toca Entradas o Salidas. Dentro de un libro, usa el botón verde o rojo de abajo. Escribe el monto, agrega una nota, categoría y forma de pago si quieres, y toca Guardar. Para escribir menos, copia una alerta del banco y toca Pegar alerta del banco."
   ],
   [
    "¿Cómo registro algo de una fecha anterior?",
    "Al agregar el registro, cambia la fecha y la hora antes de guardar. Para corregir uno anterior, tócalo, toca Editar registro, cambia la fecha y guarda."
   ],
   [
+   "¿Cómo corrijo o elimino un registro o un libro?",
+   "Toca el registro y luego Editar registro. Cámbialo y toca Guardar, o toca Eliminar. Para un libro, toca ⋮ y luego Ajustes del libro para cambiarlo, o Más opciones para archivarlo o eliminarlo."
+  ],
+  [
    "¿Cómo veo los totales de varios libros juntos, como todos mis bancos?",
-   "Toca ⋮ en un libro, luego Agregar a un grupo, y escribe un nombre como Bancos. Haz lo mismo con los otros libros. El grupo aparece en la pantalla Libros con sus entradas, salidas y saldo sumados. Toca el ⋮ del grupo para ver su informe, crear un solo estado de cuenta en PDF o dejar de contar esos libros en tus totales generales."
+   "Toca ⋮ en un libro, luego Más opciones, luego Agregar a un grupo, y escribe un nombre como Bancos. Haz lo mismo con los otros libros. El grupo aparece en la pantalla Libros con sus entradas, salidas y saldo sumados. Toca el ⋮ del grupo para ver su informe, crear un solo estado de cuenta en PDF o dejar de contar esos libros en tus totales generales."
   ],
   [
    "¿Cómo veo cifras diarias o mensuales?",
-   "Cada fecha de un libro muestra las entradas y salidas de ese día. Usa el filtro de periodo arriba del libro, o abre Informes, para este mes, el mes pasado, tres meses, un año o tus propias fechas."
+   "Arriba en la pantalla Libros, toca Todo el tiempo, Esta semana, Este mes o Este año. Dentro de un libro, cada fecha muestra las entradas y salidas de ese día. Para el mes pasado, tres meses o tus propias fechas, usa el filtro de periodo arriba del libro."
   ],
   [
    "¿Cómo comparto un libro con otras personas?",
-   "Inicia sesión en Cuenta y sincronización. En el libro, toca ⋮, elige Mover a la nube y luego Miembros y compartir. Crea un enlace de invitación y envíalo por WhatsApp. Elige Editor si puede agregar registros, o Lector si solo puede mirar."
+   "Inicia sesión en Cuenta y sincronización. En el libro, toca ⋮, elige Mover a la nube y luego Miembros y compartir. Toca Invitar a un editor si la persona puede agregar registros, o Invitar a un lector si solo puede mirar, y envíale el enlace. Cada enlace sirve para una sola persona, durante 7 días, así que crea uno nuevo para cada persona."
   ],
   [
    "¿Cómo funcionan las aprobaciones?",
@@ -125,15 +129,19 @@ window.STR_ES = {
   ],
   [
    "¿Cómo hago que un libro no cuente en mis totales?",
-   "En la pantalla Libros, toca ⋮ junto al libro y elige No contar en los totales generales. Elige Contar en los totales generales para volver."
+   "En la pantalla Libros, toca ⋮ junto al libro, luego Más opciones, y elige No contar en los totales generales. Elige Contar en los totales generales para volver."
   ],
   [
    "¿Cómo empiezo un año nuevo con el saldo del año pasado?",
-   "Toca ⋮ en el libro y elige Nuevo libro con el saldo. El libro nuevo se abre con el saldo final como primer registro, y puedes archivar el anterior."
+   "Toca ⋮ en el libro, luego Más opciones, y elige Nuevo libro con el saldo. El libro nuevo se abre con el saldo final como primer registro, y puedes archivar el anterior."
   ],
   [
    "¿Cómo obtengo un estado de cuenta?",
-   "Toca ⋮ en el libro y elige Estado de cuenta PDF. Elige las fechas y luego obtén la vista previa, guárdalo en Descargas o compártelo por WhatsApp o correo. Exportar CSV crea un archivo de hoja de cálculo."
+   "Toca ⋮ en el libro y elige Estado de cuenta PDF. Elige las fechas y luego obtén la vista previa, guárdalo en Descargas o compártelo por WhatsApp o correo. Para una hoja de cálculo, toca ⋮, luego Excel y CSV y Exportar CSV."
+  ],
+  [
+   "¿Puedo traer registros desde Excel o un extracto bancario?",
+   "Sí, desde un archivo Excel (.xlsx) o CSV. Toca ⋮ en el libro, luego Excel y CSV y Importar desde Excel o CSV. CashFolio no se conecta a tu banco."
   ],
   [
    "¿Cómo controlo un vehículo?",
@@ -141,15 +149,23 @@ window.STR_ES = {
   ],
   [
    "¿Funciona sin internet?",
-   "Sí. Todo funciona sin conexión. Los libros en la nube se sincronizan solos cuando vuelves a tener conexión."
+   "Sí. Puedes agregar y ver registros sin conexión, y los libros en la nube se sincronizan cuando vuelves a tener internet. Necesitas internet para iniciar sesión, compartir un libro, moverlo a la nube o eliminar tu cuenta. CashFolio solo cierra la sesión cuando todos los registros han llegado a la nube."
   ],
   [
    "¿Cómo mantengo seguros mis registros?",
-   "Inicia sesión y guarda los libros en la nube, o usa Hacer copia ahora en Copia de seguridad y datos y guarda el archivo en un lugar seguro, como Google Drive o el correo."
+   "Inicia sesión y guarda los libros en la nube, o usa Hacer copia ahora en Copia de seguridad y datos y guarda el archivo en un lugar seguro, como Google Drive o el correo. El archivo incluye las fotos de recibos de los libros de este teléfono. Las fotos de los libros en la nube quedan en tu cuenta."
+  ],
+  [
+   "¿Cómo me cambio a un teléfono nuevo?",
+   "Para los libros en la nube, inicia sesión en el teléfono nuevo con la misma cuenta. Para los que solo están en el teléfono anterior, toca allí Hacer copia ahora, envía el archivo al nuevo y usa Restaurar una copia en Copia de seguridad y datos."
+  ],
+  [
+   "¿Por qué dice No se guardó?",
+   "Tu teléfono no pudo guardar el registro, casi siempre porque está lleno. Borra algunos videos o aplicaciones y toca Reintentar. El registro no estará en tus libros hasta que se guarde."
   ],
   [
    "Olvidé mi PIN. ¿Qué puedo hacer?",
-   "Por seguridad, no hay forma de saltarse el PIN. Toca ¿Olvidaste el PIN? en la pantalla de bloqueo para borrar la aplicación en este teléfono, y luego inicia sesión de nuevo o restaura tu copia de seguridad."
+   "Por seguridad, no hay forma de saltarse el PIN. Toca ¿Olvidaste el PIN? en la pantalla de bloqueo para borrar la aplicación en este teléfono, y luego inicia sesión de nuevo o restaura tu copia de seguridad. Se perderán los registros que solo estaban en este teléfono y no en una copia de seguridad."
   ]
  ],
  "yes": "Sí",

@@ -101,23 +101,27 @@ window.STR_DE = {
   ],
   [
    "Wie erfasse ich Einnahmen oder Ausgaben?",
-   "Öffne das Buch und tippe unten auf den grünen oder roten Knopf. Gib den Betrag ein, ergänze bei Bedarf Notiz, Kategorie und Zahlungsart und tippe auf Speichern."
+   "Tippe auf dem Bildschirm Kassenbücher auf Einnahmen oder Ausgaben. In einem Buch nutzt du unten den grünen oder roten Knopf. Gib den Betrag ein, ergänze bei Bedarf Notiz, Kategorie und Zahlungsart und tippe auf Speichern. Um Tipparbeit zu sparen, kopiere eine Bankbenachrichtigung und tippe auf Bankbenachrichtigung einfügen."
   ],
   [
    "Wie trage ich etwas mit früherem Datum ein?",
    "Ändere beim Erfassen Datum und Uhrzeit vor dem Speichern. Um eine alte Buchung zu korrigieren, tippe sie an, dann auf Buchung bearbeiten, ändere das Datum und speichere."
   ],
   [
+   "Wie korrigiere oder lösche ich eine Buchung oder ein Buch?",
+   "Tippe auf die Buchung, dann auf Buchung bearbeiten. Ändere sie und tippe auf Speichern, oder tippe auf Löschen. Bei einem Buch tippe auf ⋮, dann auf Bucheinstellungen, um es zu ändern, oder auf Weitere Optionen, um es zu archivieren oder zu löschen."
+  ],
+  [
    "Wie sehe ich die Summen mehrerer Bücher zusammen, zum Beispiel aller Bankkonten?",
-   "Tippe bei einem Buch auf ⋮, dann auf Zu einer Gruppe hinzufügen, und gib einen Namen wie Banken ein. Mach das Gleiche mit den anderen Büchern. Die Gruppe erscheint auf dem Bildschirm Kassenbücher mit summierten Einnahmen, Ausgaben und Saldo. Über das ⋮ der Gruppe siehst du ihren Bericht, erstellst einen gemeinsamen PDF-Auszug oder nimmst die Bücher aus den Gesamtsummen."
+   "Tippe bei einem Buch auf ⋮, dann auf Weitere Optionen, dann auf Zu einer Gruppe hinzufügen, und gib einen Namen wie Banken ein. Mach das Gleiche mit den anderen Büchern. Die Gruppe erscheint auf dem Bildschirm Kassenbücher mit summierten Einnahmen, Ausgaben und Saldo. Über das ⋮ der Gruppe siehst du ihren Bericht, erstellst einen gemeinsamen PDF-Auszug oder nimmst die Bücher aus den Gesamtsummen."
   ],
   [
    "Wie sehe ich Tages- oder Monatswerte?",
-   "Jedes Datum in einem Buch zeigt die Einnahmen und Ausgaben des Tages. Nutze den Zeitraumfilter oben im Buch oder öffne Berichte für diesen Monat, letzten Monat, drei Monate, ein Jahr oder eigene Daten."
+   "Tippe oben auf dem Bildschirm Kassenbücher auf Gesamter Zeitraum, Diese Woche, Diesen Monat oder Dieses Jahr. In einem Buch zeigt jedes Datum die Einnahmen und Ausgaben des Tages. Für den letzten Monat, drei Monate oder eigene Daten nutze den Zeitraumfilter oben im Buch."
   ],
   [
    "Wie teile ich ein Buch mit anderen?",
-   "Melde dich unter Konto und Synchronisierung an. Tippe beim Buch auf ⋮, wähle In die Cloud verschieben und dann Mitglieder und Teilen. Erstelle einen Einladungslink und sende ihn per WhatsApp. Wähle Bearbeiter, wenn die Person Buchungen hinzufügen darf, oder Betrachter, wenn sie nur ansehen darf."
+   "Melde dich unter Konto und Synchronisierung an. Tippe beim Buch auf ⋮, wähle In die Cloud verschieben und dann Mitglieder und Teilen. Tippe auf Bearbeiter einladen, wenn die Person Buchungen hinzufügen darf, oder auf Betrachter einladen, wenn sie nur ansehen darf, und sende ihr den Link. Jeder Link gilt für eine Person und 7 Tage, also erstelle für jede Person einen neuen."
   ],
   [
    "Wie funktionieren Freigaben?",
@@ -125,15 +129,19 @@ window.STR_DE = {
   ],
   [
    "Wie nehme ich ein Buch aus meinen Gesamtsummen?",
-   "Tippe auf dem Bildschirm Kassenbücher neben dem Buch auf ⋮ und wähle Nicht in Gesamtsummen zählen. Mit In Gesamtsummen zählen holst du es zurück."
+   "Tippe auf dem Bildschirm Kassenbücher neben dem Buch auf ⋮, dann auf Weitere Optionen, und wähle Nicht in Gesamtsummen zählen. Mit In Gesamtsummen zählen holst du es zurück."
   ],
   [
    "Wie starte ich ein neues Jahr mit dem Saldo des Vorjahres?",
-   "Tippe beim Buch auf ⋮ und wähle Neues Buch mit Saldo. Das neue Buch beginnt mit dem Endsaldo als erster Buchung, und du kannst das alte archivieren."
+   "Tippe beim Buch auf ⋮, dann auf Weitere Optionen, und wähle Neues Buch mit Saldo. Das neue Buch beginnt mit dem Endsaldo als erster Buchung, und du kannst das alte archivieren."
   ],
   [
    "Wie bekomme ich einen Auszug?",
-   "Tippe beim Buch auf ⋮ und wähle PDF-Auszug. Wähle die Daten, dann kannst du ihn ansehen, in Downloads speichern oder per WhatsApp bzw. E-Mail teilen. CSV exportieren erstellt eine Tabellendatei."
+   "Tippe beim Buch auf ⋮ und wähle PDF-Auszug. Wähle die Daten, dann kannst du ihn ansehen, in Downloads speichern oder per WhatsApp bzw. E-Mail teilen. Für eine Tabellendatei tippe auf ⋮, dann auf Excel und CSV und auf CSV exportieren."
+  ],
+  [
+   "Kann ich Buchungen aus Excel oder einem Kontoauszug übernehmen?",
+   "Ja, aus einer Excel-Datei (.xlsx) oder CSV-Datei. Tippe beim Buch auf ⋮, dann auf Excel und CSV und auf Aus Excel oder CSV importieren. CashFolio verbindet sich nicht mit deiner Bank."
   ],
   [
    "Wie verwalte ich ein Fahrzeug?",
@@ -141,15 +149,23 @@ window.STR_DE = {
   ],
   [
    "Funktioniert es ohne Internet?",
-   "Ja. Alles funktioniert offline. Cloud-Bücher synchronisieren sich automatisch, sobald du wieder online bist."
+   "Ja. Du kannst offline Buchungen hinzufügen und ansehen, und Cloud-Bücher synchronisieren sich, sobald du wieder online bist. Internet brauchst du zum Anmelden, zum Teilen eines Buchs, zum Verschieben in die Cloud und zum Löschen deines Kontos. CashFolio meldet dich erst ab, wenn alle Buchungen in der Cloud angekommen sind."
   ],
   [
    "Wie schütze ich meine Daten?",
-   "Melde dich an und halte die Bücher in der Cloud, oder nutze Jetzt sichern unter Sicherung und Daten und bewahre die Datei sicher auf, zum Beispiel in Google Drive oder per E-Mail."
+   "Melde dich an und halte die Bücher in der Cloud, oder nutze Jetzt sichern unter Sicherung und Daten und bewahre die Datei sicher auf, zum Beispiel in Google Drive oder per E-Mail. Die Datei enthält auch Belegfotos aus Büchern auf diesem Handy. Fotos in Cloud-Büchern bleiben in deinem Konto."
+  ],
+  [
+   "Wie wechsle ich auf ein neues Handy?",
+   "Bei Cloud-Büchern meldest du dich auf dem neuen Handy mit demselben Konto an. Bei Büchern, die nur auf dem alten Handy sind, tippe dort auf Jetzt sichern, sende die Datei an das neue und nutze Aus Sicherung wiederherstellen unter Sicherung und Daten."
+  ],
+  [
+   "Warum steht da Nicht gespeichert?",
+   "Dein Handy konnte die Buchung nicht ablegen, meist weil es voll ist. Lösche einige Videos oder Apps und tippe dann auf Erneut versuchen. Die Buchung ist erst in deinen Daten, wenn sie gespeichert wurde."
   ],
   [
    "Ich habe meine PIN vergessen. Was kann ich tun?",
-   "Aus Sicherheitsgründen lässt sich die PIN nicht umgehen. Tippe auf dem Sperrbildschirm auf PIN vergessen?, um die App auf diesem Handy zu löschen, und melde dich danach wieder an oder stelle deine Sicherung wieder her."
+   "Aus Sicherheitsgründen lässt sich die PIN nicht umgehen. Tippe auf dem Sperrbildschirm auf PIN vergessen?, um die App auf diesem Handy zu löschen, und melde dich danach wieder an oder stelle deine Sicherung wieder her. Daten, die nur auf diesem Handy und in keiner Sicherung waren, gehen verloren."
   ]
  ],
  "yes": "Ja",

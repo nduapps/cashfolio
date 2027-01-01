@@ -101,23 +101,27 @@ window.STR_FR = {
   ],
   [
    "Comment enregistrer une entrée ou une sortie d'argent ?",
-   "Ouvrez le carnet et touchez le bouton vert ou rouge en bas. Saisissez le montant, ajoutez si vous voulez une note, une catégorie et un mode de paiement, puis touchez Enregistrer."
+   "Sur l'écran Carnets, touchez Entrées ou Sorties. Dans un carnet, utilisez le bouton vert ou rouge en bas. Saisissez le montant, ajoutez si vous voulez une note, une catégorie et un mode de paiement, puis touchez Enregistrer. Pour moins de saisie, copiez une alerte bancaire et touchez Coller l'alerte bancaire."
   ],
   [
    "Comment saisir une opération d'une date passée ?",
    "Pendant la saisie, changez la date et l'heure avant d'enregistrer. Pour corriger une ancienne opération, touchez-la, touchez Modifier l'opération, changez la date et enregistrez."
   ],
   [
+   "Comment corriger ou supprimer une opération ou un carnet ?",
+   "Touchez l'opération, puis Modifier l'opération. Modifiez-la et touchez Enregistrer, ou touchez Supprimer. Pour un carnet, touchez ⋮, puis Paramètres du carnet pour le modifier, ou Plus d'options pour l'archiver ou le supprimer."
+  ],
+  [
    "Comment voir les totaux de plusieurs carnets ensemble, comme toutes mes banques ?",
-   "Touchez ⋮ sur un carnet, puis Ajouter à un groupe, et tapez un nom comme Banques. Faites de même pour les autres carnets. Le groupe apparaît sur l'écran Carnets avec ses entrées, ses sorties et son solde additionnés. Touchez le ⋮ du groupe pour voir son rapport, créer un seul relevé PDF ou ne plus compter ces carnets dans vos totaux généraux."
+   "Touchez ⋮ sur un carnet, puis Plus d'options, puis Ajouter à un groupe, et tapez un nom comme Banques. Faites de même pour les autres carnets. Le groupe apparaît sur l'écran Carnets avec ses entrées, ses sorties et son solde additionnés. Touchez le ⋮ du groupe pour voir son rapport, créer un seul relevé PDF ou ne plus compter ces carnets dans vos totaux généraux."
   ],
   [
    "Comment voir les chiffres par jour ou par mois ?",
-   "Chaque date d'un carnet affiche les entrées et sorties du jour. Utilisez le filtre de période en haut du carnet, ou ouvrez Rapports, pour ce mois, le mois dernier, trois mois, une année ou vos propres dates."
+   "En haut de l'écran Carnets, touchez Depuis le début, Cette semaine, Ce mois-ci ou Cette année. Dans un carnet, chaque date affiche les entrées et sorties du jour. Pour le mois dernier, trois mois ou vos propres dates, utilisez le filtre de période en haut du carnet."
   ],
   [
    "Comment partager un carnet ?",
-   "Connectez-vous dans Compte et synchronisation. Sur le carnet, touchez ⋮, choisissez Mettre dans le cloud, puis Membres et partage. Créez un lien d'invitation et envoyez-le sur WhatsApp. Choisissez Éditeur si la personne peut ajouter des opérations, ou Lecteur si elle peut seulement consulter."
+   "Connectez-vous dans Compte et synchronisation. Sur le carnet, touchez ⋮, choisissez Mettre dans le cloud, puis Membres et partage. Touchez Inviter un éditeur si la personne peut ajouter des opérations, ou Inviter un lecteur si elle peut seulement consulter, puis envoyez-lui le lien. Chaque lien sert à une seule personne, pendant 7 jours : créez-en un nouveau pour chaque personne."
   ],
   [
    "Comment fonctionnent les validations ?",
@@ -125,15 +129,19 @@ window.STR_FR = {
   ],
   [
    "Comment exclure un carnet de mes totaux ?",
-   "Sur l'écran Carnets, touchez ⋮ à côté du carnet et choisissez Ne pas compter dans les totaux. Choisissez Compter dans les totaux pour le réintégrer."
+   "Sur l'écran Carnets, touchez ⋮ à côté du carnet, puis Plus d'options, et choisissez Ne pas compter dans les totaux. Choisissez Compter dans les totaux pour le réintégrer."
   ],
   [
    "Comment commencer une nouvelle année avec le solde de l'an dernier ?",
-   "Touchez ⋮ sur le carnet et choisissez Nouveau carnet avec le solde. Le nouveau carnet s'ouvre avec le solde final comme première opération, et vous pouvez archiver l'ancien."
+   "Touchez ⋮ sur le carnet, puis Plus d'options, et choisissez Nouveau carnet avec le solde. Le nouveau carnet s'ouvre avec le solde final comme première opération, et vous pouvez archiver l'ancien."
   ],
   [
    "Comment obtenir un relevé ?",
-   "Touchez ⋮ sur le carnet et choisissez Relevé PDF. Choisissez les dates, puis affichez l'aperçu, enregistrez-le dans Téléchargements ou partagez-le par WhatsApp ou e-mail. Exporter en CSV crée un fichier tableur."
+   "Touchez ⋮ sur le carnet et choisissez Relevé PDF. Choisissez les dates, puis affichez l'aperçu, enregistrez-le dans Téléchargements ou partagez-le par WhatsApp ou e-mail. Pour un fichier tableur, touchez ⋮, puis Excel et CSV, puis Exporter en CSV."
+  ],
+  [
+   "Puis-je importer des opérations depuis Excel ou un relevé bancaire ?",
+   "Oui, depuis un fichier Excel (.xlsx) ou CSV. Touchez ⋮ sur le carnet, puis Excel et CSV, puis Importer depuis Excel ou CSV. CashFolio ne se connecte pas à votre banque."
   ],
   [
    "Comment suivre un véhicule ?",
@@ -141,15 +149,23 @@ window.STR_FR = {
   ],
   [
    "Est-ce que ça marche sans internet ?",
-   "Oui. Tout fonctionne hors ligne. Les carnets dans le cloud se synchronisent automatiquement dès que vous êtes de nouveau en ligne."
+   "Oui. Vous pouvez ajouter et voir des opérations hors ligne, et les carnets dans le cloud se synchronisent dès que vous êtes de nouveau en ligne. Il faut internet pour se connecter, partager un carnet, le mettre dans le cloud ou supprimer votre compte. CashFolio ne vous déconnecte que lorsque toutes les opérations sont arrivées dans le cloud."
   ],
   [
    "Comment protéger mes données ?",
-   "Connectez-vous et gardez vos carnets dans le cloud, ou utilisez Sauvegarder maintenant dans Sauvegarde et données, et gardez le fichier en lieu sûr, comme Google Drive ou votre e-mail."
+   "Connectez-vous et gardez vos carnets dans le cloud, ou utilisez Sauvegarder maintenant dans Sauvegarde et données, et gardez le fichier en lieu sûr, comme Google Drive ou votre e-mail. Le fichier contient les photos de reçus des carnets de ce téléphone. Les photos des carnets dans le cloud restent dans votre compte."
+  ],
+  [
+   "Comment passer à un nouveau téléphone ?",
+   "Pour les carnets dans le cloud, connectez-vous sur le nouveau téléphone avec le même compte. Pour ceux qui sont seulement sur l'ancien, touchez-y Sauvegarder maintenant, envoyez le fichier au nouveau, puis utilisez Restaurer une sauvegarde dans Sauvegarde et données."
+  ],
+  [
+   "Pourquoi vois-je Non enregistré ?",
+   "Votre téléphone n'a pas pu garder l'opération, le plus souvent parce qu'il est plein. Supprimez des vidéos ou des applications, puis touchez Réessayer. L'opération ne figure pas dans vos données tant qu'elle n'est pas enregistrée."
   ],
   [
    "J'ai oublié mon code PIN. Que faire ?",
-   "Par sécurité, il n'y a aucun moyen de contourner le code PIN. Touchez Code PIN oublié ? sur l'écran de verrouillage pour effacer l'application sur ce téléphone, puis reconnectez-vous ou restaurez votre sauvegarde."
+   "Par sécurité, il n'y a aucun moyen de contourner le code PIN. Touchez Code PIN oublié ? sur l'écran de verrouillage pour effacer l'application sur ce téléphone, puis reconnectez-vous ou restaurez votre sauvegarde. Les données qui n'étaient que sur ce téléphone et dans aucune sauvegarde seront perdues."
   ]
  ],
  "yes": "Oui",

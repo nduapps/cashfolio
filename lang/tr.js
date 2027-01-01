@@ -101,23 +101,27 @@ window.STR_TR = {
   ],
   [
    "Gelen veya giden parayı nasıl kaydederim?",
-   "Defteri açın ve alttaki yeşil veya kırmızı düğmeye dokunun. Tutarı girin, isterseniz not, kategori ve ödeme şekli ekleyin, sonra Kaydet'e dokunun."
+   "“Defterler” ekranında “Giren para” veya “Çıkan para” düğmesine dokunun. Defterin içinde alttaki yeşil veya kırmızı düğmeyi kullanın. Tutarı girin, isterseniz not, kategori ve ödeme şekli ekleyin, sonra “Kaydet” düğmesine dokunun. Daha az yazmak için bir banka bildirimini kopyalayıp “Banka bildirimini yapıştır” seçeneğine dokunun."
   ],
   [
    "Geçmiş tarihli bir işlemi nasıl girerim?",
    "Kayıt eklerken kaydetmeden önce tarih ve saati değiştirin. Eski bir kaydı düzeltmek için ona dokunun, Kaydı düzenle'ye dokunun, tarihi değiştirin ve kaydedin."
   ],
   [
+   "Bir kaydı veya defteri nasıl düzeltir ya da silerim?",
+   "Kayda, sonra “Kaydı düzenle” seçeneğine dokunun. Değiştirip “Kaydet” düğmesine veya silmek için “Sil” düğmesine dokunun. Defter için ⋮ simgesine dokunun; değiştirmek için “Defter ayarları”, arşivlemek veya silmek için “Diğer seçenekler” seçeneğini kullanın."
+  ],
+  [
    "Tüm banka hesaplarım gibi birkaç defterin toplamını birlikte nasıl görürüm?",
-   "Bir defterde ⋮ simgesine, sonra Gruba ekle'ye dokunun ve Bankalar gibi bir ad yazın. Diğer defterler için de aynısını yapın. Grup, Defterler ekranında toplanmış giren, çıkan ve bakiyeyle görünür. Raporunu görmek, tek bir PDF dökümü almak veya bu defterleri genel toplamdan çıkarmak için grubun ⋮ simgesine dokunun."
+   "Bir defterde ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine, sonra Gruba ekle'ye dokunun ve Bankalar gibi bir ad yazın. Diğer defterler için de aynısını yapın. Grup, Defterler ekranında toplanmış giren, çıkan ve bakiyeyle görünür. Raporunu görmek, tek bir PDF dökümü almak veya bu defterleri genel toplamdan çıkarmak için grubun ⋮ simgesine dokunun."
   ],
   [
    "Günlük veya aylık rakamları nasıl görürüm?",
-   "Defterdeki her tarih o günün giren ve çıkan parasını gösterir. Bu ay, geçen ay, üç ay, bir yıl veya kendi tarihleriniz için defterin üstündeki dönem filtresini kullanın ya da Raporlar'ı açın."
+   "“Defterler” ekranının üstünde “Tüm zamanlar”, “Bu hafta”, “Bu ay” veya “Bu yıl” seçeneğine dokunun. Defterin içinde her tarih o günün giren ve çıkan parasını gösterir. Geçen ay, üç ay veya kendi tarihleriniz için defterin üstündeki dönem filtresini kullanın."
   ],
   [
    "Bir defteri başkalarıyla nasıl paylaşırım?",
-   "Hesap ve eşitleme bölümünden giriş yapın. Defterde ⋮ simgesine dokunun, Buluta taşı'yı, sonra Üyeler ve paylaşım'ı seçin. Bir davet bağlantısı oluşturup WhatsApp'tan gönderin. Kayıt ekleyebileceklerse Düzenleyici, yalnızca bakabileceklerse İzleyici seçin."
+   "“Hesap ve eşitleme” bölümünden giriş yapın. Defterde ⋮ simgesine dokunun, “Buluta taşı”yı, sonra “Üyeler ve paylaşım” seçeneğini seçin. Kayıt ekleyebilecek biri için “Düzenleyici davet et”, yalnızca bakabilecek biri için “İzleyici davet et” seçeneğine dokunup bağlantıyı gönderin. Her bağlantı 7 gün boyunca tek bir kişi için geçerlidir; her kişi için yenisini oluşturun."
   ],
   [
    "Onaylar nasıl çalışır?",
@@ -125,15 +129,19 @@ window.STR_TR = {
   ],
   [
    "Bir defterin toplamlarıma sayılmasını nasıl engellerim?",
-   "Defterler ekranında defterin yanındaki ⋮ simgesine dokunun ve Genel toplama sayma'yı seçin. Geri almak için Genel toplama say'ı seçin."
+   "Defterler ekranında defterin yanındaki ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine dokunun ve Genel toplama sayma'yı seçin. Geri almak için Genel toplama say'ı seçin."
   ],
   [
    "Yeni yıla geçen yılın bakiyesiyle nasıl başlarım?",
-   "Defterde ⋮ simgesine dokunun ve Bakiyeyle yeni defter'i seçin. Yeni defter, kapanış bakiyesini ilk kayıt olarak açılır ve eskisini arşivleyebilirsiniz."
+   "Defterde ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine dokunun ve Bakiyeyle yeni defter'i seçin. Yeni defter, kapanış bakiyesini ilk kayıt olarak açılır ve eskisini arşivleyebilirsiniz."
   ],
   [
    "Hesap dökümünü nasıl alırım?",
-   "Defterde ⋮ simgesine dokunun ve PDF dökümü'nü seçin. Tarihleri seçin, sonra önizleyin, İndirilenlere kaydedin veya WhatsApp ya da e-postayla paylaşın. CSV dışa aktarma bir tablo dosyası verir."
+   "Defterde ⋮ simgesine dokunun ve PDF dökümü'nü seçin. Tarihleri seçin, sonra önizleyin, İndirilenlere kaydedin veya WhatsApp ya da e-postayla paylaşın. Tablo dosyası için ⋮ simgesine, sonra “Excel ve CSV” ve “CSV dışa aktar” seçeneklerine dokunun."
+  ],
+  [
+   "Excel'den veya banka dökümünden kayıt aktarabilir miyim?",
+   "Evet, bir Excel (.xlsx) veya CSV dosyasından. Defterde ⋮ simgesine, sonra “Excel ve CSV” ve “Excel veya CSV'den içe aktar” seçeneklerine dokunun. CashFolio bankanıza bağlanmaz."
   ],
   [
    "Bir aracı nasıl takip ederim?",
@@ -141,15 +149,23 @@ window.STR_TR = {
   ],
   [
    "İnternetsiz çalışır mı?",
-   "Evet. Her şey çevrimdışı çalışır. Buluttaki defterler tekrar çevrimiçi olduğunuzda kendiliğinden eşitlenir."
+   "Evet. Çevrimdışıyken kayıt ekleyip görebilirsiniz; buluttaki defterler tekrar çevrimiçi olduğunuzda eşitlenir. Giriş yapmak, defter paylaşmak, buluta taşımak veya hesabınızı silmek için internet gerekir. CashFolio, tüm kayıtlar buluta ulaşmadan oturumu kapatmaz."
   ],
   [
    "Kayıtlarımı nasıl güvende tutarım?",
-   "Giriş yapıp defterleri bulutta tutun veya Yedekleme ve veriler bölümünde Şimdi yedekle'yi kullanıp dosyayı Google Drive ya da e-posta gibi güvenli bir yerde saklayın."
+   "Giriş yapıp defterleri bulutta tutun veya Yedekleme ve veriler bölümünde Şimdi yedekle'yi kullanıp dosyayı Google Drive ya da e-posta gibi güvenli bir yerde saklayın. Dosya, bu telefondaki defterlerin fiş fotoğraflarını da içerir. Buluttaki defterlerin fotoğrafları hesabınızda kalır."
+  ],
+  [
+   "Yeni bir telefona nasıl geçerim?",
+   "Buluttaki defterler için yeni telefonda aynı hesapla giriş yapın. Yalnızca eski telefonda olan defterler için orada “Şimdi yedekle” düğmesine dokunun, dosyayı yeni telefona gönderin ve “Yedekleme ve veriler” bölümünde “Yedekten geri yükle” seçeneğini kullanın."
+  ],
+  [
+   "Neden “Kaydedilmedi” yazıyor?",
+   "Telefonunuz kaydı saklayamadı; bunun nedeni çoğunlukla telefonun dolu olmasıdır. Birkaç video veya uygulama silip “Tekrar dene” düğmesine dokunun. Kaydedilene kadar bu kayıt defterinizde yer almaz."
   ],
   [
    "PIN'imi unuttum. Ne yapabilirim?",
-   "Güvenlik nedeniyle PIN atlanamaz. Bu telefondaki uygulamayı silmek için kilit ekranında PIN'i unuttum mu?'ya dokunun, sonra yeniden giriş yapın veya yedek dosyanızı geri yükleyin."
+   "Güvenlik nedeniyle PIN atlanamaz. Bu telefondaki uygulamayı silmek için kilit ekranında PIN'i unuttum mu?'ya dokunun, sonra yeniden giriş yapın veya yedek dosyanızı geri yükleyin. Yalnızca bu telefonda olan ve yedek dosyasında bulunmayan kayıtlar kaybolur."
   ]
  ],
  "yes": "Evet",

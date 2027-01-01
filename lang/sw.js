@@ -101,23 +101,27 @@ window.STR_SW = {
   ],
   [
    "Ninarekodije pesa zinazoingia au kutoka?",
-   "Fungua kitabu na gusa kitufe cha kijani au chekundu chini. Weka kiasi, ongeza maelezo, aina na njia ya malipo ukipenda, kisha gusa Hifadhi."
+   "Kwenye skrini ya Vitabu, gusa Pesa zinazoingia au Pesa zinazotoka. Ndani ya kitabu, tumia kitufe cha kijani au chekundu chini. Weka kiasi, ongeza maelezo, aina na njia ya malipo ukipenda, kisha gusa Hifadhi. Ili kupunguza kuandika, nakili taarifa ya benki na uguse Bandika taarifa ya benki."
   ],
   [
    "Ninaingizaje kitu cha tarehe iliyopita?",
    "Unapoongeza ingizo, badilisha tarehe na saa kabla ya kuhifadhi. Kurekebisha ingizo la zamani, liguse, gusa Hariri ingizo, badilisha tarehe na uhifadhi."
   ],
   [
+   "Ninasahihishaje au kufutaje ingizo au kitabu?",
+   "Gusa ingizo, kisha Hariri ingizo. Libadilishe na uguse Hifadhi, au gusa Futa. Kwa kitabu, gusa ⋮, kisha Mipangilio ya kitabu kukibadilisha, au Chaguo zaidi kukiweka kwenye kumbukumbu au kukifuta."
+  ],
+  [
    "Ninaonaje jumla ya vitabu kadhaa pamoja, kama benki zangu zote?",
-   "Gusa ⋮ kwenye kitabu, kisha Ongeza kwenye kikundi, na andika jina kama Benki. Fanya hivyo kwa vitabu vingine. Kikundi kinaonekana kwenye skrini ya Vitabu na pesa zinazoingia, zinazotoka na salio vikiwa vimejumlishwa. Gusa ⋮ ya kikundi kuona ripoti yake, kutengeneza taarifa moja ya PDF, au kuacha kuhesabu vitabu hivyo kwenye jumla kuu."
+   "Gusa ⋮ kwenye kitabu, kisha Chaguo zaidi, kisha Ongeza kwenye kikundi, na andika jina kama Benki. Fanya hivyo kwa vitabu vingine. Kikundi kinaonekana kwenye skrini ya Vitabu na pesa zinazoingia, zinazotoka na salio vikiwa vimejumlishwa. Gusa ⋮ ya kikundi kuona ripoti yake, kutengeneza taarifa moja ya PDF, au kuacha kuhesabu vitabu hivyo kwenye jumla kuu."
   ],
   [
    "Ninaonaje takwimu za kila siku au kila mwezi?",
-   "Kila tarehe kwenye kitabu inaonyesha pesa zilizoingia na kutoka siku hiyo. Tumia kichujio cha kipindi juu ya kitabu, au fungua Ripoti, kwa mwezi huu, mwezi uliopita, miezi mitatu, mwaka au tarehe zako."
+   "Juu ya skrini ya Vitabu, gusa Muda wote, Wiki hii, Mwezi huu au Mwaka huu. Ndani ya kitabu, kila tarehe inaonyesha pesa zilizoingia na kutoka siku hiyo. Kwa mwezi uliopita, miezi mitatu au tarehe zako, tumia kichujio cha kipindi juu ya kitabu."
   ],
   [
    "Ninashirikije kitabu na wengine?",
-   "Ingia kwenye Akaunti na usawazishaji. Kwenye kitabu, gusa ⋮, chagua Hamisha kwenye wingu, kisha Wanachama na kushiriki. Unda kiungo cha mwaliko na ukitume kwa WhatsApp. Chagua Mhariri kama wanaweza kuongeza maingizo, au Mtazamaji kama wanaweza kuangalia tu."
+   "Ingia kwenye Akaunti na usawazishaji. Kwenye kitabu, gusa ⋮, chagua Hamisha kwenye wingu, kisha Wanachama na kushiriki. Gusa Alika mhariri kwa mtu anayeweza kuongeza maingizo, au Alika mtazamaji kwa anayeweza kuangalia tu, kisha umtumie kiungo. Kila kiungo hufanya kazi kwa mtu mmoja, kwa siku 7, kwa hiyo tengeneza kipya kwa kila mtu."
   ],
   [
    "Idhini zinafanyaje kazi?",
@@ -125,15 +129,19 @@ window.STR_SW = {
   ],
   [
    "Ninazuiaje kitabu kisihesabiwe kwenye jumla zangu?",
-   "Kwenye skrini ya Vitabu, gusa ⋮ kando ya kitabu na uchague Usihesabu kwenye jumla kuu. Chagua Hesabu kwenye jumla kuu kukirudisha."
+   "Kwenye skrini ya Vitabu, gusa ⋮ kando ya kitabu, kisha Chaguo zaidi, na uchague Usihesabu kwenye jumla kuu. Chagua Hesabu kwenye jumla kuu kukirudisha."
   ],
   [
    "Ninaanzaje mwaka mpya na salio la mwaka uliopita?",
-   "Gusa ⋮ kwenye kitabu na uchague Kitabu kipya chenye salio. Kitabu kipya kinafunguliwa na salio la mwisho kama ingizo la kwanza, na unaweza kuhifadhi cha zamani kwenye kumbukumbu."
+   "Gusa ⋮ kwenye kitabu, kisha Chaguo zaidi, na uchague Kitabu kipya chenye salio. Kitabu kipya kinafunguliwa na salio la mwisho kama ingizo la kwanza, na unaweza kuhifadhi cha zamani kwenye kumbukumbu."
   ],
   [
    "Ninapataje taarifa?",
-   "Gusa ⋮ kwenye kitabu na uchague Taarifa ya PDF. Chagua tarehe, kisha hakiki, hifadhi kwenye Vipakuliwa au shiriki kwa WhatsApp au barua pepe. Hamisha CSV hutoa faili la jedwali."
+   "Gusa ⋮ kwenye kitabu na uchague Taarifa ya PDF. Chagua tarehe, kisha hakiki, hifadhi kwenye Vipakuliwa au shiriki kwa WhatsApp au barua pepe. Kupata faili la jedwali, gusa ⋮, kisha Excel na CSV, kisha Hamisha CSV."
+  ],
+  [
+   "Je, ninaweza kuleta maingizo kutoka Excel au taarifa ya benki?",
+   "Ndiyo, kutoka faili ya Excel (.xlsx) au CSV. Gusa ⋮ kwenye kitabu, kisha Excel na CSV, kisha Ingiza kutoka Excel au CSV. CashFolio haiunganishwi na benki yako."
   ],
   [
    "Ninafuatiliaje gari?",
@@ -141,15 +149,23 @@ window.STR_SW = {
   ],
   [
    "Inafanya kazi bila intaneti?",
-   "Ndiyo. Kila kitu hufanya kazi nje ya mtandao. Vitabu vya wingu husawazishwa vyenyewe ukirudi mtandaoni."
+   "Ndiyo. Unaweza kuongeza na kuona maingizo bila mtandao, na vitabu vya wingu husawazishwa ukirudi mtandaoni. Unahitaji intaneti kuingia, kushiriki kitabu, kukihamisha kwenye wingu au kufuta akaunti yako. CashFolio hukutoa kwenye akaunti tu baada ya maingizo yote kufika kwenye wingu."
   ],
   [
    "Ninawekaje kumbukumbu zangu salama?",
-   "Ingia na uweke vitabu kwenye wingu, au tumia Hifadhi nakala sasa kwenye Nakala na data na uweke faili mahali salama, kama Google Drive au barua pepe."
+   "Ingia na uweke vitabu kwenye wingu, au tumia Hifadhi nakala sasa kwenye Nakala na data na uweke faili mahali salama, kama Google Drive au barua pepe. Faili lina picha za risiti za vitabu vilivyo kwenye simu hii. Picha za vitabu vya wingu hubaki kwenye akaunti yako."
+  ],
+  [
+   "Ninahamiaje simu mpya?",
+   "Kwa vitabu vya wingu, ingia kwenye simu mpya kwa akaunti ileile. Kwa vitabu vilivyo kwenye simu ya zamani tu, gusa Hifadhi nakala sasa huko, tuma faili kwenye simu mpya, kisha tumia Rejesha kutoka nakala kwenye Nakala na data."
+  ],
+  [
+   "Kwa nini inasema Haijahifadhiwa?",
+   "Simu yako haikuweza kuhifadhi ingizo, mara nyingi kwa sababu imejaa. Futa baadhi ya video au programu, kisha gusa Jaribu tena. Ingizo halimo kwenye kumbukumbu zako hadi lihifadhiwe."
   ],
   [
    "Nimesahau PIN yangu. Nifanye nini?",
-   "Kwa usalama, hakuna njia ya kukwepa PIN. Gusa Umesahau PIN? kwenye skrini ya kufunga ili kufuta programu kwenye simu hii, kisha ingia tena au rejesha faili yako ya nakala."
+   "Kwa usalama, hakuna njia ya kukwepa PIN. Gusa Umesahau PIN? kwenye skrini ya kufunga ili kufuta programu kwenye simu hii, kisha ingia tena au rejesha faili yako ya nakala. Kumbukumbu zilizokuwa kwenye simu hii tu na hazimo kwenye faili ya nakala zitapotea."
   ]
  ],
  "yes": "Ndiyo",

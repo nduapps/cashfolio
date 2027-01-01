@@ -101,23 +101,27 @@ window.STR_ID = {
   ],
   [
    "Bagaimana cara mencatat uang masuk atau keluar?",
-   "Buka buku dan ketuk tombol hijau atau merah di bawah. Masukkan jumlah, tambahkan catatan, kategori, dan cara bayar jika mau, lalu ketuk Simpan."
+   "Di layar Buku, ketuk Uang masuk atau Uang keluar. Di dalam buku, gunakan tombol hijau atau merah di bawah. Masukkan jumlah, tambahkan catatan, kategori, dan cara bayar jika mau, lalu ketuk Simpan. Agar tidak banyak mengetik, salin notifikasi bank dan ketuk Tempel notifikasi bank."
   ],
   [
    "Bagaimana cara mencatat transaksi dari tanggal sebelumnya?",
    "Saat menambah catatan, ubah tanggal dan jam sebelum menyimpan. Untuk memperbaiki catatan lama, ketuk catatan itu, ketuk Ubah catatan, ganti tanggal, lalu simpan."
   ],
   [
+   "Bagaimana cara memperbaiki atau menghapus catatan atau buku?",
+   "Ketuk catatannya, lalu Ubah catatan. Ubah lalu ketuk Simpan, atau ketuk Hapus. Untuk buku, ketuk ⋮, lalu Pengaturan buku untuk mengubahnya, atau Opsi lainnya untuk mengarsipkan atau menghapusnya."
+  ],
+  [
    "Bagaimana melihat total beberapa buku sekaligus, misalnya semua rekening bank saya?",
-   "Ketuk ⋮ pada buku, lalu Tambah ke grup, dan ketik nama seperti Bank. Lakukan hal sama untuk buku lainnya. Grup muncul di layar Buku dengan uang masuk, uang keluar, dan saldo yang dijumlahkan. Ketuk ⋮ grup untuk melihat laporannya, membuat satu laporan PDF, atau mengeluarkan buku-buku itu dari total keseluruhan."
+   "Ketuk ⋮ pada buku, lalu Opsi lainnya, lalu Tambah ke grup, dan ketik nama seperti Bank. Lakukan hal sama untuk buku lainnya. Grup muncul di layar Buku dengan uang masuk, uang keluar, dan saldo yang dijumlahkan. Ketuk ⋮ grup untuk melihat laporannya, membuat satu laporan PDF, atau mengeluarkan buku-buku itu dari total keseluruhan."
   ],
   [
    "Bagaimana melihat angka harian atau bulanan?",
-   "Setiap tanggal di buku menampilkan uang masuk dan keluar hari itu. Gunakan filter periode di atas buku, atau buka Laporan, untuk bulan ini, bulan lalu, tiga bulan, setahun, atau tanggal pilihan Anda."
+   "Di bagian atas layar Buku, ketuk Sepanjang waktu, Minggu ini, Bulan ini, atau Tahun ini. Di dalam buku, setiap tanggal menampilkan uang masuk dan keluar hari itu. Untuk bulan lalu, tiga bulan, atau tanggal pilihan Anda, gunakan filter periode di atas buku."
   ],
   [
    "Bagaimana cara berbagi buku dengan orang lain?",
-   "Masuk di Akun dan sinkronisasi. Pada buku, ketuk ⋮, pilih Pindahkan ke cloud, lalu Anggota dan berbagi. Buat tautan undangan dan kirim lewat WhatsApp. Pilih Editor jika mereka boleh menambah catatan, atau Penonton jika hanya boleh melihat."
+   "Masuk di Akun dan sinkronisasi. Pada buku, ketuk ⋮, pilih Pindahkan ke cloud, lalu Anggota dan berbagi. Ketuk Undang editor untuk orang yang boleh menambah catatan, atau Undang penonton untuk yang hanya boleh melihat, lalu kirim tautannya. Setiap tautan berlaku untuk satu orang selama 7 hari, jadi buat yang baru untuk tiap orang."
   ],
   [
    "Bagaimana persetujuan bekerja?",
@@ -125,15 +129,19 @@ window.STR_ID = {
   ],
   [
    "Bagaimana agar sebuah buku tidak dihitung dalam total saya?",
-   "Di layar Buku, ketuk ⋮ di samping buku dan pilih Jangan hitung di total keseluruhan. Pilih Hitung di total keseluruhan untuk mengembalikannya."
+   "Di layar Buku, ketuk ⋮ di samping buku, lalu Opsi lainnya, dan pilih Jangan hitung di total keseluruhan. Pilih Hitung di total keseluruhan untuk mengembalikannya."
   ],
   [
    "Bagaimana memulai tahun baru dengan saldo tahun lalu?",
-   "Ketuk ⋮ pada buku dan pilih Buku baru dengan saldo. Buku baru dibuka dengan saldo akhir sebagai catatan pertama, dan Anda bisa mengarsipkan buku lama."
+   "Ketuk ⋮ pada buku, lalu Opsi lainnya, dan pilih Buku baru dengan saldo. Buku baru dibuka dengan saldo akhir sebagai catatan pertama, dan Anda bisa mengarsipkan buku lama."
   ],
   [
    "Bagaimana cara mendapatkan laporan rekening?",
-   "Ketuk ⋮ pada buku dan pilih Laporan PDF. Pilih tanggalnya, lalu pratinjau, simpan ke Unduhan, atau bagikan lewat WhatsApp atau email. Ekspor CSV menghasilkan file spreadsheet."
+   "Ketuk ⋮ pada buku dan pilih Laporan PDF. Pilih tanggalnya, lalu pratinjau, simpan ke Unduhan, atau bagikan lewat WhatsApp atau email. Untuk file spreadsheet, ketuk ⋮, lalu Excel dan CSV, lalu Ekspor CSV."
+  ],
+  [
+   "Bisakah saya memasukkan catatan dari Excel atau mutasi bank?",
+   "Bisa, dari file Excel (.xlsx) atau CSV. Ketuk ⋮ pada buku, lalu Excel dan CSV, lalu Impor dari Excel atau CSV. CashFolio tidak terhubung ke bank Anda."
   ],
   [
    "Bagaimana cara mencatat kendaraan?",
@@ -141,15 +149,23 @@ window.STR_ID = {
   ],
   [
    "Apakah bisa dipakai tanpa internet?",
-   "Bisa. Semuanya berfungsi offline. Buku di cloud tersinkron otomatis saat Anda kembali online."
+   "Bisa. Anda dapat menambah dan melihat catatan secara offline, dan buku di cloud tersinkron saat Anda kembali online. Internet diperlukan untuk masuk, berbagi buku, memindahkan buku ke cloud, atau menghapus akun. CashFolio baru mengeluarkan Anda dari akun setelah semua catatan sampai di cloud."
   ],
   [
    "Bagaimana menjaga catatan saya tetap aman?",
-   "Masuk dan simpan buku di cloud, atau gunakan Cadangkan sekarang di Cadangan dan data, lalu simpan filenya di tempat aman seperti Google Drive atau email."
+   "Masuk dan simpan buku di cloud, atau gunakan Cadangkan sekarang di Cadangan dan data, lalu simpan filenya di tempat aman seperti Google Drive atau email. File itu berisi foto struk dari buku di ponsel ini. Foto di buku cloud tetap ada di akun Anda."
+  ],
+  [
+   "Bagaimana cara pindah ke ponsel baru?",
+   "Untuk buku di cloud, masuk di ponsel baru dengan akun yang sama. Untuk buku yang hanya ada di ponsel lama, ketuk Cadangkan sekarang di sana, kirim filenya ke ponsel baru, lalu gunakan Pulihkan dari cadangan di Cadangan dan data."
+  ],
+  [
+   "Mengapa muncul Belum tersimpan?",
+   "Ponsel Anda tidak dapat menyimpan catatan itu, biasanya karena penuh. Hapus beberapa video atau aplikasi, lalu ketuk Coba lagi. Catatan itu belum ada di buku Anda sampai tersimpan."
   ],
   [
    "Saya lupa PIN. Apa yang bisa dilakukan?",
-   "Demi keamanan, PIN tidak bisa dilewati. Ketuk Lupa PIN? di layar kunci untuk menghapus aplikasi di ponsel ini, lalu masuk lagi atau pulihkan file cadangan Anda."
+   "Demi keamanan, PIN tidak bisa dilewati. Ketuk Lupa PIN? di layar kunci untuk menghapus aplikasi di ponsel ini, lalu masuk lagi atau pulihkan file cadangan Anda. Catatan yang hanya ada di ponsel ini dan tidak ada di file cadangan akan hilang."
   ]
  ],
  "yes": "Ya",

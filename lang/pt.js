@@ -101,23 +101,27 @@ window.STR_PT = {
   ],
   [
    "Como registro entradas ou saídas de dinheiro?",
-   "Abra o livro e toque no botão verde ou vermelho na parte de baixo. Digite o valor, adicione uma observação, categoria e forma de pagamento se quiser, e toque em Salvar."
+   "Na tela Livros, toque em Entradas ou Saídas. Dentro de um livro, use o botão verde ou vermelho na parte de baixo. Digite o valor, adicione uma observação, categoria e forma de pagamento se quiser, e toque em Salvar. Para digitar menos, copie um alerta do banco e toque em Colar alerta do banco."
   ],
   [
    "Como registro algo de uma data anterior?",
    "Ao adicionar o lançamento, altere a data e a hora antes de salvar. Para corrigir um lançamento antigo, toque nele, toque em Editar lançamento, altere a data e salve."
   ],
   [
+   "Como corrijo ou excluo um lançamento ou um livro?",
+   "Toque no lançamento e depois em Editar lançamento. Altere e toque em Salvar, ou toque em Excluir. Para um livro, toque em ⋮ e depois em Configurações do livro para alterá-lo, ou em Mais opções para arquivá-lo ou excluí-lo."
+  ],
+  [
    "Como vejo os totais de alguns livros juntos, como todos os meus bancos?",
-   "Toque em ⋮ em um livro, depois em Adicionar a um grupo, e digite um nome como Bancos. Faça o mesmo com os outros livros. O grupo aparece na tela Livros com as entradas, saídas e o saldo somados. Toque no ⋮ do grupo para ver o relatório, gerar um único extrato em PDF ou deixar de contar esses livros nos totais gerais."
+   "Toque em ⋮ em um livro, depois em Mais opções, depois em Adicionar a um grupo, e digite um nome como Bancos. Faça o mesmo com os outros livros. O grupo aparece na tela Livros com as entradas, saídas e o saldo somados. Toque no ⋮ do grupo para ver o relatório, gerar um único extrato em PDF ou deixar de contar esses livros nos totais gerais."
   ],
   [
    "Como vejo os valores por dia ou por mês?",
-   "Cada data em um livro mostra as entradas e saídas do dia. Use o filtro de período no topo do livro, ou abra Relatórios, para este mês, mês passado, três meses, um ano ou datas personalizadas."
+   "No topo da tela Livros, toque em Todo o período, Esta semana, Este mês ou Este ano. Dentro de um livro, cada data mostra as entradas e saídas do dia. Para o mês passado, três meses ou datas personalizadas, use o filtro de período no topo do livro."
   ],
   [
    "Como compartilho um livro com outras pessoas?",
-   "Entre em Conta e sincronização. No livro, toque em ⋮, escolha Mover para a nuvem e depois Membros e compartilhamento. Crie um link de convite e envie pelo WhatsApp. Escolha Editor se a pessoa pode adicionar lançamentos, ou Leitor se ela só pode ver."
+   "Entre em Conta e sincronização. No livro, toque em ⋮, escolha Mover para a nuvem e depois Membros e compartilhamento. Toque em Convidar um editor se a pessoa pode adicionar lançamentos, ou Convidar um leitor se ela só pode ver, e envie o link. Cada link vale para uma pessoa, por 7 dias, então crie um novo para cada pessoa."
   ],
   [
    "Como funcionam as aprovações?",
@@ -125,15 +129,19 @@ window.STR_PT = {
   ],
   [
    "Como faço um livro não contar nos meus totais?",
-   "Na tela Livros, toque em ⋮ ao lado do livro e escolha Não contar nos totais gerais. Escolha Contar nos totais gerais para voltar."
+   "Na tela Livros, toque em ⋮ ao lado do livro, depois em Mais opções, e escolha Não contar nos totais gerais. Escolha Contar nos totais gerais para voltar."
   ],
   [
    "Como começo um novo ano com o saldo do ano anterior?",
-   "Toque em ⋮ no livro e escolha Novo livro com o saldo. O novo livro abre com o saldo final como primeiro lançamento, e você pode arquivar o antigo."
+   "Toque em ⋮ no livro, depois em Mais opções, e escolha Novo livro com o saldo. O novo livro abre com o saldo final como primeiro lançamento, e você pode arquivar o antigo."
   ],
   [
    "Como obtenho um extrato?",
-   "Toque em ⋮ no livro e escolha Extrato em PDF. Escolha as datas e depois visualize, salve em Downloads ou compartilhe pelo WhatsApp ou e-mail. Exportar CSV gera um arquivo de planilha."
+   "Toque em ⋮ no livro e escolha Extrato em PDF. Escolha as datas e depois visualize, salve em Downloads ou compartilhe pelo WhatsApp ou e-mail. Para uma planilha, toque em ⋮, depois em Excel e CSV e em Exportar CSV."
+  ],
+  [
+   "Posso trazer lançamentos do Excel ou de um extrato bancário?",
+   "Sim, de um arquivo Excel (.xlsx) ou CSV. Toque em ⋮ no livro, depois em Excel e CSV e em Importar do Excel ou CSV. O CashFolio não se conecta ao seu banco."
   ],
   [
    "Como acompanho um veículo?",
@@ -141,15 +149,23 @@ window.STR_PT = {
   ],
   [
    "Funciona sem internet?",
-   "Sim. Tudo funciona off-line. Os livros na nuvem sincronizam automaticamente quando você volta a ficar on-line."
+   "Sim. Você pode adicionar e ver lançamentos off-line, e os livros na nuvem sincronizam quando você volta a ficar on-line. É preciso internet para entrar na conta, compartilhar um livro, movê-lo para a nuvem ou excluir sua conta. O CashFolio só sai da conta quando todos os lançamentos chegaram à nuvem."
   ],
   [
    "Como mantenho meus registros seguros?",
-   "Entre na sua conta e mantenha os livros na nuvem, ou use Fazer backup agora em Backup e dados e guarde o arquivo em um lugar seguro, como o Google Drive ou o e-mail."
+   "Entre na sua conta e mantenha os livros na nuvem, ou use Fazer backup agora em Backup e dados e guarde o arquivo em um lugar seguro, como o Google Drive ou o e-mail. O arquivo inclui as fotos de recibos dos livros deste telefone. As fotos dos livros na nuvem ficam na sua conta."
+  ],
+  [
+   "Como mudo para um telefone novo?",
+   "Para livros na nuvem, entre no telefone novo com a mesma conta. Para livros que estão só no telefone antigo, toque nele em Fazer backup agora, envie o arquivo para o novo e use Restaurar um backup em Backup e dados."
+  ],
+  [
+   "Por que aparece Não foi salvo?",
+   "Seu telefone não conseguiu guardar o lançamento, quase sempre por estar cheio. Apague alguns vídeos ou aplicativos e toque em Tentar de novo. O lançamento só entra nos seus registros depois de salvo."
   ],
   [
    "Esqueci meu PIN. O que posso fazer?",
-   "Por segurança, não há como contornar o PIN. Toque em Esqueceu o PIN? na tela de bloqueio para apagar o aplicativo neste celular e depois entre de novo ou restaure seu arquivo de backup."
+   "Por segurança, não há como contornar o PIN. Toque em Esqueceu o PIN? na tela de bloqueio para apagar o aplicativo neste celular e depois entre de novo ou restaure seu arquivo de backup. Registros que estavam só neste telefone e não em um arquivo de backup serão perdidos."
   ]
  ],
  "yes": "Sim",
