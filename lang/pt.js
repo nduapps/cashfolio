@@ -117,11 +117,11 @@ window.STR_PT = {
   ],
   [
    "Como vejo os valores por dia ou por mês?",
-   "No topo da tela Livros, toque em Todo o período, Esta semana, Este mês ou Este ano. Dentro de um livro, cada data mostra as entradas e saídas do dia. Para o mês passado, três meses ou datas personalizadas, use o filtro de período no topo do livro."
+   "No topo da tela Livros, toque em Todo o período, Esta semana, Este mês ou Este ano. Dentro de um livro, toque em Ver resumo para ver hoje, esta semana, este mês e este ano. Para o mês passado, três meses ou datas personalizadas, toque em Filtrar."
   ],
   [
    "Como compartilho um livro com outras pessoas?",
-   "Entre em Conta e sincronização. No livro, toque em ⋮, escolha Mover para a nuvem e depois Membros e compartilhamento. Toque em Convidar um editor se a pessoa pode adicionar lançamentos, ou Convidar um leitor se ela só pode ver, e envie o link. Cada link vale para uma pessoa, por 7 dias, então crie um novo para cada pessoa."
+   "Entre em Conta e sincronização. No livro, toque em ⋮, escolha Mover para a nuvem e depois Membros e compartilhamento. Toque em Convidar um editor se a pessoa pode adicionar lançamentos, ou Convidar um leitor se ela só pode ver, e envie o link. Cada link vale para uma pessoa, por 7 dias, então crie um novo para cada pessoa. Dentro do livro, você também pode tocar no botão de pessoa no topo."
   ],
   [
    "Como funcionam as aprovações?",
@@ -137,7 +137,7 @@ window.STR_PT = {
   ],
   [
    "Como obtenho um extrato?",
-   "Toque em ⋮ no livro e escolha Extrato em PDF. Escolha as datas e depois visualize, salve em Downloads ou compartilhe pelo WhatsApp ou e-mail. Para uma planilha, toque em ⋮, depois em Excel e CSV e em Exportar CSV."
+   "Toque em ⋮ no livro e escolha Extrato em PDF. Escolha as datas e depois visualize, salve em Downloads ou compartilhe pelo WhatsApp ou e-mail. Para uma planilha, toque em ⋮, depois em Excel e CSV e em Exportar CSV. Dentro de um livro, você também pode tocar no botão PDF no topo."
   ],
   [
    "Posso trazer lançamentos do Excel ou de um extrato bancário?",
@@ -445,6 +445,11 @@ window.STR_PT = {
  "u_L": "Litros",
  "u_galUS": "Galões (EUA)",
  "u_galUK": "Galões (Reino Unido)",
+ "pay_online": "On-line",
+ "filter": "Filtrar",
+ "clear_all": "Limpar tudo",
+ "show_n": "Mostrar {n} lançamentos",
+ "share_move": "Para compartilhar este livro, primeiro mova-o para a nuvem. Você ainda poderá usá-lo off-line.",
  "pay_modes_h": "Formas de pagamento",
  "pay_modes_note": "Uma por linha. A primeira é a padrão.",
  "s_security": "Segurança",

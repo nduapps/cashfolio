@@ -21,8 +21,10 @@
 <script>setTimeout(function(){var s=document.getElementById("splash");if(s)s.remove()},6000)</script>
 <header class="top"><div class="wrap">
   <button class="back" id="back" hidden data-i18n-aria="back">←</button>
-  <h1 id="ttl">CashFolio</h1>
+  <div class="tt"><h1 id="ttl">CashFolio</h1><small id="tsub" hidden></small></div>
   <span class="pill" id="pill"></span>
+  <button class="hb" id="bShare" hidden data-i18n-aria="members_share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M19 8v6M16 11h6"/></svg></button>
+  <button class="hb" id="bPdf" hidden data-i18n-aria="pdf_statement"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><text x="12" y="15" text-anchor="middle">PDF</text></svg></button>
   <button class="dots" id="bmenu" hidden data-i18n-aria="book_options">⋮</button>
 </div></header>
 
@@ -51,24 +53,15 @@
 
 <main id="vBook" hidden>
   <section class="hero"><div class="wrap">
-    <small id="bSub"></small>
+    <div class="htop"><small id="bSub"></small><button type="button" class="sumbtn" id="bSumT"></button></div>
     <div class="big" id="bBig"></div>
     <div class="split" id="bSplit"></div>
-    <button type="button" class="sumbtn" id="bSumT"></button>
     <div class="sumtab" id="bSum" hidden></div>
   </div></section>
   <nav class="wrap tabs" id="btabs"><button data-s="entries" data-i18n="entries"></button><button data-s="vehicles" data-i18n="vehicles_rem"></button></nav>
   <div class="wrap">
     <div id="pEntries">
-      <div class="filters" id="fBox">
-        <select id="fPer" data-i18n-aria="date_range"></select>
-        <select id="fDir" data-i18n-aria="entry_type"></select>
-        <select id="fCat" data-i18n-aria="category"></select>
-        <select id="fPm" data-i18n-aria="pay_mode"></select>
-        <select id="fVeh" data-i18n-aria="vehicle"></select>
-      </div>
-      <div class="g2" id="custom" hidden><label class="f"><span data-i18n="from"></span><input type="date" id="fFrom"></label><label class="f"><span data-i18n="to"></span><input type="date" id="fTo"></label></div>
-      <input type="search" id="fQ" data-i18n-ph="search_ph" data-i18n-aria="search">
+      <div class="srow"><input type="search" id="fQ" data-i18n-ph="search" data-i18n-aria="search_ph"><button type="button" id="fBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></button></div>
       <div id="ents"></div>
     </div>
     <div id="pVehicles" hidden></div>

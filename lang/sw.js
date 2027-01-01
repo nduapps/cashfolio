@@ -117,11 +117,11 @@ window.STR_SW = {
   ],
   [
    "Ninaonaje takwimu za kila siku au kila mwezi?",
-   "Juu ya skrini ya Vitabu, gusa Muda wote, Wiki hii, Mwezi huu au Mwaka huu. Ndani ya kitabu, kila tarehe inaonyesha pesa zilizoingia na kutoka siku hiyo. Kwa mwezi uliopita, miezi mitatu au tarehe zako, tumia kichujio cha kipindi juu ya kitabu."
+   "Juu ya skrini ya Vitabu, gusa Muda wote, Wiki hii, Mwezi huu au Mwaka huu. Ndani ya kitabu, gusa Ona muhtasari kuona leo, wiki hii, mwezi huu na mwaka huu. Kwa mwezi uliopita, miezi mitatu au tarehe zako mwenyewe, gusa Chuja."
   ],
   [
    "Ninashirikije kitabu na wengine?",
-   "Ingia kwenye Akaunti na usawazishaji. Kwenye kitabu, gusa ⋮, chagua Hamisha kwenye wingu, kisha Wanachama na kushiriki. Gusa Alika mhariri kwa mtu anayeweza kuongeza maingizo, au Alika mtazamaji kwa anayeweza kuangalia tu, kisha umtumie kiungo. Kila kiungo hufanya kazi kwa mtu mmoja, kwa siku 7, kwa hiyo tengeneza kipya kwa kila mtu."
+   "Ingia kwenye Akaunti na usawazishaji. Kwenye kitabu, gusa ⋮, chagua Hamisha kwenye wingu, kisha Wanachama na kushiriki. Gusa Alika mhariri kwa mtu anayeweza kuongeza maingizo, au Alika mtazamaji kwa anayeweza kuangalia tu, kisha umtumie kiungo. Kila kiungo hufanya kazi kwa mtu mmoja, kwa siku 7, kwa hiyo tengeneza kipya kwa kila mtu. Ndani ya kitabu, unaweza pia kugusa kitufe cha mtu kilicho juu."
   ],
   [
    "Idhini zinafanyaje kazi?",
@@ -137,7 +137,7 @@ window.STR_SW = {
   ],
   [
    "Ninapataje taarifa?",
-   "Gusa ⋮ kwenye kitabu na uchague Taarifa ya PDF. Chagua tarehe, kisha hakiki, hifadhi kwenye Vipakuliwa au shiriki kwa WhatsApp au barua pepe. Kupata faili la jedwali, gusa ⋮, kisha Excel na CSV, kisha Hamisha CSV."
+   "Gusa ⋮ kwenye kitabu na uchague Taarifa ya PDF. Chagua tarehe, kisha hakiki, hifadhi kwenye Vipakuliwa au shiriki kwa WhatsApp au barua pepe. Kupata faili la jedwali, gusa ⋮, kisha Excel na CSV, kisha Hamisha CSV. Ndani ya kitabu, unaweza pia kugusa kitufe cha PDF kilicho juu."
   ],
   [
    "Je, ninaweza kuleta maingizo kutoka Excel au taarifa ya benki?",
@@ -445,6 +445,11 @@ window.STR_SW = {
  "u_L": "Lita",
  "u_galUS": "Galoni (Marekani)",
  "u_galUK": "Galoni (Uingereza)",
+ "pay_online": "Mtandaoni",
+ "filter": "Chuja",
+ "clear_all": "Futa vyote",
+ "show_n": "Onyesha maingizo {n}",
+ "share_move": "Ili kushiriki kitabu hiki, kwanza kihamishie kwenye wingu. Bado unaweza kukitumia bila mtandao.",
  "pay_modes_h": "Njia za malipo",
  "pay_modes_note": "Moja kwa kila mstari. Ya kwanza ndiyo ya msingi.",
  "s_security": "Usalama",

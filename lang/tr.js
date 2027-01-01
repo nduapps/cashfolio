@@ -117,11 +117,11 @@ window.STR_TR = {
   ],
   [
    "Günlük veya aylık rakamları nasıl görürüm?",
-   "“Defterler” ekranının üstünde “Tüm zamanlar”, “Bu hafta”, “Bu ay” veya “Bu yıl” seçeneğine dokunun. Defterin içinde her tarih o günün giren ve çıkan parasını gösterir. Geçen ay, üç ay veya kendi tarihleriniz için defterin üstündeki dönem filtresini kullanın."
+   "“Defterler” ekranının üstünde “Tüm zamanlar”, “Bu hafta”, “Bu ay” veya “Bu yıl” seçeneğine dokunun. Bir defterin içinde bugünü, bu haftayı, bu ayı ve bu yılı görmek için Özeti göster düğmesine dokunun. Geçen ay, üç ay veya kendi tarihleriniz için Filtrele düğmesine dokunun."
   ],
   [
    "Bir defteri başkalarıyla nasıl paylaşırım?",
-   "“Hesap ve eşitleme” bölümünden giriş yapın. Defterde ⋮ simgesine dokunun, “Buluta taşı”yı, sonra “Üyeler ve paylaşım” seçeneğini seçin. Kayıt ekleyebilecek biri için “Düzenleyici davet et”, yalnızca bakabilecek biri için “İzleyici davet et” seçeneğine dokunup bağlantıyı gönderin. Her bağlantı 7 gün boyunca tek bir kişi için geçerlidir; her kişi için yenisini oluşturun."
+   "“Hesap ve eşitleme” bölümünden giriş yapın. Defterde ⋮ simgesine dokunun, “Buluta taşı”yı, sonra “Üyeler ve paylaşım” seçeneğini seçin. Kayıt ekleyebilecek biri için “Düzenleyici davet et”, yalnızca bakabilecek biri için “İzleyici davet et” seçeneğine dokunup bağlantıyı gönderin. Her bağlantı 7 gün boyunca tek bir kişi için geçerlidir; her kişi için yenisini oluşturun. Defterin içinde, üstteki kişi düğmesine de dokunabilirsiniz."
   ],
   [
    "Onaylar nasıl çalışır?",
@@ -137,7 +137,7 @@ window.STR_TR = {
   ],
   [
    "Hesap dökümünü nasıl alırım?",
-   "Defterde ⋮ simgesine dokunun ve PDF dökümü'nü seçin. Tarihleri seçin, sonra önizleyin, İndirilenlere kaydedin veya WhatsApp ya da e-postayla paylaşın. Tablo dosyası için ⋮ simgesine, sonra “Excel ve CSV” ve “CSV dışa aktar” seçeneklerine dokunun."
+   "Defterde ⋮ simgesine dokunun ve PDF dökümü'nü seçin. Tarihleri seçin, sonra önizleyin, İndirilenlere kaydedin veya WhatsApp ya da e-postayla paylaşın. Tablo dosyası için ⋮ simgesine, sonra “Excel ve CSV” ve “CSV dışa aktar” seçeneklerine dokunun. Bir defterin içinde, üstteki PDF düğmesine de dokunabilirsiniz."
   ],
   [
    "Excel'den veya banka dökümünden kayıt aktarabilir miyim?",
@@ -445,6 +445,11 @@ window.STR_TR = {
  "u_L": "Litre",
  "u_galUS": "Galon (ABD)",
  "u_galUK": "Galon (İngiltere)",
+ "pay_online": "Çevrimiçi",
+ "filter": "Filtrele",
+ "clear_all": "Tümünü temizle",
+ "show_n": "{n} kaydı göster",
+ "share_move": "Bu defteri paylaşmak için önce buluta taşıyın. Çevrimdışı kullanmaya devam edebilirsiniz.",
  "pay_modes_h": "Ödeme şekilleri",
  "pay_modes_note": "Her satıra bir tane. İlki varsayılandır.",
  "s_security": "Güvenlik",

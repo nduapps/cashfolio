@@ -117,11 +117,11 @@ window.STR_DE = {
   ],
   [
    "Wie sehe ich Tages- oder Monatswerte?",
-   "Tippe oben auf dem Bildschirm Kassenbücher auf Gesamter Zeitraum, Diese Woche, Diesen Monat oder Dieses Jahr. In einem Buch zeigt jedes Datum die Einnahmen und Ausgaben des Tages. Für den letzten Monat, drei Monate oder eigene Daten nutze den Zeitraumfilter oben im Buch."
+   "Tippe oben auf dem Bildschirm Kassenbücher auf Gesamter Zeitraum, Diese Woche, Diesen Monat oder Dieses Jahr. Tippe in einem Buch auf Übersicht anzeigen, um heute, diese Woche, diesen Monat und dieses Jahr zu sehen. Für den letzten Monat, drei Monate oder eigene Daten tippe auf Filter."
   ],
   [
    "Wie teile ich ein Buch mit anderen?",
-   "Melde dich unter Konto und Synchronisierung an. Tippe beim Buch auf ⋮, wähle In die Cloud verschieben und dann Mitglieder und Teilen. Tippe auf Bearbeiter einladen, wenn die Person Buchungen hinzufügen darf, oder auf Betrachter einladen, wenn sie nur ansehen darf, und sende ihr den Link. Jeder Link gilt für eine Person und 7 Tage, also erstelle für jede Person einen neuen."
+   "Melde dich unter Konto und Synchronisierung an. Tippe beim Buch auf ⋮, wähle In die Cloud verschieben und dann Mitglieder und Teilen. Tippe auf Bearbeiter einladen, wenn die Person Buchungen hinzufügen darf, oder auf Betrachter einladen, wenn sie nur ansehen darf, und sende ihr den Link. Jeder Link gilt für eine Person und 7 Tage, also erstelle für jede Person einen neuen. Im Buch kannst du auch oben auf den Personen-Knopf tippen."
   ],
   [
    "Wie funktionieren Freigaben?",
@@ -137,7 +137,7 @@ window.STR_DE = {
   ],
   [
    "Wie bekomme ich einen Auszug?",
-   "Tippe beim Buch auf ⋮ und wähle PDF-Auszug. Wähle die Daten, dann kannst du ihn ansehen, in Downloads speichern oder per WhatsApp bzw. E-Mail teilen. Für eine Tabellendatei tippe auf ⋮, dann auf Excel und CSV und auf CSV exportieren."
+   "Tippe beim Buch auf ⋮ und wähle PDF-Auszug. Wähle die Daten, dann kannst du ihn ansehen, in Downloads speichern oder per WhatsApp bzw. E-Mail teilen. Für eine Tabellendatei tippe auf ⋮, dann auf Excel und CSV und auf CSV exportieren. In einem Buch kannst du auch oben auf den PDF-Knopf tippen."
   ],
   [
    "Kann ich Buchungen aus Excel oder einem Kontoauszug übernehmen?",
@@ -445,6 +445,11 @@ window.STR_DE = {
  "u_L": "Liter",
  "u_galUS": "Gallonen (US)",
  "u_galUK": "Gallonen (UK)",
+ "pay_online": "Online",
+ "filter": "Filter",
+ "clear_all": "Alle löschen",
+ "show_n": "{n} Buchungen anzeigen",
+ "share_move": "Um dieses Buch zu teilen, verschiebe es zuerst in die Cloud. Du kannst es weiterhin offline nutzen.",
  "pay_modes_h": "Zahlungsarten",
  "pay_modes_note": "Eine pro Zeile. Die erste ist Standard.",
  "s_security": "Sicherheit",

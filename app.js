@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.22.1';
+const VER = '4.23.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -48,12 +48,12 @@ function detectLang() {
   }
   return C.DEFAULT_LANG || 'en';
 }
-// payment modes: the language's standard list with this country's own payment apps added after Cash
-function payModes() {
-  if (S.payModes) return S.payModes;
-  const base = arr('pay_modes').slice(), extra = (R.PAY[S.region] || []).filter(x => !base.includes(x));
-  base.splice(1, 0, ...extra); return base;
-}
+// payment modes: Cash or Online. Any older or imported word that is not cash (bank transfer, POS, card...) shows as Online; the record keeps its own word
+const CASH = ['cash', 'by cash', 'in cash', 'cash payment', 'cash in hand', 'petty cash', 'efectivo', 'dinheiro', 'espèces', 'especes', 'bargeld', 'bar', 'nakit', 'наличные', 'tunai', 'taslimu', 'نقدًا', 'نقدا', 'नकद', '现金'];
+const pmKind = pm => { const x = String(pm || '').trim().toLowerCase(); return !x ? '' : CASH.includes(x) ? 'cash' : 'online'; };
+const pmWord = k => k === 'cash' ? arr('pay_modes')[0] : k ? t('pay_online') : '';
+const pmName = pm => pmWord(pmKind(pm));
+const payModes = () => [pmWord('cash'), pmWord('online')];
 let L = EN;
 const has = v => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 function t(k, v) {
@@ -370,10 +370,11 @@ function finder(q) {
   const ws = fold(q).split(/\s+/).filter(Boolean).map(w => ({ w, n: /\p{L}/u.test(w) ? '' : w.replace(/[^\d.]/g, '') }));
   return e => { const h = fold([e.note, e.cat, e.pp].filter(Boolean).join('\n')); return ws.every(x => h.includes(x.w) || (x.n && String(e.amt).includes(x.n))); };
 }
-function applyF(l) {
-  const [a, z] = rangeOf(flt.per, flt.from, flt.to), q = flt.q.trim(), hit = finder(q);
-  return l.filter(e => e.date >= a && e.date <= z && (!flt.dir || e.dir === flt.dir) && (!flt.cat || e.cat === flt.cat) &&
-    (!flt.pm || (e.pm || '') === flt.pm) && (!flt.veh || e.veh === flt.veh) && (!flt.st || (e.status || '') === flt.st) &&
+function applyF(l, f) {
+  f = f || flt;
+  const [a, z] = rangeOf(f.per, f.from, f.to), q = f.q.trim(), hit = finder(q);
+  return l.filter(e => e.date >= a && e.date <= z && (!f.dir || e.dir === f.dir) && (!f.cat || e.cat === f.cat) &&
+    (!f.pm || pmKind(e.pm) === f.pm) && (!f.veh || e.veh === f.veh) && (!f.st || (e.status || '') === f.st) &&
     (!q || hit(e)));
 }
 const isF = () => ['q', 'per', 'dir', 'cat', 'pm', 'veh', 'st'].some(k => flt[k] !== F0[k]);
@@ -477,6 +478,10 @@ function status() {
   const p = $('#pill'), off = !navigator.onLine, anyCloud = me && all('book').some(b => b.cloud);
   p.textContent = anyCloud ? (off ? t('st_cloud_off') : syncPending ? t('st_syncing') : t('st_synced')) : (off ? t('st_offline') : t('st_device'));
   p.classList.toggle('off', off);
+  const b = cur && items[cur], s = $('#tsub'); if (!b) return;
+  const n = b.cloud && shared(b) ? Object.keys(b.members || {}).length : 0;
+  s.textContent = (b.cloud ? t(off ? 'st_cloud_off' : syncPending ? 'st_syncing' : 'st_synced') : t(off ? 'st_offline' : 'st_device')) + (n > 1 ? ' · ' + t('members') + ': ' + nf.format(n) : '');
+  s.classList.toggle('off', off);
 }
 let rT = 0;
 const soon = () => { cancelAnimationFrame(rT); rT = requestAnimationFrame(render); };
@@ -491,6 +496,10 @@ function render() {
   $('#bnav').hidden = inBook;
   $('#back').hidden = !inBook;
   $('#bmenu').hidden = !inBook;
+  $('#bPdf').hidden = !inBook;
+  $('#bShare').hidden = !inBook || !(items[cur].cloud || cloudOn);
+  $('#tsub').hidden = !inBook; $('#pill').hidden = inBook;
+  $('.top').classList.toggle('inb', inBook);
   document.querySelectorAll('#bnav button').forEach(x => x.classList.toggle('on', x.dataset.v === view));
   if (inBook) renderBook();
   else if (view === 'books') renderBooks();
@@ -735,7 +744,7 @@ const guessCat = (note, cats, bid, dir) => {
   return '';
 };
 // bank alerts come from the bank, so default the payment mode to bank transfer
-const bankPm = () => { const x = (arr('pay_modes') || [])[1]; return x && payModes().includes(x) ? x : ''; };
+const bankPm = () => pmWord('online');
 async function pasteAlertHome(shared) {
   let x = shared || ''; if (!x) try { x = await navigator.clipboard.readText(); } catch (er) { }
   // always go straight to the entry form, filled with whatever could be read; the user checks it and saves
@@ -763,6 +772,41 @@ function fillSel(sel, opts, val) {
   $(sel).innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(l)}</option>`).join('');
 }
 const perOpts = withCustom => [['all', t('per_all')], ['month', t('per_month')], ['last', t('per_last')], ['3m', t('per_3m')], ['year', t('per_year')]].concat(withCustom ? [['custom', t('per_custom')]] : []);
+
+/* ---------- filters, all on one sheet ---------- */
+const FK = ['per', 'dir', 'cat', 'pm', 'veh', 'st'];
+const fOn = () => FK.filter(k => flt[k] !== F0[k]).length;
+function filterSheet() {
+  const b = items[cur]; if (!b) return;
+  const ds = dirsOf(b), vis = all('entry', b.id).filter(e => showAll || ds.includes(e.dir)), d = Object.assign({}, flt);
+  const cats = [...new Set(vis.map(e => e.cat).filter(Boolean))].sort(), vs = b.vehicles ? all('vehicle', b.id) : [];
+  const G = [['per', t('date_range'), perOpts(true)]];
+  if (ds.length > 1 || showAll) G.push(['dir', t('entry_type'), [['', t('all_types')], ['in', dirLabel(b, 'in')], ['out', dirLabel(b, 'out')]]]);
+  if (cats.length || d.cat) G.push(['cat', t('category'), [['', t('all_cats')]].concat(cats.map(x => [x, x]))]);
+  G.push(['pm', t('pay_mode'), [['', t('all_modes')], ['cash', pmWord('cash')], ['online', pmWord('online')]]]);
+  if (vs.length) G.push(['veh', t('vehicle'), [['', t('all_vehicles')]].concat(vs.map(v => [v.id, v.name]))]);
+  openSheet(`<h2>${esc(t('filter'))}</h2>${G.map(([k, l, o]) => `<div class="f">${esc(l)}${o.length > 9
+    ? `<select data-fs="${k}" aria-label="${esc(l)}">${o.map(([v, n]) => opt(v, n, d[k])).join('')}</select>`
+    : `<div class="chips" data-fg="${k}">${o.map(([v, n]) => `<button type="button" data-v="${esc(v)}" class="${v === d[k] ? 'on' : ''}" aria-pressed="${v === d[k]}">${esc(n)}</button>`).join('')}</div>`}</div>${k === 'per' ? `<div class="g2" id="fsC"${d.per === 'custom' ? '' : ' hidden'}><label class="f">${esc(t('from'))}<input type="date" id="fsA" value="${esc(d.from || '')}"></label><label class="f">${esc(t('to'))}<input type="date" id="fsZ" value="${esc(d.to || '')}"></label></div>` : ''}`).join('')}
+<div class="acts fsacts"><button type="button" id="fsX">${esc(t('clear_all'))}</button><button type="button" class="primary" id="fsGo"></button></div>`, s => {
+    const upd = () => { s.querySelector('#fsGo').textContent = t('show_n', { n: nf.format(applyF(vis, d).length) }); s.querySelector('#fsC').hidden = d.per !== 'custom'; };
+    s.querySelectorAll('[data-fg]').forEach(g => { g.onclick = ev => { const c = ev.target.closest('[data-v]'); if (!c) return; d[g.dataset.fg] = c.dataset.v; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); }); upd(); }; });
+    s.querySelectorAll('[data-fs]').forEach(x => { x.onchange = () => { d[x.dataset.fs] = x.value; upd(); }; });
+    s.querySelector('#fsA').onchange = ev => { d.from = ev.target.value; upd(); };
+    s.querySelector('#fsZ').onchange = ev => { d.to = ev.target.value; upd(); };
+    const go = f => { flt = f; limit = 200; closeSheet(); render(); };
+    s.querySelector('#fsX').onclick = () => go(Object.assign({}, F0, { q: flt.q }));
+    s.querySelector('#fsGo').onclick = () => go(d);
+    upd();
+  });
+}
+// the share button at the top of a book
+function shareBook(id) {
+  const b = items[id]; if (!b) return;
+  if (b.cloud) { membersSheet(id); return; }
+  if (!me) { signInSheet(); return; }
+  ask(t('share_move'), t('move_cloud'), async () => { closeSheet(); await moveToCloud([id]); if (items[id] && items[id].cloud && cur === id) membersSheet(id); });
+}
 
 function renderBook() {
   const b = items[cur], ds = dirsOf(b);
@@ -795,18 +839,8 @@ function renderBook() {
   gc.innerHTML = goalHtml(b);
   renderSummary(b, vis, ds);
   // filters
-  fillSel('#fPer', perOpts(true), flt.per);
-  $('#fDir').hidden = ds.length < 2 && !showAll;
-  fillSel('#fDir', [['', t('all_types')], ['in', dirLabel(b, 'in')], ['out', dirLabel(b, 'out')]], flt.dir);
-  const usedC = [...new Set(vis.map(e => e.cat).filter(Boolean))].sort();
-  $('#fCat').hidden = !usedC.length && !flt.cat;
-  fillSel('#fCat', [['', t('all_cats')]].concat(usedC.map(x => [x, x])), flt.cat);
-  const pms = [...new Set(payModes().concat(vis.map(e => e.pm).filter(Boolean)))];
-  fillSel('#fPm', [['', t('all_modes')]].concat(pms.map(x => [x, x])), flt.pm);
-  const vs = all('vehicle', b.id);
-  $('#fVeh').hidden = !b.vehicles || !vs.length;
-  fillSel('#fVeh', [['', t('all_vehicles')]].concat(vs.map(v => [v.id, v.name])), flt.veh);
-  $('#custom').hidden = flt.per !== 'custom';
+  const fn = fOn(), fb = $('#fBtn');
+  fb.classList.toggle('on', fn > 0); fb.querySelector('span').textContent = t('filter') + (fn ? ' · ' + nf.format(fn) : '');
   // buttons
   $('#fab').innerHTML = !canEdit(b) ? '' : ds.map(d => `<button class="${d === 'in' ? 'cin' : 'cout'}" data-dir="${d}">${d === 'in' ? '+' : '−'} ${esc(dirLabel(b, d))}</button>`).join('');
   if (sub === 'entries') renderEntries(b, f, balMap, vis.length, hiddenN);
@@ -830,23 +864,19 @@ function renderSummary(b, vis, ds) {
 function renderEntries(b, f, balMap, total, hiddenN) {
   const vn = {}; all('vehicle', b.id).forEach(v => vn[v.id] = v.name);
   const desc = f.slice().reverse();
-  let h = `<p class="count">${esc(t('showing', { n: nf.format(desc.length), t: nf.format(total) }))}</p>`, d = '';
+  let h = `<p class="count">${esc(t('showing', { n: nf.format(desc.length), t: nf.format(total) }))}${isF() ? ` <button type="button" class="link" id="clr">${esc(t('clear_filters'))}</button>` : ''}</p>`, d = '';
   const pendN = all('entry', b.id).filter(e => e.status === 'pending' && (isOwnerB(b) || e.by === (me && me.uid))).length;
   if (pendN) h += `<div class="alert"><span>${esc(t(isOwnerB(b) ? 'pending_owner' : 'pending_mine', { n: pendN }))}</span><button id="revBtn">${esc(t(flt.st === 'pending' ? 'show_all' : 'review'))}</button></div>`;
   const over = budgetRows(b).filter(r => r.pct >= 1);
   if (over.length) h += `<div class="alert"><span>${esc(t('over_budget_banner', { c: over.map(r => r.cat).join(', ') }))}</span></div>`;
   if (hiddenN > 0) h += `<p class="hid">${esc(t(showAll ? 'hidden_shown' : 'hidden_n', { n: hiddenN }))} <button class="link" id="togAll">${esc(t(showAll ? 'hide' : 'show'))}</button></p>`;
   if (!desc.length) h += `<div class="empty">${esc(total ? t('no_match') : t('no_entries'))}</div>`;
-  const dayT = {}, ds = dirsOf(b);
-  f.forEach(e => { if (!counts(e) || e.bf) return; const x = dayT[e.date] = dayT[e.date] || { i: 0, o: 0 }; if (e.dir === 'in') x.i += e.amt; else x.o += e.amt; });
-  const dayLine = dt => { const x = dayT[dt]; if (!x) return ''; const p = []; if (ds.includes('in') && x.i) p.push(`<span class="in">+${money(x.i, b.currency)}</span>`); if (ds.includes('out') && x.o) p.push(`<span class="out">−${money(x.o, b.currency)}</span>`); return p.length ? `<span class="dtot">${p.join(' ')}</span>` : ''; };
   for (const e of desc.slice(0, limit)) {
-    if (e.date !== d) { d = e.date; h += `<div class="day"><span>${esc(fmtDate(d))}</span>${dayLine(d)}</div>`; }
+    if (e.date !== d) { d = e.date; h += `<div class="day"><span>${esc(fmtDate(d))}</span></div>`; }
     const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: whoIs(b, e.by, e.byName) })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
-    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}${e.pp ? `<span class="tag pp">👤 ${esc(e.pp)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+    h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(pmName(e.pm))}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}${e.pp ? `<span class="tag pp">👤 ${esc(e.pp)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
-  if (isF()) h += `<div class="tools"><button id="clr">${esc(t('clear_filters'))}</button></div>`;
   $('#ents').innerHTML = h;
 }
 
@@ -912,7 +942,7 @@ function renderReports() {
     return `<div class="mrow"><b>${esc(lbl)}</b><div>${bi}${bo}</div><small>${esc(txt)}</small></div>`;
   }).join('')}</div>`;
   h += `<div class="tools"><button id="rPdf" class="primary">${esc(t('pdf_statement'))}</button></div>`;
-  h += `<div class="card"><h3>${esc(t('by_pay_mode'))}</h3>${bars(group(f, e => e.pm), ds.includes('out') ? '' : 'g', c)}</div>`;
+  h += `<div class="card"><h3>${esc(t('by_pay_mode'))}</h3>${bars(group(f, e => pmName(e.pm)), ds.includes('out') ? '' : 'g', c)}</div>`;
   if (b.vehicles) all('vehicle', b.id).forEach(v => { const vs = vstats(v, f); h += `<div class="card"><h3>${esc(v.name)}</h3>${kpis(vs, b, uOf(v))}${bars(group(f.filter(e => e.veh === v.id && e.dir === 'out'), e => e.cat), '', c)}</div>`; });
   $('#rBody').innerHTML = h;
 }
@@ -1384,7 +1414,7 @@ ${e.id ? '' : `<p style="margin:2px 0 8px"><button type="button" class="linkbtn"
 <label class="f" id="ppF"${e.pp || e._pp ? '' : ' hidden'}>${esc(t('pp_label'))}<input id="ePp" list="ppL" autocomplete="off" maxlength="40" value="${esc(e.pp || '')}" placeholder="${esc(t('pp_ph'))}"><small class="note" id="ppHint"></small></label><datalist id="ppL">${Object.values(people(b.id)).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
 <label class="f">${esc(t('category'))}<select id="eCatS"><option value="">${esc(t('cat_choose'))}</option>${(e.cat && !cats.includes(e.cat) ? [e.cat] : []).concat(cats, usedCats(b, dir).filter(c => !cats.includes(c) && c !== e.cat)).map(c => `<option value="${esc(c)}"${c === e.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">${esc(t('cat_new'))}</option></select></label>
 <input id="eCat" class="catnew" value="${esc(e.cat || '')}" placeholder="${esc(t('cat_new_ph'))}" maxlength="40" hidden>
-<div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, e.pm, 'm')}</div>
+<div class="f">${esc(t('pay_mode'))}${chipsHtml('ePm', pms, pmName(e.pm), 'm')}</div>
 ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id="eVeh"><option value="">${esc(t('none'))}</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === e.veh ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f"><span id="eOdoL">${esc(t('odometer'))} (${dU(uOf(items[e.veh]))})</span><input id="eOdo" inputmode="numeric" value="${odoV}" placeholder="${esc(t('optional'))}"></label></div>
 <div class="g2"><label class="f">${esc(t('fuel_qty'))} (${vU()})<input id="eQty" inputmode="decimal" value="${qtyV}" placeholder="${esc(t('for_economy'))}"></label><label class="sw"><span>${esc(t('is_service'))}</span><input type="checkbox" id="eSvc"${e.svc ? ' checked' : ''}></label></div>` : ''}
 <div class="f"><span id="rLbl">${esc(t('receipt_photo'))}</span><div class="rc"><img id="rImg" alt="" hidden><div class="btns"><button type="button" id="rCamB">📷 ${esc(t('take_photo'))}</button><button type="button" id="rAdd">🖼️ ${esc(t('choose_gallery'))}</button><button type="button" id="rView" hidden>${esc(t('view'))}</button><button type="button" id="rDel" class="danger"${e.hasReceipt ? '' : ' hidden'}>${esc(t('remove'))}</button></div></div><input type="file" id="rFile" accept="image/*" hidden><input type="file" id="rCam" accept="image/*" capture="environment" hidden></div>
@@ -1467,7 +1497,7 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       catI.value = v; catI.hidden = true;
       const sv = s.querySelector('#eSvc'); if (sv && /servic|entretien/i.test(v)) sv.checked = true;
     };
-    chipPick(s, 'ePm', 'm', v => { pm = v; });
+    chipPick(s, 'ePm', 'm', v => { if (pmName(pm) !== v) pm = pmName(e.pm) === v ? e.pm : v; });
     if (e.id) s.querySelector('#eDel').onclick = () => {
       const copy = Object.assign({}, items[e.id]), twin = copy.xfer && Object.values(items).find(x => x.kind === 'entry' && x.xfer === copy.xfer && x.id !== copy.id);
       if (twin && items[twin.book] && canModify(items[twin.book], twin)) {
@@ -1512,12 +1542,17 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
 }
 function entryView(e) {
   const b = items[e.book], vn = items[e.veh], can = canModify(b, e);
-  const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), e.pm || '—']];
+  const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), pmName(e.pm) || '—']];
   if (vn) rows.push([t('vehicle'), vn.name]);
   if (e.odo) rows.push([t('odometer'), showDist(e.odo, uOf(vn))]);
   if (e.byName) rows.push([t('added_by'), whoIs(b, e.by, e.byName)]);
   if (e.status) rows.push([t('status'), t('st_' + e.status)]);
-  openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px">${can ? '' : `<p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p>`}<div class="acts"><button data-close>${esc(t('close'))}</button>${can ? `<button class="primary" id="vEdit">✎ ${esc(t('edit_entry'))}</button>` : ''}</div>`, s => {
+  openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px">${can ? '' : `<p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p>`}<div class="acts"><button data-close>${esc(t('close'))}</button><button type="button" id="vShr">${esc(t('share'))}</button>${can ? `<button class="primary" id="vEdit">✎ ${esc(t('edit_entry'))}</button>` : ''}</div>`, s => {
+    s.querySelector('#vShr').onclick = async () => {
+      const txt = [b.name, dirLabel(b, e.dir) + ': ' + money(e.amt, b.currency)].concat(rows.filter(r => r[1] !== '—' && r[0] !== t('added_by')).map(r => r[0] + ': ' + r[1])).join('\n');
+      if (navigator.share) { try { await navigator.share({ text: txt }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    };
     const ed = s.querySelector('#vEdit'); if (ed) ed.onclick = () => entryForm(null, Object.assign({}, items[e.id] || e));
     if (e.hasReceipt) loadReceipt(b, e.id).then(d => { if (okImg(d)) { const i = s.querySelector('#vImg'); if (i) { i.src = d; i.hidden = false; } } });
   });
@@ -1682,14 +1717,14 @@ ${ds.length > 1 ? `<div class="chips seg" id="rcDir"><button type="button" data-
 <label class="f">${esc(t('amount'))} (${esc(b.currency)})<input id="rcAmt" inputmode="decimal" value="${r.amt ?? ''}" data-focus></label>
 <label class="f">${esc(t('remark'))}<input id="rcNote" value="${esc(r.note || '')}" placeholder="${esc(t('recurring_ph'))}"></label>
 <label class="f">${esc(t('category'))}<input id="rcCat" list="rcCatL" value="${esc(r.cat || '')}"></label><datalist id="rcCatL">${cats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-<div class="f">${esc(t('pay_mode'))}${chipsHtml('rcPm', pms, pm, 'm')}</div>
+<div class="f">${esc(t('pay_mode'))}${chipsHtml('rcPm', pms, pmName(pm), 'm')}</div>
 <div class="g2"><label class="f">${esc(t('repeats'))}<select id="rcEv">${opt('week', t('every_week'), r.every)}${opt('month', t('every_month'), r.every)}${opt('year', t('every_year'), r.every)}</select></label><label class="f">${esc(t(r.id ? 'next_date' : 'first_date'))}<input type="date" id="rcNext" value="${esc(r.next || today())}"></label></div>
 ${r.id ? `<label class="sw"><span>${esc(t('pause'))}</span><input type="checkbox" id="rcPause"${r.paused ? ' checked' : ''}></label>` : ''}
 <p class="note">${esc(t('recurring_how'))}</p><p class="err" id="rcErr"></p>
 <div class="acts">${r.id ? `<button type="button" class="danger" id="rcDel">${esc(t('delete'))}</button>` : ''}<button type="button" data-close>${esc(t('cancel'))}</button><button class="primary">${esc(t('save'))}</button></div></form>`, s => {
     const dd = s.querySelector('#rcDir');
     if (dd) dd.onclick = ev => { const c = ev.target.closest('[data-d]'); if (!c) return; dir = c.dataset.d; dd.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === c); x.classList.toggle('o', x === c && dir === 'out'); }); s.querySelector('#rcCatL').innerHTML = cats().map(c2 => `<option value="${esc(c2)}">`).join(''); };
-    chipPick(s, 'rcPm', 'm', v => { pm = v; });
+    chipPick(s, 'rcPm', 'm', v => { if (pmName(pm) !== v) pm = pmName(r.pm) === v ? r.pm : v; });
     if (r.id) s.querySelector('#rcDel').onclick = () => { closeSheet(); remove([r.id], t('log_recurring_del', { x: r.note || r.cat || '' })); toast(t('deleted')); };
     s.querySelector('#rcf').onsubmit = ev => {
       ev.preventDefault();
@@ -1788,7 +1823,7 @@ function exportPDF(id, a, z, label) {
   const f = list.filter(e => e.date >= a && e.date <= z), s = sums(f);
   let head, rows, cs, bal = open;
   const st = e => e.status === 'pending' ? ' (' + t('st_pending') + ')' : e.status === 'rejected' ? ' (' + t('st_rejected') + ')' : '';
-  const base = e => [fmtDate(e.date), (e.note || '') + st(e), e.cat || '', e.pm || ''];
+  const base = e => [fmtDate(e.date), (e.note || '') + st(e), e.cat || '', pmName(e.pm)];
   if (b.mode === 'mixed') {
     head = [t('date'), t('remark'), t('category'), t('pay_mode'), t('cash_in'), t('cash_out'), t('balance')];
     rows = [[fmtDate(a === '0000-01-01' ? (f[0] || {}).date || today() : a), t('opening_balance'), '', '', '', '', m(open)]].concat(f.map(e => { if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt; return base(e).concat([e.dir === 'in' ? m(e.amt) : '', e.dir === 'out' ? m(e.amt) : '', m(bal)]); }));
@@ -2371,7 +2406,7 @@ function exportCSV(id) {
   let bal = 0;
   for (const e of sorted(all('entry', id))) {
     if (counts(e)) bal += e.dir === 'in' ? e.amt : -e.amt;
-    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, e.pm, e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []).concat(hasPp ? [e.pp || ''] : []));
+    rows.push([e.date, e.time, dirLabel(b, e.dir), e.amt, b.currency, e.cat, pmName(e.pm), e.note].concat(b.vehicles ? [vn[e.veh] || '', e.odo ? Math.round(distOut(e.odo, uOf(items[e.veh]))) : '', e.odo ? dU(uOf(items[e.veh])) : '', e.qty ? +volOut(e.qty).toFixed(2) : ''] : []).concat(b.mode === 'mixed' ? [bal] : []).concat(b.cloud ? [e.status ? t('st_' + e.status) : '', e.byName || ''] : []).concat(hasPp ? [e.pp || ''] : []));
   }
   download(safeName(b.name) + ' ' + today() + '.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 }
@@ -2653,7 +2688,7 @@ function sample() {
   L0.push({ id: bid, kind: 'book', name: t('sample_name'), currency: S.currency, mode: 'mixed', vehicles: true, tpl: 'personal', archived: false, created: now, cats: { in: tp.in.slice(), out: tp.out.slice() } });
   L0.push({ id: vid, kind: 'vehicle', book: bid, name: 'Toyota Corolla 2012', plate: 'ABJ 123 XY', odo: 84200, start: 84200 });
   const sx = arr('sample');
-  sx.forEach((r, i) => L0.push({ id: uid() + i, kind: 'entry', book: bid, dir: r[1], amt: r[2], cat: r[3], note: r[4], date: addDays(r[0]), time: pad(8 + i % 10) + ':' + pad(i * 7 % 60), veh: r[5] || r[6] ? vid : '', odo: r[5] || null, qty: r[6] || null, svc: !!r[8], pm: payModes()[r[7]] || '', ts: now + i }));
+  sx.forEach((r, i) => L0.push({ id: uid() + i, kind: 'entry', book: bid, dir: r[1], amt: r[2], cat: r[3], note: r[4], date: addDays(r[0]), time: pad(8 + i % 10) + ':' + pad(i * 7 % 60), veh: r[5] || r[6] ? vid : '', odo: r[5] || null, qty: r[6] || null, svc: !!r[8], pm: payModes()[Math.min(r[7], 1)] || '', ts: now + i }));
   const pr = arr('presets');
   L0.push({ id: uid() + 'a', kind: 'rem', book: bid, veh: vid, title: pr[0][0], cat: pr[0][1], dueKm: 89980, everyKm: 5000 });
   L0.push({ id: uid() + 'b', kind: 'rem', book: bid, veh: vid, title: pr[1][0], cat: pr[1][1], dueDate: addDays(20), everyMonths: 12 });
@@ -2675,7 +2710,7 @@ function showIntro(i) {
 function openBook(id) {
   if (S.lastBook !== id) { S.lastBook = id; saveS(); }
   cur = id; sub = 'entries'; flt = Object.assign({}, F0); limit = 200; showAll = false;
-  $('#fQ').value = ''; $('#pEntries').classList.remove('srch'); $('#fFrom').value = ''; $('#fTo').value = '';
+  $('#fQ').value = ''; $('#pEntries').classList.remove('srch');
   push({ book: id });
   render(); scrollTo(0, 0);
 }
@@ -2702,6 +2737,9 @@ async function doInstall() { if (!installEvt) return; installEvt.prompt(); try {
 /* ---------- events ---------- */
 $('#back').onclick = () => history.back();
 $('#bmenu').onclick = () => { if (cur) bookMenu(cur, true); };
+$('#bPdf').onclick = () => { if (cur) pdfForm(cur); };
+$('#bShare').onclick = () => { if (cur) shareBook(cur); };
+$('#fBtn').onclick = filterSheet;
 $('#bnav').onclick = ev => { const b = ev.target.closest('[data-v]'); if (b && b.dataset.v === 'books' && view === 'books' && !$('#bkQ').hidden) return homeSearch(false); if (b && b.dataset.v !== view) { view = b.dataset.v; render(); scrollTo(0, 0); } };
 $('#addBook').onclick = () => bookForm();
 $('#demo').onclick = sample;
@@ -2739,10 +2777,6 @@ $('#vBooks').onclick = ev => {
 };
 $('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
-$('#fBox').onchange = ev => { const k = { fPer: 'per', fDir: 'dir', fCat: 'cat', fPm: 'pm', fVeh: 'veh' }[ev.target.id]; if (k) { flt[k] = ev.target.value; limit = 200; render(); } };
-$('#fFrom').onchange = ev => { flt.from = ev.target.value; render(); };
-$('#fTo').onchange = ev => { flt.to = ev.target.value; render(); };
-// keep the search box at the top of the screen, so the keyboard does not cover the entries it finds
 const fQTop = () => { if (document.activeElement === $('#fQ')) $('#fQ').scrollIntoView({ block: 'start' }); };
 $('#fQ').onfocus = () => { $('#pEntries').classList.add('srch'); fQTop(); setTimeout(fQTop, 350); };
 $('#fQ').onblur = () => { if (!flt.q) $('#pEntries').classList.remove('srch'); };

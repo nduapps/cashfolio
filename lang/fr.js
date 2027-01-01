@@ -117,11 +117,11 @@ window.STR_FR = {
   ],
   [
    "Comment voir les chiffres par jour ou par mois ?",
-   "En haut de l'écran Carnets, touchez Depuis le début, Cette semaine, Ce mois-ci ou Cette année. Dans un carnet, chaque date affiche les entrées et sorties du jour. Pour le mois dernier, trois mois ou vos propres dates, utilisez le filtre de période en haut du carnet."
+   "En haut de l'écran Carnets, touchez Depuis le début, Cette semaine, Ce mois-ci ou Cette année. Dans un carnet, touchez Voir le résumé pour voir aujourd'hui, cette semaine, ce mois et cette année. Pour le mois dernier, trois mois ou vos propres dates, touchez Filtrer."
   ],
   [
    "Comment partager un carnet ?",
-   "Connectez-vous dans Compte et synchronisation. Sur le carnet, touchez ⋮, choisissez Mettre dans le cloud, puis Membres et partage. Touchez Inviter un éditeur si la personne peut ajouter des opérations, ou Inviter un lecteur si elle peut seulement consulter, puis envoyez-lui le lien. Chaque lien sert à une seule personne, pendant 7 jours : créez-en un nouveau pour chaque personne."
+   "Connectez-vous dans Compte et synchronisation. Sur le carnet, touchez ⋮, choisissez Mettre dans le cloud, puis Membres et partage. Touchez Inviter un éditeur si la personne peut ajouter des opérations, ou Inviter un lecteur si elle peut seulement consulter, puis envoyez-lui le lien. Chaque lien sert à une seule personne, pendant 7 jours : créez-en un nouveau pour chaque personne. Dans le carnet, vous pouvez aussi toucher le bouton en forme de personne en haut."
   ],
   [
    "Comment fonctionnent les validations ?",
@@ -137,7 +137,7 @@ window.STR_FR = {
   ],
   [
    "Comment obtenir un relevé ?",
-   "Touchez ⋮ sur le carnet et choisissez Relevé PDF. Choisissez les dates, puis affichez l'aperçu, enregistrez-le dans Téléchargements ou partagez-le par WhatsApp ou e-mail. Pour un fichier tableur, touchez ⋮, puis Excel et CSV, puis Exporter en CSV."
+   "Touchez ⋮ sur le carnet et choisissez Relevé PDF. Choisissez les dates, puis affichez l'aperçu, enregistrez-le dans Téléchargements ou partagez-le par WhatsApp ou e-mail. Pour un fichier tableur, touchez ⋮, puis Excel et CSV, puis Exporter en CSV. Dans un carnet, vous pouvez aussi toucher le bouton PDF en haut."
   ],
   [
    "Puis-je importer des opérations depuis Excel ou un relevé bancaire ?",
@@ -445,6 +445,11 @@ window.STR_FR = {
  "u_L": "Litres",
  "u_galUS": "Gallons (US)",
  "u_galUK": "Gallons (UK)",
+ "pay_online": "En ligne",
+ "filter": "Filtrer",
+ "clear_all": "Tout effacer",
+ "show_n": "Afficher {n} opérations",
+ "share_move": "Pour partager ce carnet, mettez-le d'abord dans le cloud. Vous pourrez toujours l'utiliser hors ligne.",
  "pay_modes_h": "Modes de paiement",
  "pay_modes_note": "Un par ligne. Le premier est celui par défaut.",
  "s_security": "Sécurité",

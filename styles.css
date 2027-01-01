@@ -67,7 +67,6 @@ main{padding-bottom:90px}
 .filters select{width:auto;flex:none;border-radius:99px}
 .rsel{padding-top:14px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-#fQ{margin-top:8px}
 .count{text-align:center;font-size:14px;color:var(--mute);margin:12px 0 0}
 .hid{display:flex;justify-content:center;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
 .day{font-size:14px;color:var(--mute);padding:18px 0 4px;font-weight:500}
@@ -196,7 +195,6 @@ main{padding-bottom:90px}
 #vBooks.srch .hero,#vBooks.srch #qAdd,#vBooks.srch #qPasteW,#vBooks.srch #hAlert,#vBooks.srch #addBook,#vBooks.srch #arch{display:none}
 #pEntries.srch{min-height:100vh}#fQ{scroll-margin-top:calc(72px + env(safe-area-inset-top))}
 .day{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.dtot{font-size:13px;font-weight:600;display:flex;gap:10px}
 
 
 /* settings: folding sections */
@@ -266,7 +264,7 @@ table.plans thead th:first-child{text-align:start}
 .amtw{display:flex;gap:6px;align-items:stretch}.amtw input{flex:1;min-width:0}
 .opk{flex:none;width:46px;border:1px solid var(--line);border-radius:12px;background:var(--mist);font-size:22px;font-weight:700;color:var(--gd);padding:0;cursor:pointer}
 .calc{margin:-6px 0 10px;font-size:15px;font-weight:600;color:var(--gd)}
-.sumbtn{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-top:14px;cursor:pointer}
+.sumbtn{background:none;color:#fff;border:0;padding:10px 0 10px 14px;margin:-10px 0;min-height:44px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;flex:none;max-width:60%}
 .sumtab{margin-top:10px;background:rgba(0,0,0,.14);border-radius:12px;padding:6px 10px;overflow-x:auto}
 .sumtab table{width:100%;border-collapse:collapse;font-size:14px;color:#fff}
 .sumtab th,.sumtab td{padding:7px 4px;text-align:end;white-space:nowrap}
@@ -307,3 +305,10 @@ table.plans thead th:first-child{text-align:start}
 .book.bk2 .sub{display:block;margin-top:3px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .book.bk2 .ic.pp{background:light-dark(#e8e9ff,#262a52);color:light-dark(#4f52d6,#a9acff)}
 @media (max-width:440px){.book.bk2{display:flex}.book.bk2 .ic{width:42px;height:42px}}
+.tt{flex:1;min-width:0}.tt small{display:block;font-size:12px;color:var(--mute);line-height:1.3}.tt small.off{color:var(--warn)}
+.top.inb .wrap{gap:2px;padding-top:6px;padding-bottom:6px}.top.inb h1{font-size:17px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.hb{border:0;background:none;color:var(--gd);width:42px;min-height:44px;padding:0;display:grid;place-items:center;flex:none}.hb[hidden]{display:none}
+.hb svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hb text{fill:currentColor;stroke:none;font:700 7.5px Inter,sans-serif}
+#vBook .hero .wrap{padding-top:12px;padding-bottom:14px}#vBook .big{margin:2px 0 10px}.htop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px}
+.srow{display:flex;gap:8px;margin-top:12px}.srow input{flex:1;min-width:0}.srow button{flex:none;display:flex;align-items:center;gap:6px;color:var(--gd);font-weight:600;border-radius:10px}.srow button.on{background:var(--g);border-color:var(--g);color:#fff}
+.ent .amt{text-align:end}.fsacts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 calc(12px + env(safe-area-inset-bottom))}

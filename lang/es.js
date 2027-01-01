@@ -117,11 +117,11 @@ window.STR_ES = {
   ],
   [
    "¿Cómo veo cifras diarias o mensuales?",
-   "Arriba en la pantalla Libros, toca Todo el tiempo, Esta semana, Este mes o Este año. Dentro de un libro, cada fecha muestra las entradas y salidas de ese día. Para el mes pasado, tres meses o tus propias fechas, usa el filtro de periodo arriba del libro."
+   "Arriba en la pantalla Libros, toca Todo el tiempo, Esta semana, Este mes o Este año. Dentro de un libro, toca Ver resumen para ver hoy, esta semana, este mes y este año. Para el mes pasado, tres meses o tus propias fechas, toca Filtrar."
   ],
   [
    "¿Cómo comparto un libro con otras personas?",
-   "Inicia sesión en Cuenta y sincronización. En el libro, toca ⋮, elige Mover a la nube y luego Miembros y compartir. Toca Invitar a un editor si la persona puede agregar registros, o Invitar a un lector si solo puede mirar, y envíale el enlace. Cada enlace sirve para una sola persona, durante 7 días, así que crea uno nuevo para cada persona."
+   "Inicia sesión en Cuenta y sincronización. En el libro, toca ⋮, elige Mover a la nube y luego Miembros y compartir. Toca Invitar a un editor si la persona puede agregar registros, o Invitar a un lector si solo puede mirar, y envíale el enlace. Cada enlace sirve para una sola persona, durante 7 días, así que crea uno nuevo para cada persona. Dentro del libro, también puedes tocar el botón de persona de arriba."
   ],
   [
    "¿Cómo funcionan las aprobaciones?",
@@ -137,7 +137,7 @@ window.STR_ES = {
   ],
   [
    "¿Cómo obtengo un estado de cuenta?",
-   "Toca ⋮ en el libro y elige Estado de cuenta PDF. Elige las fechas y luego obtén la vista previa, guárdalo en Descargas o compártelo por WhatsApp o correo. Para una hoja de cálculo, toca ⋮, luego Excel y CSV y Exportar CSV."
+   "Toca ⋮ en el libro y elige Estado de cuenta PDF. Elige las fechas y luego obtén la vista previa, guárdalo en Descargas o compártelo por WhatsApp o correo. Para una hoja de cálculo, toca ⋮, luego Excel y CSV y Exportar CSV. Dentro de un libro, también puedes tocar el botón PDF de arriba."
   ],
   [
    "¿Puedo traer registros desde Excel o un extracto bancario?",
@@ -445,6 +445,11 @@ window.STR_ES = {
  "u_L": "Litros",
  "u_galUS": "Galones (EE. UU.)",
  "u_galUK": "Galones (Reino Unido)",
+ "pay_online": "En línea",
+ "filter": "Filtrar",
+ "clear_all": "Quitar todo",
+ "show_n": "Mostrar {n} registros",
+ "share_move": "Para compartir este libro, primero muévelo a la nube. Podrás seguir usándolo sin conexión.",
  "pay_modes_h": "Formas de pago",
  "pay_modes_note": "Una por línea. La primera es la predeterminada.",
  "s_security": "Seguridad",

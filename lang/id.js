@@ -117,11 +117,11 @@ window.STR_ID = {
   ],
   [
    "Bagaimana melihat angka harian atau bulanan?",
-   "Di bagian atas layar Buku, ketuk Sepanjang waktu, Minggu ini, Bulan ini, atau Tahun ini. Di dalam buku, setiap tanggal menampilkan uang masuk dan keluar hari itu. Untuk bulan lalu, tiga bulan, atau tanggal pilihan Anda, gunakan filter periode di atas buku."
+   "Di bagian atas layar Buku, ketuk Sepanjang waktu, Minggu ini, Bulan ini, atau Tahun ini. Di dalam buku, ketuk Lihat ringkasan untuk melihat hari ini, minggu ini, bulan ini, dan tahun ini. Untuk bulan lalu, tiga bulan, atau tanggal pilihan sendiri, ketuk Filter."
   ],
   [
    "Bagaimana cara berbagi buku dengan orang lain?",
-   "Masuk di Akun dan sinkronisasi. Pada buku, ketuk ⋮, pilih Pindahkan ke cloud, lalu Anggota dan berbagi. Ketuk Undang editor untuk orang yang boleh menambah catatan, atau Undang penonton untuk yang hanya boleh melihat, lalu kirim tautannya. Setiap tautan berlaku untuk satu orang selama 7 hari, jadi buat yang baru untuk tiap orang."
+   "Masuk di Akun dan sinkronisasi. Pada buku, ketuk ⋮, pilih Pindahkan ke cloud, lalu Anggota dan berbagi. Ketuk Undang editor untuk orang yang boleh menambah catatan, atau Undang penonton untuk yang hanya boleh melihat, lalu kirim tautannya. Setiap tautan berlaku untuk satu orang selama 7 hari, jadi buat yang baru untuk tiap orang. Di dalam buku, Anda juga bisa mengetuk tombol orang di bagian atas."
   ],
   [
    "Bagaimana persetujuan bekerja?",
@@ -137,7 +137,7 @@ window.STR_ID = {
   ],
   [
    "Bagaimana cara mendapatkan laporan rekening?",
-   "Ketuk ⋮ pada buku dan pilih Laporan PDF. Pilih tanggalnya, lalu pratinjau, simpan ke Unduhan, atau bagikan lewat WhatsApp atau email. Untuk file spreadsheet, ketuk ⋮, lalu Excel dan CSV, lalu Ekspor CSV."
+   "Ketuk ⋮ pada buku dan pilih Laporan PDF. Pilih tanggalnya, lalu pratinjau, simpan ke Unduhan, atau bagikan lewat WhatsApp atau email. Untuk file spreadsheet, ketuk ⋮, lalu Excel dan CSV, lalu Ekspor CSV. Di dalam buku, Anda juga bisa mengetuk tombol PDF di bagian atas."
   ],
   [
    "Bisakah saya memasukkan catatan dari Excel atau mutasi bank?",
@@ -445,6 +445,11 @@ window.STR_ID = {
  "u_L": "Liter",
  "u_galUS": "Galon (AS)",
  "u_galUK": "Galon (Inggris)",
+ "pay_online": "Online",
+ "filter": "Filter",
+ "clear_all": "Hapus semua",
+ "show_n": "Tampilkan {n} catatan",
+ "share_move": "Untuk membagikan buku ini, pindahkan dulu ke cloud. Anda tetap bisa memakainya saat offline.",
  "pay_modes_h": "Cara bayar",
  "pay_modes_note": "Satu per baris. Yang pertama adalah bawaan.",
  "s_security": "Keamanan",
