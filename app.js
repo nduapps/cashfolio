@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.21.0';
+const VER = '4.22.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -114,7 +114,9 @@ const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)'
 // Inside the Google Play app, Premium is included free during launch (no payments are offered there).
 const playFree = () => !!S.android && C.PLAY_FREE !== false;
 let me = null, syncPending = false, cloudOn = false, cloudFail = false, joinCode = null;
-const counts = e => !e.status || e.status === 'approved';
+// the name the book holds for an account; the name written on a record is used only for people who have left
+const whoIs = (b, u, n) => { const x = u && Object.prototype.hasOwnProperty.call(b.names || {}, u) && b.names[u]; return typeof x === 'string' && x ? x : n || ''; };
+const counts = e => (!e.status || e.status === 'approved') && e.amt > 0;
 const roleOf = b => b && b.cloud ? (b.role || 'viewer') : 'owner';
 const isOwnerB = b => roleOf(b) === 'owner';
 const canEdit = b => roleOf(b) === 'owner' || roleOf(b) === 'editor';
@@ -222,34 +224,73 @@ const inTotal = b => !(S.noTotal || []).includes(b.id);
 const all = (kind, book) => Object.values(items).filter(x => x.kind === kind && (!book || x.book === book));
 const lastTs = b => { let m = 0; for (const x of Object.values(items)) if (x.kind === 'entry' && x.book === b && (x.upd || 0) > m) m = x.upd; return m; };
 const bookList = () => all('book').sort((a, b) => (lastTs(b.id) || b.created || 0) - (lastTs(a.id) || a.created || 0));
-function storageFail() { if (storageOK) { storageOK = false; toast(t('storage_fail')); } }
-function save(list, logText) {
-  const now = Date.now(), local = [], cloud = {};
+function storageFail() { showToast(t(storageOK ? 'phone_full' : 'storage_fail')); }
+// A change shows on the screen at once. If the phone cannot store it (most often because it is full), it is taken back
+// off the screen and the person is told, every time, and can try again. Messages such as "Entry saved" wait for the result.
+let saving = null, failed = [];
+function track(jobs) {
+  const r = Promise.all(saving ? [saving, ...jobs] : jobs).then(a => a.every(Boolean));
+  saving = r; r.then(() => { if (saving === r) saving = null; });
+  return r;
+}
+async function fromDisk(ids, prev) {
+  for (const id of ids) {
+    let d; try { d = await DB.get(id); } catch (e) { d = prev[id]; } // storage that cannot even be read: back to what was on the screen
+    if (d) items[id] = d; else delete items[id];
+  }
+  if (cur && !items[cur]) cur = null;
+  relist();
+}
+function notSaved(again) {
+  const s = $('#sheet');
+  if (!s.querySelector('#svT')) failed = [];
+  failed.push(again);
+  $('#toast').hidden = true;
+  openSheet(`<h2>${esc(t('save_stop_h'))}</h2><p>${esc(t('save_stop'))}</p><div class="acts"><button data-close>${esc(t('cancel'))}</button><button class="primary" id="svT">${esc(t('try_again'))}</button></div>`, x => {
+    x.querySelector('#svT').onclick = async () => { const f = failed; failed = []; closeSheet(); if ((await Promise.all(f.map(g => g()))).every(Boolean)) toast(t('saved')); };
+  });
+}
+// The cloud answers late or not at all when offline, so only a quick refusal by this phone holds a message back.
+function cloudJob(p, back, again) {
+  const r = Promise.resolve(p).then(ok => { if (ok !== false) return true; back(); if (cur && !items[cur]) cur = null; relist(); notSaved(again); return false; });
+  return Promise.race([r, new Promise(k => setTimeout(() => k(true), 250))]);
+}
+function save(list, logText, files) {
+  const now = Date.now(), local = [], cloud = {}, jobs = [], prev = {};
+  list = list.filter(o => (o.kind !== 'entry' && o.kind !== 'recur') || o.amt > 0);
+  const back = l => () => l.forEach(o => { if (items[o.id] !== o) return; if (!prev[o.id]) delete items[o.id]; else items[o.id] = prev[o.id]; });
   list.forEach(o => {
+    prev[o.id] = items[o.id];
     o.upd = now; items[o.id] = o;
     const bk = o.kind === 'book' ? o : items[o.book];
-    if (bk && bk.cloud && window.Cloud) { if (o.kind === 'book') Cloud.saveBook(o, logText); else (cloud[o.book] = cloud[o.book] || []).push(o); }
+    if (bk && bk.cloud && window.Cloud) { if (o.kind === 'book') jobs.push(cloudJob(Cloud.saveBook(o, logText), back([o]), () => save([o], logText))); else (cloud[o.book] = cloud[o.book] || []).push(o); }
     else local.push(o);
   });
-  for (const b in cloud) Cloud.saveItems(b, cloud[b], logText);
+  for (const b in cloud) jobs.push(cloudJob(Cloud.saveItems(b, cloud[b], logText), back(cloud[b]), () => save(cloud[b], logText)));
   render();
-  if (local.length) { DB.putMany(local).catch(storageFail); askPersist(); }
+  if (local.length) {
+    jobs.push(DB.putMany(local, files).then(() => true, async () => { await fromDisk(local.map(o => o.id), prev); notSaved(() => save(local, logText, files)); return false; }));
+    askPersist();
+  }
+  return track(jobs);
 }
-const put = (o, logText) => save([o], logText);
+const put = (o, logText, files) => save([o], logText, files);
 function remove(ids, logText) {
-  const local = [], cloud = {};
+  const local = [], pics = [], cloud = {}, jobs = [], prev = {};
   ids.forEach(id => {
     const o = items[id]; if (!o) return;
+    prev[id] = o;
     const bk = o.kind === 'book' ? o : items[o.book];
     if (bk && bk.cloud && o.kind !== 'book' && window.Cloud) {
       const c = cloud[o.book] = cloud[o.book] || { ids: [], rc: [] };
       c.ids.push(id); if (o.hasReceipt) c.rc.push(id);
-    } else { local.push(id); if (o.hasReceipt) DB.delFile(id).catch(() => { }); }
+    } else { local.push(id); if (o.hasReceipt) pics.push(id); }
     delete items[id];
   });
-  for (const b in cloud) Cloud.deleteItems(b, cloud[b].ids, cloud[b].rc, logText);
+  for (const b in cloud) { const l = cloud[b].ids; jobs.push(cloudJob(Cloud.deleteItems(b, l, cloud[b].rc, logText), () => l.forEach(id => { if (!items[id]) items[id] = prev[id]; }), () => remove(l, logText))); }
   render();
-  if (local.length) DB.delMany(local).catch(storageFail);
+  if (local.length) jobs.push(DB.delMany(local, pics).then(() => true, async () => { await fromDisk(local, prev); notSaved(() => remove(local, logText)); return false; }));
+  return track(jobs);
 }
 function saveS() { DB.setMeta('settings', S).catch(storageFail); }
 async function askPersist() {
@@ -801,7 +842,7 @@ function renderEntries(b, f, balMap, total, hiddenN) {
   const dayLine = dt => { const x = dayT[dt]; if (!x) return ''; const p = []; if (ds.includes('in') && x.i) p.push(`<span class="in">+${money(x.i, b.currency)}</span>`); if (ds.includes('out') && x.o) p.push(`<span class="out">−${money(x.o, b.currency)}</span>`); return p.length ? `<span class="dtot">${p.join(' ')}</span>` : ''; };
   for (const e of desc.slice(0, limit)) {
     if (e.date !== d) { d = e.date; h += `<div class="day"><span>${esc(fmtDate(d))}</span>${dayLine(d)}</div>`; }
-    const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: e.byName })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
+    const meta = [tm(e.time), shared(b) && e.byName ? esc(t('by_x', { n: whoIs(b, e.by, e.byName) })) : '', e.veh && vn[e.veh] ? esc(vn[e.veh]) : '', e.odo ? showDist(e.odo, uOf(items[e.veh])) : '', e.qty ? nf.format(+volOut(e.qty).toFixed(2)) + ' ' + vU() : ''].filter(Boolean).join(' · ');
     h += `<div class="ent" data-e="${esc(e.id)}" role="button" tabindex="0"><div>${e.status === 'pending' ? `<span class="tag pend">${esc(t('st_pending'))}</span>` : e.status === 'rejected' ? `<span class="tag rej">${esc(t('st_rejected'))}</span>` : ''}${e.hasReceipt ? `<span class="tag c2">${esc(t('receipt'))}</span>` : ''}${e.rid ? `<span class="tag c2">${esc(t('repeat_tag'))}</span>` : ''}${e.xfer ? `<span class="tag c2">${esc(t('transfer'))}</span>` : ''}${e.bf ? `<span class="tag c2">${esc(t('cf_tag'))}</span>` : ''}${e.pm ? `<span class="tag">${esc(e.pm)}</span>` : ''}${e.cat ? `<span class="tag c2">${esc(e.cat)}</span>` : ''}${e.pp ? `<span class="tag pp">👤 ${esc(e.pp)}</span>` : ''}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="bal">${b.mode === 'mixed' ? esc(t('balance')) + ': ' + money(balMap[e.id], b.currency) : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }
   if (desc.length > limit) h += `<div class="tools"><button id="more">${esc(t('show_more'))}</button></div>`;
@@ -1030,6 +1071,10 @@ function ask(msg, yes, fn) {
 }
 let tt;
 function toast(msg, act, fn) {
+  if (saving) { saving.then(ok => { if (ok) showToast(msg, act, fn); }); return; }
+  showToast(msg, act, fn);
+}
+function showToast(msg, act, fn) {
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button id="tAct">${esc(act)}</button>` : ''}`;
   el.hidden = false;
@@ -1303,8 +1348,7 @@ async function compressImage(file) {
   } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
 }
 async function loadReceipt(b, id) { try { return b.cloud ? await Cloud.getReceipt(b.id, id) : await DB.getFile(id); } catch (e) { return null; } }
-function storeReceipt(b, id, data) { if (b.cloud) Cloud.saveReceipt(b.id, id, data); else DB.putFile(id, data).catch(storageFail); }
-function dropReceipt(b, id) { if (b.cloud) Cloud.deleteReceipt(b.id, id); else DB.delFile(id).catch(() => { }); }
+function storeReceipt(b, id, data) { Promise.resolve(Cloud.saveReceipt(b.id, id, data)).then(ok => { if (ok === false) notSaved(() => { storeReceipt(b, id, data); return true; }); }); }
 function showImage(d) { if (!okImg(d)) return; openSheet(`<h2>${esc(t('receipt'))}</h2><img src="${d}" alt="${esc(t('receipt'))}" style="width:100%;border-radius:12px"><div class="acts"><button data-close>${esc(t('close'))}</button></div>`); }
 
 // remarks used before (this book first, then other books), newest first, with the category last used with each
@@ -1327,7 +1371,7 @@ function entryForm(dir, e, pre) {
   const both = ds.length > 1 || !ds.includes(dir);
   const reviewing = own && b.cloud && e.status === 'pending';
   openSheet(`<form id="ef" novalidate><h2>${esc(e.id ? t('edit_entry') : dirLabel(b, dir))}</h2>
-${reviewing ? `<div class="alert"><span>${esc(t('review_note', { n: e.byName || t('member') }))}</span></div><div class="acts" style="justify-content:stretch;margin-bottom:12px"><button type="button" class="danger" id="eRej">${esc(t('reject'))}</button><button type="button" class="primary" id="eApp">${esc(t('approve'))}</button></div>` : ''}
+${reviewing ? `<div class="alert"><span>${esc(t('review_note', { n: whoIs(b, e.by, e.byName) || t('member') }))}</span></div><div class="acts" style="justify-content:stretch;margin-bottom:12px"><button type="button" class="danger" id="eRej">${esc(t('reject'))}</button><button type="button" class="primary" id="eApp">${esc(t('approve'))}</button></div>` : ''}
 ${e.status === 'rejected' ? `<div class="alert"><span>${esc(t('rejected_note'))}</span></div>` : ''}
 ${both ? `<div class="chips seg"><button type="button" data-dir="in" class="${dir === 'in' ? 'on' : ''}">${esc(dirLabel(b, 'in'))}</button><button type="button" data-dir="out" class="${dir === 'out' ? 'on o' : ''}">${esc(dirLabel(b, 'out'))}</button></div>` : ''}
 <label class="f">${esc(t('amount'))} (${esc(b.currency)})<span class="amtw"><input id="eAmt" inputmode="decimal" autocomplete="off" value="${e.amt ?? ''}" placeholder="0" data-focus><button type="button" class="opk" data-op="+" aria-label="${esc(t('calc_add'))}">+</button><button type="button" class="opk" data-op="-" aria-label="${esc(t('calc_sub'))}">−</button></span></label>
@@ -1451,12 +1495,14 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       }
       const logKey = forced === 'approved' ? 'log_approved' : forced === 'rejected' ? 'log_rejected' : e.id ? 'log_edited' : 'log_added';
       closeSheet();
-      put(rec, t(logKey, { x: entryDesc(b, rec) }));
-      if (rData) storeReceipt(b, rec.id, rData);
-      else if (rDrop && e.hasReceipt) dropReceipt(b, rec.id);
-      setTimeout(() => budgetWarn(b, rec), 1200);
+      // on the phone, the photo is stored together with the entry, so there is never one without the other
+      const pic = rData || (rDrop && e.hasReceipt ? null : undefined);
+      const done = put(rec, t(logKey, { x: entryDesc(b, rec) }), b.cloud || pic === undefined ? null : { [rec.id]: pic });
+      if (b.cloud && pic) done.then(ok => { if (ok) storeReceipt(b, rec.id, pic); });
+      else if (b.cloud && pic === null) Cloud.deleteReceipt(b.id, rec.id);
+      done.then(ok => { if (ok) setTimeout(() => budgetWarn(b, rec), 1200); });
       toast(t(forced === 'approved' ? 'approved_t' : forced === 'rejected' ? 'rejected_t' : rec.status === 'pending' ? 'sent_approval' : e.id ? 'entry_updated' : again ? 'saved_next' : 'entry_saved'));
-      if (again) setTimeout(() => entryForm(rec.dir, null, { date: rec.date, pm: rec.pm, veh: rec.veh || undefined }), 60);
+      if (again) done.then(ok => { if (ok) setTimeout(() => entryForm(rec.dir, null, { date: rec.date, pm: rec.pm, veh: rec.veh || undefined }), 60); });
     };
     s.querySelector('#ef').onsubmit = ev => { ev.preventDefault(); finish(''); };
     const ag = s.querySelector('#eAgain'); if (ag) ag.onclick = () => finish('', true);
@@ -1469,7 +1515,7 @@ function entryView(e) {
   const rows = [[t('date'), fmtDate(e.date) + (e.time ? ' · ' + tm(e.time) : '')], [t('remark'), e.note || '—'], [t('category'), e.cat || '—'], [t('pay_mode'), e.pm || '—']];
   if (vn) rows.push([t('vehicle'), vn.name]);
   if (e.odo) rows.push([t('odometer'), showDist(e.odo, uOf(vn))]);
-  if (e.byName) rows.push([t('added_by'), e.byName]);
+  if (e.byName) rows.push([t('added_by'), whoIs(b, e.by, e.byName)]);
   if (e.status) rows.push([t('status'), t('st_' + e.status)]);
   openSheet(`<h2>${esc(dirLabel(b, e.dir))}</h2><p class="amt ${e.dir}" style="font-size:30px;margin:0 0 10px">${money(e.amt, b.currency)}</p>${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span style="flex:none;text-align:right">${esc(v)}</span></div>`).join('')}<img id="vImg" alt="" hidden style="width:100%;border-radius:12px;margin-top:12px">${can ? '' : `<p class="note">${esc(t(roleOf(b) === 'viewer' ? 'view_only' : 'not_yours'))}</p>`}<div class="acts"><button data-close>${esc(t('close'))}</button>${can ? `<button class="primary" id="vEdit">✎ ${esc(t('edit_entry'))}</button>` : ''}</div>`, s => {
     const ed = s.querySelector('#vEdit'); if (ed) ed.onclick = () => entryForm(null, Object.assign({}, items[e.id] || e));
@@ -1599,6 +1645,7 @@ function runRecurring() {
   for (const r of all('recur')) {
     const b = items[r.book];
     if (!b || b.archived || !canEdit(b) || r.paused || !r.next || r.next > td) continue;
+    if (!(r.amt > 0)) continue;
     if (b.cloud && !(r.by ? r.by === (me && me.uid) : isOwnerB(b))) continue; // only the person who set it up adds the entries
     const o = Object.assign({}, r); let n = 0;
     while (o.next <= td && n < 36) {
@@ -1700,8 +1747,8 @@ function transferForm(fromId) {
       const inE = { id: uid(), kind: 'entry', book: to.id, dir: 'in', amt: rec, date, time: tm0, cat, pm: '', note: t('transfer_from', { b: from.name }) + (note ? ' · ' + note : ''), xfer: x, xbook: from.id, ts: Date.now() + 1 };
       [[from, outE], [to, inE]].forEach(([bk, e]) => { if (bk.cloud) e.status = !isOwnerB(bk) && needsApproval(bk, e) ? 'pending' : ''; });
       closeSheet();
-      save([outE], t('log_added', { x: entryDesc(from, outE) }));
-      save([inE], t('log_added', { x: entryDesc(to, inE) }));
+      if (!from.cloud && !to.cloud) save([outE, inE]); // both halves together
+      else { save([outE], t('log_added', { x: entryDesc(from, outE) })); save([inE], t('log_added', { x: entryDesc(to, inE) })); }
       toast(t('transfer_done', { b: to.name }));
     };
   });
@@ -1861,7 +1908,7 @@ function previewPDF(file, title) {
     try {
       await loadScript('vendor/pdfview.js');
       const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'vendor/pdfview.worker.js';
-      const pdf = await lib.getDocument({ data: new Uint8Array(await file.blob.arrayBuffer()) }).promise;
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.blob.arrayBuffer()), isEvalSupported: false }).promise;
       if (!box.isConnected) return;
       box.innerHTML = `<p class="note pvtip">${esc(t('tap_zoom'))}</p>`;
       const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.max(box.clientWidth, 280);
@@ -1880,16 +1927,23 @@ function previewPDF(file, title) {
 /* ---------- Phase 3: delete account ---------- */
 function deleteAccountForm() {
   const word = t('delete_word');
-  const owned = all('book').filter(b => b.cloud && isOwnerB(b)), others = all('book').filter(b => b.cloud && !isOwnerB(b));
-  openSheet(`<form id="daf" novalidate><h2>${esc(t('delete_account'))}</h2><p>${esc(t('delete_account_text', { o: owned.length, s: others.length }))}</p><label class="f">${esc(t('type_word', { w: word }))}<input id="daW" autocomplete="off" data-focus></label><p class="err" id="daErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary" style="background:#c9302c;border-color:#c9302c">${esc(t('delete_account'))}</button></div></form>`, s => {
+  const mine = () => { const l = all('book').filter(b => b.cloud); return [l.filter(isOwnerB), l.filter(b => !isOwnerB(b))]; };
+  const [owned, others] = mine(), pw = Cloud.hasPassword();
+  openSheet(`<form id="daf" novalidate><h2>${esc(t('delete_account'))}</h2><p>${esc(t('delete_account_text', { o: owned.length, s: others.length }))}</p><label class="f">${esc(t('type_word', { w: word }))}<input id="daW" autocomplete="off" data-focus></label>${pw ? `<label class="f">${esc(t('your_password'))}<input id="daP" type="password" autocomplete="current-password"></label>` : ''}<p class="note">${esc(t(pw ? 'del_fresh_pw' : 'del_fresh_google'))}</p><p class="err" id="daErr"></p><div class="acts"><button type="button" data-close>${esc(t('cancel'))}</button><button class="primary" style="background:#c9302c;border-color:#c9302c">${esc(t('delete_account'))}</button></div></form>`, s => {
     s.querySelector('#daf').onsubmit = async ev => {
       ev.preventDefault();
       const err = m => { s.querySelector('#daErr').textContent = m; };
       if (val(s, 'daW').toUpperCase() !== word.toUpperCase()) return err(t('type_word', { w: word }));
       if (!navigator.onLine) return err(t('need_online'));
-      err(t('please_wait'));
-      try { await Cloud.deleteAccount(owned.map(b => b.id), others.map(b => b.id), t('log_left')); location.reload(); }
-      catch (e) { err((e && /requires-recent-login/.test(e.code || '')) ? t('err_recent_login') : cloudErr(e)); }
+      const btn = s.querySelector('#daf .primary'); if (btn.disabled) return;
+      if (pw && !s.querySelector('#daP').value) return err(t('your_password'));
+      btn.disabled = true; err(t('please_wait'));
+      // a fresh sign-in comes first: without it Firebase would refuse the last step, after the books had gone
+      try { await Cloud.fresh(pw ? s.querySelector('#daP').value : null); }
+      catch (e) { btn.disabled = false; err(/user-mismatch/.test((e && e.code) || '') ? t('err_other_account') : cloudErr(e)); return; }
+      const [o, x] = mine();
+      try { await Cloud.deleteAccount([...new Set([...o.map(b => b.id), ...moving])], x.map(b => b.id), t('log_left')); location.reload(); }
+      catch (e) { btn.disabled = false; err(t('del_stop') + ' ' + cloudErr(e)); }
     };
   });
 }
@@ -2047,7 +2101,7 @@ function activitySheet(id) {
   openSheet(`<h2>${esc(t('activity'))}</h2><p class="note">${esc(b.name)}</p><div id="aList"><p class="note">${esc(t('loading'))}</p></div><div class="acts"><button data-close>${esc(t('close'))}</button></div>`, async s => {
     try {
       const l = await Cloud.getLog(id), el = s.querySelector('#aList'); if (!el) return;
-      el.innerHTML = l.length ? l.map(x => `<div class="row"><span>${esc(x.text)}<small>${esc(x.name || '')} · ${esc(ago(x.at))}</small></span></div>`).join('') : `<p class="note">${esc(t('no_activity'))}</p>`;
+      el.innerHTML = l.length ? l.map(x => `<div class="row"><span>${esc(x.text)}<small>${esc(whoIs(b, x.uid, x.name))} · ${esc(ago(x.at))}</small></span></div>`).join('') : `<p class="note">${esc(t('no_activity'))}</p>`;
     } catch (e) { const el = s.querySelector('#aList'); if (el) el.innerHTML = `<p class="err">${esc(cloudErr(e))}</p>`; }
   });
 }
@@ -2533,7 +2587,7 @@ ${both ? `<label class="f"><span>${esc(t('imp_pos'))}</span><select id="iPos"><o
           return rec;
         });
         closeSheet();
-        for (let i = 0; i < recs.length; i += 400) save(recs.slice(i, i + 400), i ? '' : t('imp_done', { n: recs.length }));
+        if (!b.cloud) save(recs); else for (let i = 0; i < recs.length; i += 400) save(recs.slice(i, i + 400), i ? '' : t('imp_done', { n: recs.length }));
         const ids = recs.map(r => r.id);
         toast(t('imp_done', { n: recs.length }), t('undo'), () => { for (let i = 0; i < ids.length; i += 400) remove(ids.slice(i, i + 400), i ? '' : t('imp_undone', { n: ids.length })); });
       };
@@ -2564,19 +2618,19 @@ async function restore(ev) {
     const src = Array.isArray(d.items) ? d.items : Object.values(d.items || {});
     const list = src.filter(x => x && x.id && x.kind && !items[x.id]).map(x => { const o = Object.assign({}, x); ['cloud', 'role', 'members', 'memberUids', 'owner', 'names', 'joinCode', 'approval', 'moving', 'invEpoch'].forEach(k => delete o[k]); return tidy(o); });
     const pics = d.receipts && typeof d.receipts === 'object' ? d.receipts : {};
+    if (list.length) { try { await DB.putMany(list); } catch (e) { storageFail(); return; } }
     list.forEach(o => items[o.id] = o);
-    if (list.length) await DB.putMany(list);
     // photos: for the records just added, and for records already here whose photo is missing (never over an existing photo)
-    let got = 0, miss = 0;
+    let got = 0, miss = 0, full = false;
     const fresh = new Set(list.map(o => o.id));
     for (const x of src) {
       const e = x && items[x.id]; if (!e || e.kind !== 'entry' || !e.hasReceipt || (items[e.book] || {}).cloud) continue;
       if (okImg(await DB.getFile(e.id).catch(() => null))) continue;
       const p = Object.prototype.hasOwnProperty.call(pics, e.id) ? pics[e.id] : null;
-      if (okImg(p)) { await DB.putFile(e.id, p); got++; } else if (fresh.has(e.id)) miss++;
+      if (okImg(p)) { try { await DB.putFile(e.id, p); got++; } catch (x) { miss++; full = true; } } else if (fresh.has(e.id)) miss++;
     }
-    if (!list.length && !got) { toast(t('restore_none')); return; }
-    relist(); toast([list.length ? t('restore_done', { n: list.length }) : '', got ? t('photos_restored', { n: got }) : '', miss ? t('photos_missing', { n: miss }) : ''].filter(Boolean).join('. '));
+    if (!list.length && !got && !full) { toast(t('restore_none')); return; }
+    relist(); toast([list.length ? t('restore_done', { n: list.length }) : '', got ? t('photos_restored', { n: got }) : '', miss ? t('photos_missing', { n: miss }) : '', full ? t('phone_full') : ''].filter(Boolean).join('. '));
   } catch (e) { toast(t('restore_bad')); }
 }
 function eraseForm(forgot) {

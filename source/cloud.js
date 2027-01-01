@@ -1,7 +1,7 @@
 /* CashFolio cloud layer (Phase 2). Built into cloud.bundle.js with esbuild.
    Uses Firebase Authentication and Cloud Firestore on the free Spark plan. */
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, reauthenticateWithPopup, reauthenticateWithCredential, signInWithPopup, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where,
   onSnapshot, writeBatch, getDoc, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, serverTimestamp, orderBy, limit,
@@ -18,6 +18,9 @@ const clean = o => JSON.parse(JSON.stringify(o));
 const meName = () => user ? (user.displayName || (user.email || '').split('@')[0] || 'Member') : '';
 const info = u => u ? { uid: u.uid, name: meName(), email: u.email || '' } : null;
 const fail = e => emit('error', e);
+// A write goes into a queue on this phone first. Firestore answers "unavailable" only when the phone could not store it
+// there (it is full), so nothing was kept: the app is told with false. Every other refusal is reported as usual.
+const kept = p => p.then(() => true, e => { if (e && e.code === 'unavailable') return false; fail(e); return true; });
 
 onAuthStateChanged(auth, u => {
   user = u; authKnown = true; stopAll();
@@ -114,6 +117,14 @@ window.Cloud = {
     user = c.user; lastAuth = info(c.user); emit('auth', lastAuth);
   },
   reset: e => sendPasswordResetEmail(auth, e),
+  hasPassword: () => !!auth.currentUser && auth.currentUser.providerData.some(p => p.providerId === 'password'),
+  // signs the same person in again, which Firebase needs before it deletes an account
+  fresh(pw) {
+    const u = auth.currentUser;
+    if (pw != null) return reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, pw));
+    const g = new GoogleAuthProvider(); if (u.email) g.setCustomParameters({ login_hint: u.email });
+    return reauthenticateWithPopup(u, g);
+  },
   // true when nothing on this phone is still waiting to reach the cloud
   async allSent(ms) {
     let tm;
@@ -182,25 +193,25 @@ window.Cloud = {
     const batch = writeBatch(db);
     list.forEach(o => batch.set(doc(db, 'books', b, 'items', o.id), itemData(b, o)));
     if (text) batch.set(logRef(b), logData(text, b));
-    return batch.commit().catch(fail);
+    return kept(batch.commit());
   },
   deleteItems(b, ids, receiptIds, text) {
     const batch = writeBatch(db);
     ids.forEach(id => batch.delete(doc(db, 'books', b, 'items', id)));
     (receiptIds || []).forEach(id => batch.delete(doc(db, 'books', b, 'receipts', id)));
     if (text) batch.set(logRef(b), logData(text, b));
-    return batch.commit().catch(fail);
+    return kept(batch.commit());
   },
   saveBook(book, text) {
     const batch = writeBatch(db);
     batch.update(doc(db, 'books', book.id), bookData(book));
     if (text) batch.set(logRef(book.id), logData(text, book.id));
-    return batch.commit().catch(fail);
+    return kept(batch.commit());
   },
   async deleteBook(b) {
     for (const sub of ['items', 'receipts', 'log', 'joins']) {
       let s;
-      try { s = await getDocs(collection(db, 'books', b, sub)); } catch (e) { if (sub === 'joins') continue; throw e; }
+      try { s = await getDocsFromServer(collection(db, 'books', b, sub)); } catch (e) { if (sub === 'joins') continue; throw e; }
       for (let i = 0; i < s.docs.length; i += 400) {
         const batch = writeBatch(db);
         s.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
@@ -251,13 +262,13 @@ window.Cloud = {
   },
 
   // receipts (compressed photos, stored in Firestore)
-  saveReceipt: (b, id, data) => setDoc(doc(db, 'books', b, 'receipts', id), { data, by: user.uid, at: Date.now() }).catch(fail),
+  saveReceipt: (b, id, data) => kept(setDoc(doc(db, 'books', b, 'receipts', id), { data, by: user.uid, at: Date.now() })),
   deleteReceipt: (b, id) => deleteDoc(doc(db, 'books', b, 'receipts', id)).catch(fail),
   async getReceipt(b, id) { const s = await getDoc(doc(db, 'books', b, 'receipts', id)); return s.exists() ? s.data().data : null; },
 
   async getLog(b) {
     const s = await getDocs(query(collection(db, 'books', b, 'log'), orderBy('at', 'desc'), limit(100)));
-    return s.docs.map(d => { const x = d.data(); return { text: x.text, name: x.name, at: x.at ? x.at.toMillis() : Date.now() }; });
+    return s.docs.map(d => { const x = d.data(); return { text: x.text, name: x.name, uid: x.uid, at: x.at ? x.at.toMillis() : Date.now() }; });
   }
 };
 window.dispatchEvent(new Event('cloud-ready'));

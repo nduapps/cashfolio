@@ -11,6 +11,38 @@ service cloud.firestore {
     function isMember(b) { return role(b) in ['owner', 'editor', 'viewer']; }
     function membersInSync(d) { return d.memberUids.toSet() == d.members.keys().toSet(); }
 
+    // Names: nobody may write under the name another member of the book uses.
+    function ownName(b, n) {
+      let all = bookDoc(b).get('names', {});
+      return n is string && n.size() <= 200 && (n == all.get(request.auth.uid, '') || !(n in all.values()));
+    }
+    function small(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
+
+    // What a book may hold, and how much of it.
+    function bookOk(d, changed) {
+      return changed.hasOnly(['id', 'kind', 'cloud', 'role', 'name', 'currency', 'mode', 'vehicles', 'cats', 'budget', 'catBudgets', 'approval', 'archived', 'tpl', 'created', 'goal', 'upd',
+          'owner', 'members', 'memberUids', 'names', 'joinCode', 'moving', 'invEpoch'])
+        && d.name is string && d.name.size() <= 500
+        && d.currency is string && d.currency.matches('^[A-Z]{3}$')
+        && d.memberUids.size() <= 200
+        && (!('cats' in d) || (d.cats.get('in', []).join('').size() <= 20000 && d.cats.get('out', []).join('').size() <= 20000))
+        && (!('catBudgets' in d) || d.catBudgets.keys().join('').size() <= 20000);
+    }
+
+    // What an entry, vehicle, reminder or recurring entry may hold.
+    function itemOk(d, changed) {
+      return changed.hasOnly(['id', 'kind', 'book', 'by', 'byName', 'upd', 'ts', 'status', 'dir', 'amt', 'date', 'time', 'note', 'cat', 'pm', 'pp', 'veh', 'odo', 'qty', 'svc',
+          'hasReceipt', 'xfer', 'xbook', 'rid', 'bf', 'imp', 'name', 'plate', 'unit', 'start', 'sd', 'reads', 'title', 'dueDate', 'dueKm', 'everyKm', 'everyMonths', 'every', 'next', 'day', 'paused'])
+        && d.kind in ['entry', 'vehicle', 'rem', 'recur']
+        && small(d, 'note', 20000) && small(d, 'cat', 1000) && small(d, 'pm', 1000) && small(d, 'pp', 1000)
+        && small(d, 'name', 1000) && small(d, 'plate', 1000) && small(d, 'title', 2000) && small(d, 'byName', 200)
+        && (!('reads' in d) || d.reads.size() <= 400);
+    }
+    // Members who are not the owner: real amounts only, so the approval limit always counts.
+    function amountOk(d) {
+      return !(d.kind in ['entry', 'recur']) || (d.amt is number && d.amt > 0 && d.dir in ['in', 'out']);
+    }
+
     // Books: only members can see a book. Only the owner changes settings or members.
     match /books/{b} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
@@ -19,7 +51,8 @@ service cloud.firestore {
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members.keys().hasOnly([request.auth.uid])
         && request.resource.data.members[request.auth.uid] == 'owner'
-        && request.resource.data.memberUids == [request.auth.uid];
+        && request.resource.data.memberUids == [request.auth.uid]
+        && bookOk(request.resource.data, request.resource.data.keys().toSet());
 
       allow update: if signedIn() && (ownerUpdate() || leaving() || joining(b));
 
@@ -30,7 +63,8 @@ service cloud.firestore {
           && request.resource.data.owner == resource.data.owner
           && request.resource.data.members.get(resource.data.owner, null) == 'owner'
           && request.resource.data.members.values().hasOnly(['owner', 'editor', 'viewer'])
-          && membersInSync(request.resource.data);
+          && membersInSync(request.resource.data)
+          && bookOk(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
       }
       function leaving() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
@@ -41,17 +75,33 @@ service cloud.firestore {
           && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
           && membersInSync(request.resource.data);
       }
+      // Joining: the invite must be open, made for this book as it is now, and used up by this person in the same step.
       function joining(b) {
-        let inv = get(/databases/$(database)/documents/invites/$(request.resource.data.joinCode)).data;
+        let code = getAfter(/databases/$(database)/documents/books/$(b)/joins/$(request.auth.uid)).data.code;
+        let inv = get(/databases/$(database)/documents/invites/$(code)).data;
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         return inv.book == b
           && inv.expires > request.time
+          && !('usedBy' in inv)
+          && inv.epoch == resource.data.get('invEpoch', 0)
+          && getAfter(/databases/$(database)/documents/invites/$(code)).data.usedBy == request.auth.uid
           && !(request.auth.uid in resource.data.memberUids)
-          && changed.hasOnly(['members', 'memberUids', 'names', 'joinCode', 'upd'])
+          && changed.hasOnly(['members', 'memberUids', 'names', 'upd'])
           && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.members[request.auth.uid] == inv.role
           && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.names[request.auth.uid] is string
+          && request.resource.data.names[request.auth.uid].size() <= 200
           && membersInSync(request.resource.data);
+      }
+
+      // Which link each person used, for the rules to check while someone joins. Other members cannot read it.
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['code', 'at'])
+          && request.resource.data.code is string && request.resource.data.code.size() <= 60;
+        allow list: if isOwner(b);
+        allow delete: if isOwner(b);
       }
 
       // Entries, vehicles and reminders
@@ -61,12 +111,19 @@ service cloud.firestore {
         allow create: if canWrite(b)
           && request.resource.data.book == b
           && request.resource.data.by == request.auth.uid
-          && (isOwner(b) || statusOk(b, request.resource.data));
+          && itemOk(request.resource.data, request.resource.data.keys().toSet())
+          && (isOwner(b) || (amountOk(request.resource.data)
+               && statusOk(b, request.resource.data)
+               && ownName(b, request.resource.data.get('byName', ''))));
 
         allow update: if canWrite(b)
           && request.resource.data.book == b
+          && itemOk(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
           && (isOwner(b) || (
                request.resource.data.by == resource.data.by
+               && request.resource.data.kind == resource.data.kind
+               && (!('byName' in resource.data) || request.resource.data.get('byName', '') == resource.data.byName)
+               && amountOk(request.resource.data)
                && (resource.data.kind in ['vehicle', 'rem']
                    || (resource.data.by == request.auth.uid && resource.data.get('status', '') in ['', 'pending']))
                && statusOk(b, request.resource.data)));
@@ -79,7 +136,11 @@ service cloud.firestore {
       // Activity log: members add lines; nobody can change them; the owner can clear them when deleting the book.
       match /log/{id} {
         allow read: if isMember(b);
-        allow create: if isMember(b) && request.resource.data.uid == request.auth.uid;
+        allow create: if isMember(b) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['at', 'uid', 'name', 'text'])
+          && request.resource.data.at == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300
+          && ownName(b, request.resource.data.name);
         allow delete: if isOwner(b);
       }
 
@@ -88,6 +149,7 @@ service cloud.firestore {
         allow read: if isMember(b);
         allow create, update: if canWrite(b)
           && request.resource.data.by == request.auth.uid
+          && request.resource.data.keys().hasOnly(['data', 'by', 'at'])
           && request.resource.data.data is string
           && request.resource.data.data.size() < 400000;
         allow delete: if isOwner(b) || (canWrite(b) && resource.data.by == request.auth.uid);
@@ -105,13 +167,22 @@ service cloud.firestore {
     }
 
     // Invite links: anyone signed in who has the code can read it; only the book owner creates them.
+    // Each link lets in one person. Removing a member raises the book's invEpoch, which cancels every open link.
     match /invites/{code} {
       allow get: if signedIn();
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.role in ['editor', 'viewer']
+        && request.resource.data.keys().hasOnly(['book', 'bookName', 'role', 'epoch', 'by', 'byName', 'expires', 'created'])
+        && request.resource.data.epoch == bookDoc(request.resource.data.book).get('invEpoch', 0)
+        && request.resource.data.expires < request.time + duration.value(9, 'd')
+        && small(request.resource.data, 'bookName', 500) && small(request.resource.data, 'byName', 200)
         && get(/databases/$(database)/documents/books/$(request.resource.data.book)).data.members.get(request.auth.uid, null) == 'owner';
+      allow update: if signedIn() && !('usedBy' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid && request.resource.data.usedAt == request.time
+        && getAfter(/databases/$(database)/documents/books/$(resource.data.book)).data.members.get(request.auth.uid, null) == resource.data.role;
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
     }
   }
