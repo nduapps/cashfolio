@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.24.0';
+const VER = '4.25.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -563,7 +563,9 @@ function renderBooks() {
       return `<li class="grp${open ? ' open' : ''}"><div class="gh" data-gtog="${grpIdx(g)}" role="button" tabindex="0" aria-expanded="${open}"><span class="chev" aria-hidden="true">›</span><span class="gnm"><b>${esc(g)}</b><small>${esc(t(mem.length === 1 ? 'grp_books_1' : 'grp_books_n', { n: mem.length }))}${esc(tot)} · ${esc(t('all_time'))}</small></span><button class="dots" data-gmenu="${grpIdx(g)}" aria-label="${esc(t('grp_options'))}">⋮</button></div>
 ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">${money(m.i, r.main)}</b></div><div><span>${esc(t('money_out'))}</span><b class="out">${money(m.o, r.main)}</b></div><div><span>${esc(t('balance'))}</span><b class="${m.n < 0 ? 'out' : 'in'}">${money(m.n, r.main)}</b></div></div>${others}` : ''}</li>` + (open ? mem.map(b => row(b).replace('<li class="book bk2">', '<li class="book bk2 ing">')).join('') : '');
     };
-    $('#books').innerHTML = gs.map(ghead).join('') + (gs.length && shownA.some(b => !grpOf(b)) ? `<li class="glbl">${esc(t('grp_other'))}</li>` : '') + shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))).map(row).join('');
+    // with two or more groups, one line shows or hides them all; the choice is remembered on this phone
+    const many = gs.length > 1, gOpen = !many || !S.grpHide;
+    $('#books').innerHTML = (many ? `<li class="gall"><div class="rech" id="grpT" role="button" tabindex="0" aria-expanded="${gOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('grp_all', { n: nf.format(gs.length) }))}</b></div></li>` : '') + (gOpen ? gs.map(ghead).join('') : '') + (gs.length && shownA.some(b => !grpOf(b)) ? `<li class="glbl">${esc(t('grp_other'))}</li>` : '') + shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))).map(row).join('');
   }
   $('#hEmpty').hidden = bl.length > 0;
   // quick add and recent transactions
@@ -2796,6 +2798,7 @@ $('#vBooks').onclick = ev => {
   if (ev.target.closest('#hLoan')) return loansHome();
   // recent transactions: folded or open, remembered on this phone; opening brings the list into view above the bottom bar
   if (ev.target.closest('#recT')) { S.recOpen = !S.recOpen; saveS(); render(); $('#recT').focus({ preventScroll: true }); if (S.recOpen) [...document.querySelectorAll('#hRecent .ent')].pop().scrollIntoView({ block: 'nearest' }); return; }
+  if (ev.target.closest('#grpT')) { S.grpHide = !S.grpHide; saveS(); render(); $('#grpT').focus({ preventScroll: true }); return; }
   const re = ev.target.closest('[data-re]');
   if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
@@ -2809,7 +2812,7 @@ $('#vBooks').onclick = ev => {
   else if (ev.target.id === 'instBtn2') doInstall();
   else if (ev.target.id === 'iosOk') { S.iosHintOff = true; saveS(); render(); }
 };
-$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
+$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT,#grpT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
 const fQTop = () => { if (document.activeElement === $('#fQ')) $('#fQ').scrollIntoView({ block: 'start' }); };
 $('#fQ').onfocus = () => { $('#pEntries').classList.add('srch'); fQTop(); setTimeout(fQTop, 350); };

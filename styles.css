@@ -187,8 +187,8 @@ main{padding-bottom:90px}
 .pick button small{color:var(--mute);font-size:13px}
 .pick button.last{border-color:var(--g);border-width:2px}
 .bkbar{display:flex;align-items:center;gap:8px;margin:14px 0 4px}
-.bkbar b{flex:1;font-size:17px;color:var(--mute);font-weight:600}
-.bkbar select{width:auto;padding:8px 10px;font-size:15px}
+.bkbar b{flex:1 0 min-content;font-size:17px;color:var(--mute);font-weight:600}
+.bkbar select{width:auto;flex:0 1 auto;min-width:0;padding:8px 10px;font-size:15px}
 .ib{border:0;background:none;color:var(--gd,inherit);padding:6px;display:flex;align-items:center;cursor:pointer}
 #bkQ{margin:6px 0 2px}
 /* while searching on the home screen: only the search box and what it finds, so the keyboard does not cover the results */
@@ -317,3 +317,4 @@ table.plans thead th:first-child{text-align:start}
 .toth{font-size:16px;margin:18px 0 2px}.tgl{margin:0;border-bottom:1px solid var(--line)}.tgl span{min-width:0;overflow-wrap:anywhere}
 .tgl input{appearance:none;-webkit-appearance:none;flex:none;min-height:0;padding:0;border:0;border-radius:99px;background:light-dark(#8a958f,#5d6b64);position:relative;cursor:pointer}.tgl input:checked{background:var(--g)}
 .tgl input::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;inset-inline-start:3px}.tgl input:checked::after{inset-inline-start:23px}
+.gall{list-style:none}.gall .rech{margin:6px 0 0}

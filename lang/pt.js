@@ -113,7 +113,7 @@ window.STR_PT = {
   ],
   [
    "Como vejo os totais de alguns livros juntos, como todos os meus bancos?",
-   "Toque em ⋮ em um livro, depois em Mais opções, depois em Adicionar a um grupo, e digite um nome como Bancos. Faça o mesmo com os outros livros. O grupo aparece na tela Livros com as entradas, saídas e o saldo somados. Toque no ⋮ do grupo para ver o relatório, gerar um único extrato em PDF ou deixar de contar esses livros nos totais gerais."
+   "Toque em ⋮ em um livro, depois em Mais opções, depois em Adicionar a um grupo, e digite um nome como Bancos. Faça o mesmo com os outros livros. O grupo aparece na tela Livros com as entradas, saídas e o saldo somados. Toque no ⋮ do grupo para ver o relatório, gerar um único extrato em PDF ou deixar de contar esses livros nos totais gerais. Com dois ou mais grupos, toque em Grupos de livros, acima deles, para ocultar ou mostrar todos."
   ],
   [
    "Como vejo os valores por dia ou por mês?",
@@ -459,6 +459,7 @@ window.STR_PT = {
  "tot_arch": "Livros arquivados nunca são contados.",
  "n_of_t": "{n} de {t}",
  "tot_n": "{n} de {t} livros contados",
+ "grp_all": "Grupos de livros ({n})",
  "pay_modes_h": "Formas de pagamento",
  "pay_modes_note": "Uma por linha. A primeira é a padrão.",
  "s_security": "Segurança",
