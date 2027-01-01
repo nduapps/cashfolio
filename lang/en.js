@@ -198,6 +198,7 @@ window.STR_EN = {
   s_units: 'Vehicle units', distance: 'Distance (default for new vehicles)', u_km: 'Kilometres', u_mi: 'Miles', fuel_unit: 'Fuel',
   u_L: 'Litres', u_galUS: 'Gallons (US)', u_galUK: 'Gallons (UK)',
   pay_online: "Online", filter: "Filter", clear_all: "Clear all", show_n: "Show {n} entries", share_move: "To share this book, first move it to the cloud. You can still use it offline.",
+  imp_after: "After import, {l}: {x}", imp_fill: "{n} entries already in this book will get their payment mode",
   pay_modes_h: 'Payment modes', pay_modes_note: 'One per line. The first one is the default.',
   s_security: 'Security', pin_lock: 'PIN lock', pin_on: 'On. The app locks when opened and after a minute away.', pin_off: 'Off',
   set_pin: 'Set PIN', change_pin: 'Change PIN', turn_off_pin: 'Turn off PIN', current_pin: 'Current PIN',

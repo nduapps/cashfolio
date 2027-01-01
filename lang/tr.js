@@ -450,6 +450,8 @@ window.STR_TR = {
  "clear_all": "Tümünü temizle",
  "show_n": "{n} kaydı göster",
  "share_move": "Bu defteri paylaşmak için önce buluta taşıyın. Çevrimdışı kullanmaya devam edebilirsiniz.",
+ "imp_after": "İçe aktarma sonrası, {l}: {x}",
+ "imp_fill": "Bu defterde zaten olan {n} kayda ödeme şekli eklenecek",
  "pay_modes_h": "Ödeme şekilleri",
  "pay_modes_note": "Her satıra bir tane. İlki varsayılandır.",
  "s_security": "Güvenlik",

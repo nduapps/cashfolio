@@ -450,6 +450,8 @@ window.STR_ID = {
  "clear_all": "Hapus semua",
  "show_n": "Tampilkan {n} catatan",
  "share_move": "Untuk membagikan buku ini, pindahkan dulu ke cloud. Anda tetap bisa memakainya saat offline.",
+ "imp_after": "Setelah impor, {l}: {x}",
+ "imp_fill": "{n} catatan yang sudah ada di buku ini akan diisi cara bayarnya",
  "pay_modes_h": "Cara bayar",
  "pay_modes_note": "Satu per baris. Yang pertama adalah bawaan.",
  "s_security": "Keamanan",

@@ -450,6 +450,8 @@ window.STR_FR = {
  "clear_all": "Tout effacer",
  "show_n": "Afficher {n} opérations",
  "share_move": "Pour partager ce carnet, mettez-le d'abord dans le cloud. Vous pourrez toujours l'utiliser hors ligne.",
+ "imp_after": "Après l'import, {l} : {x}",
+ "imp_fill": "{n} opérations déjà dans ce carnet recevront leur mode de paiement",
  "pay_modes_h": "Modes de paiement",
  "pay_modes_note": "Un par ligne. Le premier est celui par défaut.",
  "s_security": "Sécurité",

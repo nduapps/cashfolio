@@ -450,6 +450,8 @@ window.STR_SW = {
  "clear_all": "Futa vyote",
  "show_n": "Onyesha maingizo {n}",
  "share_move": "Ili kushiriki kitabu hiki, kwanza kihamishie kwenye wingu. Bado unaweza kukitumia bila mtandao.",
+ "imp_after": "Baada ya kuingiza, {l}: {x}",
+ "imp_fill": "Maingizo {n} yaliyo tayari kwenye kitabu hiki yatawekewa njia ya malipo",
  "pay_modes_h": "Njia za malipo",
  "pay_modes_note": "Moja kwa kila mstari. Ya kwanza ndiyo ya msingi.",
  "s_security": "Usalama",

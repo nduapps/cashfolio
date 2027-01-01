@@ -450,6 +450,8 @@ window.STR_DE = {
  "clear_all": "Alle löschen",
  "show_n": "{n} Buchungen anzeigen",
  "share_move": "Um dieses Buch zu teilen, verschiebe es zuerst in die Cloud. Du kannst es weiterhin offline nutzen.",
+ "imp_after": "Nach dem Import, {l}: {x}",
+ "imp_fill": "{n} Buchungen, die schon in diesem Buch sind, erhalten ihre Zahlungsart",
  "pay_modes_h": "Zahlungsarten",
  "pay_modes_note": "Eine pro Zeile. Die erste ist Standard.",
  "s_security": "Sicherheit",

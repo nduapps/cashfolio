@@ -450,6 +450,8 @@ window.STR_PT = {
  "clear_all": "Limpar tudo",
  "show_n": "Mostrar {n} lançamentos",
  "share_move": "Para compartilhar este livro, primeiro mova-o para a nuvem. Você ainda poderá usá-lo off-line.",
+ "imp_after": "Depois de importar, {l}: {x}",
+ "imp_fill": "{n} lançamentos que já estão neste livro receberão a forma de pagamento",
  "pay_modes_h": "Formas de pagamento",
  "pay_modes_note": "Uma por linha. A primeira é a padrão.",
  "s_security": "Segurança",

@@ -450,6 +450,8 @@ window.STR_ES = {
  "clear_all": "Quitar todo",
  "show_n": "Mostrar {n} registros",
  "share_move": "Para compartir este libro, primero muévelo a la nube. Podrás seguir usándolo sin conexión.",
+ "imp_after": "Después de importar, {l}: {x}",
+ "imp_fill": "{n} movimientos que ya están en este libro recibirán su forma de pago",
  "pay_modes_h": "Formas de pago",
  "pay_modes_note": "Una por línea. La primera es la predeterminada.",
  "s_security": "Seguridad",

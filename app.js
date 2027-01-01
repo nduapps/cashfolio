@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.23.0';
+const VER = '4.23.1';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -2541,8 +2541,8 @@ function importForm(id) {
       const want = {
         date: [/date|dt\b|value date|trans.*date|posted|day/i, t('date')], time: [/^time$|hour/i, t('time')],
         amt: [/^amount$|^amt$|value|^sum$|naira|ngn|total/i, t('amount')], typ: [/type|in.?out|dr.?cr|direction|kind/i, t('entry_type')],
-        in: [/credit|deposit|money in|income|inflow|^in$|^cr$/i, t('cash_in')], out: [/debit|withdraw|money out|expense|spent|outflow|^out$|^dr$/i, t('cash_out')],
-        cat: [/categor|head|class|group/i, t('category')], pm: [/pay.*(mode|method)|method|channel/i, t('pay_mode')],
+        in: [/credit|deposit|(money|cash).?in$|income|inflow|^in$|^cr$/i, t('cash_in')], out: [/debit|withdraw|(money|cash).?out$|expense|spent|outflow|^out$|^dr$/i, t('cash_out')],
+        cat: [/categor|head|class|group/i, t('category')], pm: [/^mode$|pay.*(mode|method)|mode of pay|method|channel/i, t('pay_mode')],
         note: [/remark|desc|narration|detail|note|memo|particular|purpose|item|reference/i, t('remark')]
       };
       const guess = {}, used = new Set();
@@ -2568,13 +2568,16 @@ ${both ? `<label class="f"><span>${esc(t('imp_pos'))}</span><select id="iPos"><o
 <div id="iR" class="note"></div><div class="acts col"><button class="primary" id="iGo" disabled></button></div>`;
       if (both) s.querySelector('#iPos').value = 'out';
       const go = s.querySelector('#iGo'), rep = s.querySelector('#iR');
-      let ready = [];
+      let ready = [], fill = [];
       const build = () => {
         const m = {}; s.querySelectorAll('[data-m]').forEach(el => { if (el.value !== '') m[el.dataset.m] = +el.value; });
         const head = s.querySelector('#iH').checked, dayF = s.querySelector('#iD').value === '1', posEl = s.querySelector('#iPos'), posDir = posEl ? posEl.value : dirs[0];
-        ready = [];
+        ready = []; fill = [];
         if (m.date == null || (m.amt == null && m.in == null && m.out == null)) { rep.textContent = t('imp_need'); go.disabled = true; go.textContent = t('imp_go', { n: 0 }); return; }
-        const have = new Set(all('entry', id).map(e => [e.date, e.dir, Math.round(e.amt * 100), (e.note || '').trim().toLowerCase()].join('|')));
+        // entries that were in the book before this import; each one can answer for one row of the file, so rows that look alike are all kept
+        const have = {}, rk = (d, r, a, n) => [d, r, Math.round(a * 100), String(n || '').trim().toLowerCase()].join('|'), list = [];
+        all('entry', id).forEach(e => { const k = rk(e.date, e.dir, e.amt, e.note); (have[k] = have[k] || []).push(e); });
+        const took = (x, i) => { const l = have[x.key], e = l.splice(i, 1)[0]; x.old = true; dup++; if (x.pm && !e.pm && canModify(b, e)) fill.push([e.id, x.pm]); };
         const outRe = new RegExp('^(?:out|debit|dr|d|expense|exp|withdrawal|payment|spent|-|' + [t('cash_out'), t('expense')].map(x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'i');
         let skip = 0, dup = 0, extra = 0;
         rows.slice(head ? 1 : 0).forEach(r => {
@@ -2595,36 +2598,41 @@ ${both ? `<label class="f"><span>${esc(t('imp_pos'))}</span><select id="iPos"><o
           if (!date || !(amt > 0) || !dir || !dirs.includes(dir)) { skip++; return; }
           amt = Math.round(amt * 100) / 100;
           const note = m.note != null ? String(r[m.note] ?? '').trim().slice(0, 200) : '';
-          const key = [date, dir, Math.round(amt * 100), note.toLowerCase()].join('|');
-          if (have.has(key)) { dup++; return; }
-          have.add(key);
-          if (ready.length >= IMP_MAX) { extra++; return; }
           let cat = m.cat != null ? String(r[m.cat] ?? '').trim().slice(0, 60) : '';
           if (!cat && note) cat = guessCat(note, catsOf(b, dir), b.id, dir);
-          ready.push({ dir, amt, date, time: m.time != null ? impTime(r[m.time]) : '', note, cat, pm: m.pm != null ? String(r[m.pm] ?? '').trim().slice(0, 40) : '' });
+          list.push({ key: rk(date, dir, amt, note), dir, amt, date, time: m.time != null ? impTime(r[m.time]) : '', note, cat, pm: m.pm != null ? String(r[m.pm] ?? '').trim().slice(0, 40) : '' });
         });
+        // the same time first, then any time
+        for (const same of [true, false]) list.forEach(x => { if (x.old || !have[x.key]) return; const i = have[x.key].findIndex(e => !same || (e.time || '') === x.time); if (i >= 0) took(x, i); });
+        list.forEach(x => { if (x.old) return; if (ready.length >= IMP_MAX) extra++; else ready.push(x); });
         const si = ready.filter(x => x.dir === 'in').reduce((a, x) => a + x.amt, 0), so = ready.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
         const lines = [t('imp_ready', { n: ready.length })];
         if (ready.length) lines.push((dirs.includes('in') ? dirLabel(b, 'in') + ': ' + money(si, b.currency) : '') + (dirs.length > 1 ? ' · ' : '') + (dirs.includes('out') ? dirLabel(b, 'out') + ': ' + money(so, b.currency) : ''));
+        if (ready.length) { const hl = headline(b, modeEntries(b).concat(ready)); lines.push(t('imp_after', { l: t(hl.k), x: money(hl.v, b.currency) })); }
+        if (fill.length) lines.push(t('imp_fill', { n: fill.length }));
         if (skip) lines.push(t('imp_skip', { n: skip }));
         if (dup) lines.push(t('imp_dup', { n: dup }));
         if (extra) lines.push(t('imp_max', { n: IMP_MAX }));
         rep.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('') + (ready.length ? `<ul class="list ipv">${ready.slice(0, 4).map(x => `<li class="ent"><div class="note">${esc(x.note || x.cat || t('no_remark'))}</div><div class="amt ${x.dir}">${x.dir === 'in' ? '+' : '−'}${money(x.amt, b.currency)}</div><div class="meta">${esc(fmtDate(x.date))}${x.cat ? ' · ' + esc(x.cat) : ''}</div></li>`).join('')}</ul>` : '');
-        go.disabled = !ready.length; go.textContent = t('imp_go', { n: ready.length });
+        go.disabled = !ready.length && !fill.length; go.textContent = ready.length || !fill.length ? t('imp_go', { n: ready.length }) : t('save');
       };
       s.querySelector('#iM').onchange = build;
       build();
       go.onclick = () => {
-        if (!ready.length) return;
+        build(); // the book may have changed since the preview
+        if (!ready.length && !fill.length) return;
         const base = Date.now(), recs = ready.map((x, i) => {
           const rec = { id: uid() + i.toString(36), kind: 'entry', book: id, dir: x.dir, amt: x.amt, date: x.date, time: x.time, note: x.note, cat: x.cat, pm: x.pm, ts: base + i, imp: 1 };
           if (b.cloud) rec.status = '';
           return rec;
         });
         closeSheet();
-        if (!b.cloud) save(recs); else for (let i = 0; i < recs.length; i += 400) save(recs.slice(i, i + 400), i ? '' : t('imp_done', { n: recs.length }));
+        const fills = fill.filter(([k]) => items[k]).map(([k, pm]) => Object.assign({}, items[k], { pm })), list = recs.concat(fills), said = recs.length ? t('imp_done', { n: recs.length }) : t('imp_fill', { n: fills.length });
+        if (!b.cloud) save(list); else for (let i = 0; i < list.length; i += 400) save(list.slice(i, i + 400), i ? '' : said);
         const ids = recs.map(r => r.id);
-        toast(t('imp_done', { n: recs.length }), t('undo'), () => { for (let i = 0; i < ids.length; i += 400) remove(ids.slice(i, i + 400), i ? '' : t('imp_undone', { n: ids.length })); });
+        toast(said, t('undo'), () => {
+          const back = fills.filter(e => items[e.id] && items[e.id].pm === e.pm).map(e => Object.assign({}, items[e.id], { pm: '' })); for (let i = 0; i < back.length; i += 400) save(back.slice(i, i + 400), '');
+          for (let i = 0; i < ids.length; i += 400) remove(ids.slice(i, i + 400), i ? '' : t('imp_undone', { n: ids.length })); });
       };
     }
   });

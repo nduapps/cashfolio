@@ -450,6 +450,8 @@ window.STR_ZH = {
  "clear_all": "全部清除",
  "show_n": "显示 {n} 条",
  "share_move": "要共享此账本，请先将其移到云端。离线时仍可使用。",
+ "imp_after": "导入后，{l}：{x}",
+ "imp_fill": "将为此账本中已有的 {n} 条记录补上付款方式",
  "pay_modes_h": "付款方式",
  "pay_modes_note": "每行一个。第一个为默认。",
  "s_security": "安全",
