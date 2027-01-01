@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.27.0';
+const VER = '4.28.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -221,9 +221,32 @@ function tidy(o) {
 
 /* ---------- data ---------- */
 const inTotal = b => !(S.noTotal || []).includes(b.id);
-const all = (kind, book) => Object.values(items).filter(x => x.kind === kind && (!book || x.book === book));
-const lastTs = b => { let m = 0; for (const x of Object.values(items)) if (x.kind === 'entry' && x.book === b && (x.upd || 0) > m) m = x.upd; return m; };
-const bookList = () => all('book').sort((a, b) => (lastTs(b.id) || b.created || 0) - (lastTs(a.id) || a.created || 0));
+// While a screen is being drawn nothing changes, so the records are sorted by book once and looked up, not searched again each time.
+let ix = null;
+function quick(f) {
+  if (ix) return f();
+  ix = { kind: new Map(), book: new Map() };
+  for (const x of Object.values(items)) {
+    const k = ix.kind.get(x.kind); if (k) k.push(x); else ix.kind.set(x.kind, [x]);
+    if (x.book) { const n = x.kind + ' ' + x.book, l = ix.book.get(n); if (l) l.push(x); else ix.book.set(n, [x]); }
+  }
+  try { return f(); } finally { ix = null; }
+}
+const all = (kind, book) => ix ? ((book ? ix.book.get(kind + ' ' + book) : ix.kind.get(kind)) || []).slice() : Object.values(items).filter(x => x.kind === kind && (!book || x.book === book));
+// when each book last had an entry added or changed
+function lastAll() {
+  if (ix && ix.last) return ix.last;
+  const m = {}; all('entry').forEach(x => { if ((x.upd || 0) > (m[x.book] || 0)) m[x.book] = x.upd; });
+  if (ix) ix.last = m;
+  return m;
+}
+const lastTs = b => lastAll()[b] || 0;
+function bookList() {
+  if (ix && ix.list) return ix.list.slice();
+  const last = lastAll(), l = all('book').sort((a, b) => (last[b.id] || b.created || 0) - (last[a.id] || a.created || 0));
+  if (ix) ix.list = l.slice();
+  return l;
+}
 function storageFail() { showToast(t(storageOK ? 'phone_full' : 'storage_fail')); }
 // A change shows on the screen at once. If the phone cannot store it (most often because it is full), it is taken back
 // off the screen and the person is told, every time, and can try again. Messages such as "Entry saved" wait for the result.
@@ -307,7 +330,17 @@ function catsOf(b, d) {
   return [...new Set(c.filter(Boolean))];
 }
 const ekey = e => e.date + ' ' + (e.time || '00:00') + ' ' + String(e.ts || 0).padStart(15, '0');
-const sorted = l => l.slice().sort((a, b) => ekey(a).localeCompare(ekey(b)));
+const sorted = l => l.map(e => [ekey(e), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]);
+// the newest n entries, newest first, without putting all the others in order
+function newest(l, n) {
+  const top = [];
+  for (const e of l) {
+    const k = ekey(e); if (top.length === n && k <= top[n - 1][0]) continue;
+    let i = top.length; while (i && top[i - 1][0] < k) i--;
+    top.splice(i, 0, [k, e]); if (top.length > n) top.pop();
+  }
+  return top.map(x => x[1]);
+}
 const sums = l => { let i = 0, o = 0, f = 0; l.forEach(e => { if (!counts(e)) return; if (e.bf) f += e.dir === 'in' ? e.amt : -e.amt; else if (e.dir === 'in') i += e.amt; else o += e.amt; }); return { i, o, n: i - o + f }; };
 const modeEntries = b => all('entry', b.id).filter(e => dirsOf(b).includes(e.dir));
 function headline(b, l) {
@@ -487,7 +520,8 @@ function status() {
 }
 let rT = 0;
 const soon = () => { cancelAnimationFrame(rT); rT = requestAnimationFrame(render); };
-function render() {
+function render() { quick(draw); }
+function draw() {
   status();
   if (cur && !items[cur]) cur = null;
   const inBook = !!cur;
@@ -579,11 +613,11 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
   $('#qPasteW').hidden = !qi.length && !qo.length; $('#qPaste').textContent = '📋 ' + t('paste_alert');
   const reRow = e => { const b = items[e.book]; return `<div class="ent" data-re="${esc(e.id)}" role="button" tabindex="0"><div class="note">${esc(e.note || e.cat || t('no_remark'))}</div><div class="amt ${e.dir}${counts(e) ? '' : ' muted'}">${e.dir === 'in' ? '+' : '−'}${money(e.amt, b.currency)}</div><div class="meta">${esc(b.name)} · ${esc(fmtDate(e.date))}</div></div>`; };
   // searching: entries from every book that is not archived, newest first
-  const hit = finder(q), found = q ? all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && dirsOf(b).includes(e.dir) && hit(e); }).sort((x, y) => ekey(y).localeCompare(ekey(x))) : [];
+  const hit = finder(q), found = q ? all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && dirsOf(b).includes(e.dir) && hit(e); }).map(e => [ekey(e), e]).sort((x, y) => x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0).map(x => x[1]) : [];
   $('#bkNone').hidden = !q || shownA.length > 0 || found.length > 0;
   $('#bkNone').textContent = t('no_found', { q });
   if (!$('#bkQ').hidden && !$('#bkBar').hidden) { $('#hRecent').innerHTML = found.length ? `<div class="bkbar"><b>${esc(t('entries'))}</b></div>` + (found.length > 50 ? `<p class="count">${esc(t('showing', { n: 50, t: nf.format(found.length) }))}</p>` : '') + found.slice(0, 50).map(reRow).join('') : ''; return; }
-  const td0 = today(), rec = all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }).sort((x, y) => ekey(y).localeCompare(ekey(x))).slice(0, 5);
+  const td0 = today(), rec = newest(all('entry').filter(e => { const b = items[e.book]; return b && !b.archived && !e.bf && e.status !== 'rejected' && e.date <= td0; }), 5);
   $('#hRecent').innerHTML = loanHomeHtml() + (rec.length ? `<div class="rech" id="recT" role="button" tabindex="0" aria-expanded="${!!S.recOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('recent'))}</b></div>` + (S.recOpen ? rec.map(reRow).join('') : '') : '');
   $('#arch').innerHTML = arch.length ? `<div class="tools"><button id="archT">${esc(t(showArch ? 'hide_archived' : 'show_archived', { n: arch.length }))}</button></div>${showArch ? `<ul class="list">${srt(arch.filter(match)).map(row).join('')}</ul>` : ''}` : '';
 }
@@ -2796,7 +2830,7 @@ $('#bkSrch').onclick = () => homeSearch($('#bkQ').hidden);
 $('#bkQ').oninput = ev => { bkQ = ev.target.value; render(); scrollTo(0, 0); };
 $('#vBooks').onclick = ev => {
   const pr = ev.target.closest('[data-per]');
-  if (pr) { S.homePer = pr.dataset.per; saveS(); renderBooks(); return; }
+  if (pr) { S.homePer = pr.dataset.per; saveS(); quick(renderBooks); return; }
   if (ev.target.closest('#qIn')) return quickAdd('in');
   if (ev.target.closest('#qOut')) return quickAdd('out');
   if (ev.target.closest('#qPaste')) return pasteAlertHome();
@@ -2851,7 +2885,7 @@ $('#rBody').onclick = ev => {
 $('#scrim').onclick = ev => { if (ev.target.id === 'scrim' || ev.target.closest('[data-close]')) closeSheet(); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetOpen) closeSheet(); });
 addEventListener('online', () => { status(); if (view === 'settings' && !cur) relist(); }); addEventListener('offline', () => { status(); if (view === 'settings' && !cur) relist(); });
-setInterval(() => { if (!cur && view === 'books') renderBooks(); }, 60000);
+setInterval(() => { if (!cur && view === 'books') quick(renderBooks); }, 60000);
 
 /* ---------- service worker (offline + updates) ---------- */
 // A new version shows a bar that stays until Reload is tapped. The app also checks for updates
