@@ -129,7 +129,7 @@ window.STR_ID = {
   ],
   [
    "Bagaimana agar sebuah buku tidak dihitung dalam total saya?",
-   "Di layar Buku, ketuk ⋮ di samping buku, lalu Opsi lainnya, dan pilih Jangan hitung di total keseluruhan. Pilih Hitung di total keseluruhan untuk mengembalikannya."
+   "Di layar Buku, ketuk ⋮ di samping buku, lalu Opsi lainnya, dan pilih Jangan hitung di total keseluruhan. Pilih Hitung di total keseluruhan untuk mengembalikannya. Untuk melihat semua buku dalam satu daftar, ketuk jumlah buku di panel hijau pada layar Buku."
   ],
   [
    "Bagaimana memulai tahun baru dengan saldo tahun lalu?",
@@ -452,6 +452,13 @@ window.STR_ID = {
  "share_move": "Untuk membagikan buku ini, pindahkan dulu ke cloud. Anda tetap bisa memakainya saat offline.",
  "imp_after": "Setelah impor, {l}: {x}",
  "imp_fill": "{n} catatan yang sudah ada di buku ini akan diisi cara bayarnya",
+ "tot_title": "Buku dalam total keseluruhan",
+ "tot_note": "Matikan sebuah buku agar tidak masuk total di bagian atas layar Buku.",
+ "tot_in": "Dihitung ({n})",
+ "tot_out": "Tidak dihitung ({n})",
+ "tot_arch": "Buku yang diarsipkan tidak pernah dihitung.",
+ "n_of_t": "{n} dari {t}",
+ "tot_n": "{n} dari {t} buku dihitung",
  "pay_modes_h": "Cara bayar",
  "pay_modes_note": "Satu per baris. Yang pertama adalah bawaan.",
  "s_security": "Keamanan",

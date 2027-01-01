@@ -129,7 +129,7 @@ window.STR_TR = {
   ],
   [
    "Bir defterin toplamlarıma sayılmasını nasıl engellerim?",
-   "Defterler ekranında defterin yanındaki ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine dokunun ve Genel toplama sayma'yı seçin. Geri almak için Genel toplama say'ı seçin."
+   "Defterler ekranında defterin yanındaki ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine dokunun ve Genel toplama sayma'yı seçin. Geri almak için Genel toplama say'ı seçin. Tüm defterlerinizi tek listede görmek için Defterler ekranındaki yeşil panelde defter sayısına dokunun."
   ],
   [
    "Yeni yıla geçen yılın bakiyesiyle nasıl başlarım?",
@@ -452,6 +452,13 @@ window.STR_TR = {
  "share_move": "Bu defteri paylaşmak için önce buluta taşıyın. Çevrimdışı kullanmaya devam edebilirsiniz.",
  "imp_after": "İçe aktarma sonrası, {l}: {x}",
  "imp_fill": "Bu defterde zaten olan {n} kayda ödeme şekli eklenecek",
+ "tot_title": "Genel toplamdaki defterler",
+ "tot_note": "Defterler ekranının üstündeki toplamlara katmamak için bir defteri kapatın.",
+ "tot_in": "Sayılan ({n})",
+ "tot_out": "Sayılmayan ({n})",
+ "tot_arch": "Arşivlenen defterler hiçbir zaman sayılmaz.",
+ "n_of_t": "{n} / {t}",
+ "tot_n": "{t} defterden {n} tanesi sayılıyor",
  "pay_modes_h": "Ödeme şekilleri",
  "pay_modes_note": "Her satıra bir tane. İlki varsayılandır.",
  "s_security": "Güvenlik",

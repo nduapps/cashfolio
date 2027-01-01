@@ -312,3 +312,8 @@ table.plans thead th:first-child{text-align:start}
 #vBook .hero .wrap{padding-top:12px;padding-bottom:14px}#vBook .big{margin:2px 0 10px}.htop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px}
 .srow{display:flex;gap:8px;margin-top:12px}.srow input{flex:1;min-width:0}.srow button{flex:none;display:flex;align-items:center;gap:6px;color:var(--gd);font-weight:600;border-radius:10px}.srow button.on{background:var(--g);border-color:var(--g);color:#fff}
 .ent .amt{text-align:end}.fsacts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
+#hBk{background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;min-height:44px;cursor:pointer}#hBk b::after{content:" ›"}#hBk:disabled{opacity:1;cursor:default}#hBk:disabled b::after{content:""}
+#hSkip{background:none;border:0;color:inherit;font:inherit;text-align:start;padding:10px 0;margin:-8px 0 -10px;min-height:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.toth{font-size:16px;margin:18px 0 2px}.tgl{margin:0;border-bottom:1px solid var(--line)}.tgl span{min-width:0;overflow-wrap:anywhere}
+.tgl input{appearance:none;-webkit-appearance:none;flex:none;min-height:0;padding:0;border:0;border-radius:99px;background:light-dark(#8a958f,#5d6b64);position:relative;cursor:pointer}.tgl input:checked{background:var(--g)}
+.tgl input::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;inset-inline-start:3px}.tgl input:checked::after{inset-inline-start:23px}

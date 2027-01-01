@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.23.1';
+const VER = '4.24.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -526,9 +526,10 @@ function renderBooks() {
   $('#hIn').textContent = money(m.i, main);
   $('#hOut').textContent = money(m.o, main);
   const cnt = act.filter(inTotal), skip = act.length - cnt.length;
-  $('#hN').textContent = cnt.length;
+  $('#hN').textContent = skip ? t('n_of_t', { n: nf.format(cnt.length), t: nf.format(act.length) }) : nf.format(cnt.length);
+  $('#hBk').disabled = !act.length;
   $('#hTtl').textContent = t(skip ? 'this_month_counted' : 'this_month_all');
-  $('#hOther').innerHTML = cs.filter(c => c !== main).map(c => `<span>${esc(c)}: ${esc(t('in_short'))} ${money(byC[c].i, c)} · ${esc(t('out_short'))} ${money(byC[c].o, c)}</span>`).join('') + (skip ? `<span>${esc(t(skip === 1 ? 'not_counted_1' : 'not_counted_n', { n: skip }))}</span>` : '');
+  $('#hOther').innerHTML = cs.filter(c => c !== main).map(c => `<span>${esc(c)}: ${esc(t('in_short'))} ${money(byC[c].i, c)} · ${esc(t('out_short'))} ${money(byC[c].o, c)}</span>`).join('') + (skip ? `<button type="button" id="hSkip">${esc(t(skip === 1 ? 'not_counted_1' : 'not_counted_n', { n: skip }))}</button>` : '');
   let al = '';
   const due = dueRems();
   const pend = all('entry').filter(e => e.status === 'pending' && items[e.book] && isOwnerB(items[e.book]) && !items[e.book].archived).length;
@@ -773,6 +774,27 @@ function fillSel(sel, opts, val) {
 }
 const perOpts = withCustom => [['all', t('per_all')], ['month', t('per_month')], ['last', t('per_last')], ['3m', t('per_3m')], ['year', t('per_year')]].concat(withCustom ? [['custom', t('per_custom')]] : []);
 
+/* ---------- which books count towards the overall totals ---------- */
+const totN = () => { const l = bookList().filter(b => !b.archived); return t('tot_n', { n: nf.format(l.filter(inTotal).length), t: nf.format(l.length) }); };
+function totalsSheet() {
+  openSheet(`<h2>${esc(t('tot_title'))}</h2><p class="note">${esc(t('tot_note'))}</p><div id="totL"></div><p class="note">${esc(t('tot_arch'))}</p><div class="acts"><button class="primary" data-close>${esc(t('done'))}</button></div>`, s => {
+    const box = s.querySelector('#totL');
+    const draw = () => {
+      const l = bookList().filter(b => !b.archived).sort((a, b) => (grpOf(a) ? 0 : 1) - (grpOf(b) ? 0 : 1) || grpOf(a).localeCompare(grpOf(b), NL) || String(a.name).localeCompare(String(b.name), NL));
+      const row = b => { const h = headline(b, modeEntries(b)); return `<label class="sw tgl"><span>${esc(b.name)}<small>${grpOf(b) ? esc(grpOf(b)) + ' · ' : ''}${money(h.v, b.currency)}</small></span><input type="checkbox" role="switch" data-tb="${esc(b.id)}"${inTotal(b) ? ' checked' : ''}></label>`; };
+      const part = (k, m) => m.length ? `<h3 class="toth">${esc(t(k, { n: nf.format(m.length) }))}</h3>${m.map(row).join('')}` : '';
+      box.innerHTML = part('tot_in', l.filter(inTotal)) + part('tot_out', l.filter(b => !inTotal(b)));
+    };
+    box.onchange = ev => {
+      const id = ev.target.dataset.tb; if (!id) return;
+      S.noTotal = (S.noTotal || []).filter(x => x !== id).concat(ev.target.checked ? [] : [id]);
+      saveS(); draw(); render();
+      const n = $('#totN'); if (n) n.textContent = totN();
+      const again = [...box.querySelectorAll('[data-tb]')].find(x => x.dataset.tb === id); if (again) again.focus({ preventScroll: true });
+    };
+    draw();
+  });
+}
 /* ---------- filters, all on one sheet ---------- */
 const FK = ['per', 'dir', 'cat', 'pm', 'veh', 'st'];
 const fOn = () => FK.filter(k => flt[k] !== F0[k]).length;
@@ -988,6 +1010,7 @@ function renderSettings() {
   const plan = playFree() ? t('plan_android') : isPremium() ? (S.premium && !C.IS_PREMIUM ? t('premium_until', { d: fmtDate(S.premium.u) }) : t('plan_premium')) : C.ENFORCE_LIMITS ? t('plan_free_limits', { b: C.FREE_LIMITS.books, v: C.FREE_LIMITS.vehicles, r: C.FREE_LIMITS.reminders }) : t('plan_testing');
   $('#sBody').innerHTML = accountHtml() + `
 <div class="sec" data-k="pref"><h3>${esc(t('s_general'))}</h3>
+${bookList().some(b => !b.archived) ? `<div class="row"><span>${esc(t('tot_title'))}<small id="totN">${esc(totN())}</small></span><button id="totB">${esc(t('open'))}</button></div>` : ''}
 <label class="row"><span>${esc(t('language'))}</span><select id="sLang">${LANG_LIST.map(l => opt(l.code, l.name + (l.partial ? ' (' + t('incomplete') + ')' : ''), S.lang)).join('')}</select></label>
 <label class="row"><span>${esc(t('country'))}</span><select id="sRegion">${countryOptions(S.region)}</select></label>
 <label class="row"><span>${esc(t('default_currency'))}<small>${esc(t('default_currency_note'))}</small></span><select id="sCur">${currencyOptions(S.currency)}</select></label>
@@ -1017,6 +1040,7 @@ ${S.android ? '' : installEvt ? `<div class="row"><span>${esc(t('install_hint'))
 <div class="row"><span>${esc(t('terms'))}<small>${esc(t('terms_note'))}</small></span><a class="btnlink" href="terms.html" target="_blank" rel="noopener">${esc(t('read'))}</a></div>
 <div class="row"><span>${esc(t('version'))}<small>${esc(C.APP_NAME)} ${esc(VER)}</small></span></div></div>`;
   foldSettings();
+  const tb = $('#totB'); if (tb) tb.onclick = totalsSheet;
   const bind = (id, fn) => { const el = $('#' + id); if (el) el.onchange = fn; };
   bind('sLang', async e => { const c = e.target.value; await loadLang(c); S.lang = c; L = LANGS[c] || EN; saveS(); applyI18n(); relist(); });
   bind('sRegion', e => { S.region = e.target.value; saveS(); applyI18n(); relist(); toast(t('saved')); });
@@ -2744,6 +2768,8 @@ async function doInstall() { if (!installEvt) return; installEvt.prompt(); try {
 
 /* ---------- events ---------- */
 $('#back').onclick = () => history.back();
+$('#hBk').onclick = totalsSheet;
+$('#hOther').onclick = ev => { if (ev.target.closest('#hSkip')) totalsSheet(); };
 $('#bmenu').onclick = () => { if (cur) bookMenu(cur, true); };
 $('#bPdf').onclick = () => { if (cur) pdfForm(cur); };
 $('#bShare').onclick = () => { if (cur) shareBook(cur); };

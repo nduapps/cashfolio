@@ -129,7 +129,7 @@ window.STR_FR = {
   ],
   [
    "Comment exclure un carnet de mes totaux ?",
-   "Sur l'écran Carnets, touchez ⋮ à côté du carnet, puis Plus d'options, et choisissez Ne pas compter dans les totaux. Choisissez Compter dans les totaux pour le réintégrer."
+   "Sur l'écran Carnets, touchez ⋮ à côté du carnet, puis Plus d'options, et choisissez Ne pas compter dans les totaux. Choisissez Compter dans les totaux pour le réintégrer. Pour voir tous vos carnets dans une seule liste, touchez le nombre de carnets dans le panneau vert de l'écran Carnets."
   ],
   [
    "Comment commencer une nouvelle année avec le solde de l'an dernier ?",
@@ -452,6 +452,13 @@ window.STR_FR = {
  "share_move": "Pour partager ce carnet, mettez-le d'abord dans le cloud. Vous pourrez toujours l'utiliser hors ligne.",
  "imp_after": "Après l'import, {l} : {x}",
  "imp_fill": "{n} opérations déjà dans ce carnet recevront leur mode de paiement",
+ "tot_title": "Carnets dans les totaux",
+ "tot_note": "Désactivez un carnet pour l'exclure des totaux en haut de l'écran Carnets.",
+ "tot_in": "Comptés ({n})",
+ "tot_out": "Non comptés ({n})",
+ "tot_arch": "Les carnets archivés ne sont jamais comptés.",
+ "n_of_t": "{n} sur {t}",
+ "tot_n": "{n} carnets comptés sur {t}",
  "pay_modes_h": "Modes de paiement",
  "pay_modes_note": "Un par ligne. Le premier est celui par défaut.",
  "s_security": "Sécurité",

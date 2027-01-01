@@ -129,7 +129,7 @@ window.STR_ES = {
   ],
   [
    "¿Cómo hago que un libro no cuente en mis totales?",
-   "En la pantalla Libros, toca ⋮ junto al libro, luego Más opciones, y elige No contar en los totales generales. Elige Contar en los totales generales para volver."
+   "En la pantalla Libros, toca ⋮ junto al libro, luego Más opciones, y elige No contar en los totales generales. Elige Contar en los totales generales para volver. Para ver todos tus libros en una lista, toca el número de libros en el panel verde de la pantalla Libros."
   ],
   [
    "¿Cómo empiezo un año nuevo con el saldo del año pasado?",
@@ -452,6 +452,13 @@ window.STR_ES = {
  "share_move": "Para compartir este libro, primero muévelo a la nube. Podrás seguir usándolo sin conexión.",
  "imp_after": "Después de importar, {l}: {x}",
  "imp_fill": "{n} movimientos que ya están en este libro recibirán su forma de pago",
+ "tot_title": "Libros en los totales generales",
+ "tot_note": "Desactiva un libro para dejarlo fuera de los totales de la parte superior de la pantalla Libros.",
+ "tot_in": "Se cuentan ({n})",
+ "tot_out": "No se cuentan ({n})",
+ "tot_arch": "Los libros archivados nunca se cuentan.",
+ "n_of_t": "{n} de {t}",
+ "tot_n": "Se cuentan {n} de {t} libros",
  "pay_modes_h": "Formas de pago",
  "pay_modes_note": "Una por línea. La primera es la predeterminada.",
  "s_security": "Seguridad",

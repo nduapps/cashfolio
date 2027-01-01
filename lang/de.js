@@ -129,7 +129,7 @@ window.STR_DE = {
   ],
   [
    "Wie nehme ich ein Buch aus meinen Gesamtsummen?",
-   "Tippe auf dem Bildschirm Kassenbücher neben dem Buch auf ⋮, dann auf Weitere Optionen, und wähle Nicht in Gesamtsummen zählen. Mit In Gesamtsummen zählen holst du es zurück."
+   "Tippe auf dem Bildschirm Kassenbücher neben dem Buch auf ⋮, dann auf Weitere Optionen, und wähle Nicht in Gesamtsummen zählen. Mit In Gesamtsummen zählen holst du es zurück. Um alle Bücher in einer Liste zu sehen, tippe im grünen Bereich des Bildschirms Kassenbücher auf die Anzahl der Bücher."
   ],
   [
    "Wie starte ich ein neues Jahr mit dem Saldo des Vorjahres?",
@@ -452,6 +452,13 @@ window.STR_DE = {
  "share_move": "Um dieses Buch zu teilen, verschiebe es zuerst in die Cloud. Du kannst es weiterhin offline nutzen.",
  "imp_after": "Nach dem Import, {l}: {x}",
  "imp_fill": "{n} Buchungen, die schon in diesem Buch sind, erhalten ihre Zahlungsart",
+ "tot_title": "Bücher in den Gesamtsummen",
+ "tot_note": "Schalte ein Buch aus, um es aus den Summen oben auf dem Bildschirm Kassenbücher herauszulassen.",
+ "tot_in": "Gezählt ({n})",
+ "tot_out": "Nicht gezählt ({n})",
+ "tot_arch": "Archivierte Bücher werden nie gezählt.",
+ "n_of_t": "{n} von {t}",
+ "tot_n": "{n} von {t} Büchern gezählt",
  "pay_modes_h": "Zahlungsarten",
  "pay_modes_note": "Eine pro Zeile. Die erste ist Standard.",
  "s_security": "Sicherheit",
