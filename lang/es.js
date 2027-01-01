@@ -461,6 +461,7 @@ window.STR_ES = {
  "tot_n": "Se cuentan {n} de {t} libros",
  "grp_all": "Grupos de libros ({n})",
  "grp_other_n": "Otros libros ({n})",
+ "err_amount0": "Escribe un monto de 0 o más.",
  "pay_modes_h": "Formas de pago",
  "pay_modes_note": "Una por línea. La primera es la predeterminada.",
  "s_security": "Seguridad",

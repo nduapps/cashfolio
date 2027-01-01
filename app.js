@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.26.0';
+const VER = '4.27.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -116,7 +116,7 @@ const playFree = () => !!S.android && C.PLAY_FREE !== false;
 let me = null, syncPending = false, cloudOn = false, cloudFail = false, joinCode = null;
 // the name the book holds for an account; the name written on a record is used only for people who have left
 const whoIs = (b, u, n) => { const x = u && Object.prototype.hasOwnProperty.call(b.names || {}, u) && b.names[u]; return typeof x === 'string' && x ? x : n || ''; };
-const counts = e => (!e.status || e.status === 'approved') && e.amt > 0;
+const counts = e => (!e.status || e.status === 'approved') && e.amt >= 0;
 const roleOf = b => b && b.cloud ? (b.role || 'viewer') : 'owner';
 const isOwnerB = b => roleOf(b) === 'owner';
 const canEdit = b => roleOf(b) === 'owner' || roleOf(b) === 'editor';
@@ -257,7 +257,7 @@ function cloudJob(p, back, again) {
 }
 function save(list, logText, files) {
   const now = Date.now(), local = [], cloud = {}, jobs = [], prev = {};
-  list = list.filter(o => (o.kind !== 'entry' && o.kind !== 'recur') || o.amt > 0);
+  list = list.filter(o => o.kind === 'entry' ? typeof o.amt === 'number' && o.amt >= 0 : o.kind !== 'recur' || o.amt > 0);
   const back = l => () => l.forEach(o => { if (items[o.id] !== o) return; if (!prev[o.id]) delete items[o.id]; else items[o.id] = prev[o.id]; });
   list.forEach(o => {
     prev[o.id] = items[o.id];
@@ -1536,7 +1536,9 @@ ${b.vehicles ? `<div class="g2"><label class="f">${esc(t('vehicle'))}<select id=
       closeSheet(); remove([e.id], t('log_deleted', { x: entryDesc(b, copy) })); toast(t('entry_deleted'), t('undo'), () => put(Object.assign(copy, { hasReceipt: false }), t('log_added', { x: entryDesc(b, copy) }))); };
     const finish = (forced, again) => {
       const o = collect(), err = m => { s.querySelector('#eErr').textContent = m; };
-      if (!(o.amt > 0)) return err(t('err_amount'));
+      // 0 is allowed in your own books; a blank or negative amount never is. The cloud takes only amounts above 0 from invited members.
+      if (o.amt == null || !(o.amt >= 0)) return err(t(own ? 'err_amount0' : 'err_amount'));
+      if (!o.amt) { if (!own) return err(t('err_amount')); o.amt = 0; }
       const rec = { id: o.id || uid(), kind: 'entry', book: b.id, dir: o.dir, amt: o.amt, date: o.date, time: o.time, note: o.note, cat: o.cat, pm: o.pm, ts: o.ts || Date.now() };
       if (o.pp) rec.pp = o.pp;
       if (b.vehicles) { rec.veh = o.veh || ''; rec.odo = o.odo || null; rec.qty = o.qty || null; rec.svc = !!o.svc; }

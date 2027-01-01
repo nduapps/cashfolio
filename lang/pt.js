@@ -461,6 +461,7 @@ window.STR_PT = {
  "tot_n": "{n} de {t} livros contados",
  "grp_all": "Grupos de livros ({n})",
  "grp_other_n": "Outros livros ({n})",
+ "err_amount0": "Digite um valor de 0 ou mais.",
  "pay_modes_h": "Formas de pagamento",
  "pay_modes_note": "Uma por linha. A primeira é a padrão.",
  "s_security": "Segurança",

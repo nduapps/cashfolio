@@ -461,6 +461,7 @@ window.STR_DE = {
  "tot_n": "{n} von {t} Büchern gezählt",
  "grp_all": "Buchgruppen ({n})",
  "grp_other_n": "Weitere Bücher ({n})",
+ "err_amount0": "Gib einen Betrag von 0 oder mehr ein.",
  "pay_modes_h": "Zahlungsarten",
  "pay_modes_note": "Eine pro Zeile. Die erste ist Standard.",
  "s_security": "Sicherheit",

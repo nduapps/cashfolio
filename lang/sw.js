@@ -461,6 +461,7 @@ window.STR_SW = {
  "tot_n": "Vitabu {n} kati ya {t} vinahesabiwa",
  "grp_all": "Vikundi vya vitabu ({n})",
  "grp_other_n": "Vitabu vingine ({n})",
+ "err_amount0": "Weka kiasi cha 0 au zaidi.",
  "pay_modes_h": "Njia za malipo",
  "pay_modes_note": "Moja kwa kila mstari. Ya kwanza ndiyo ya msingi.",
  "s_security": "Usalama",

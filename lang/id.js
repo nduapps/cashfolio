@@ -461,6 +461,7 @@ window.STR_ID = {
  "tot_n": "{n} dari {t} buku dihitung",
  "grp_all": "Grup buku ({n})",
  "grp_other_n": "Buku lainnya ({n})",
+ "err_amount0": "Masukkan jumlah 0 atau lebih.",
  "pay_modes_h": "Cara bayar",
  "pay_modes_note": "Satu per baris. Yang pertama adalah bawaan.",
  "s_security": "Keamanan",

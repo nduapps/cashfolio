@@ -461,6 +461,7 @@ window.STR_TR = {
  "tot_n": "{t} defterden {n} tanesi sayılıyor",
  "grp_all": "Defter grupları ({n})",
  "grp_other_n": "Diğer defterler ({n})",
+ "err_amount0": "0 veya daha büyük bir tutar girin.",
  "pay_modes_h": "Ödeme şekilleri",
  "pay_modes_note": "Her satıra bir tane. İlki varsayılandır.",
  "s_security": "Güvenlik",

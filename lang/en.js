@@ -202,6 +202,7 @@ window.STR_EN = {
   tot_title: "Books in overall totals", tot_note: "Switch a book off to leave it out of the totals at the top of the Books screen.", tot_in: "Counted ({n})", tot_out: "Not counted ({n})", tot_arch: "Archived books are never counted.", n_of_t: "{n} of {t}", tot_n: "{n} of {t} books counted",
   grp_all: "Book groups ({n})",
   grp_other_n: "Other books ({n})",
+  err_amount0: "Enter an amount of 0 or more.",
   pay_modes_h: 'Payment modes', pay_modes_note: 'One per line. The first one is the default.',
   s_security: 'Security', pin_lock: 'PIN lock', pin_on: 'On. The app locks when opened and after a minute away.', pin_off: 'Off',
   set_pin: 'Set PIN', change_pin: 'Change PIN', turn_off_pin: 'Turn off PIN', current_pin: 'Current PIN',

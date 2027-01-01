@@ -461,6 +461,7 @@ window.STR_FR = {
  "tot_n": "{n} carnets comptés sur {t}",
  "grp_all": "Groupes de carnets ({n})",
  "grp_other_n": "Autres carnets ({n})",
+ "err_amount0": "Saisissez un montant de 0 ou plus.",
  "pay_modes_h": "Modes de paiement",
  "pay_modes_note": "Un par ligne. Le premier est celui par défaut.",
  "s_security": "Sécurité",

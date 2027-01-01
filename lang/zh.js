@@ -461,6 +461,7 @@ window.STR_ZH = {
  "tot_n": "{t} 个账本中有 {n} 个计入",
  "grp_all": "账本分组（{n}）",
  "grp_other_n": "其他账本（{n}）",
+ "err_amount0": "请输入 0 或更大的金额。",
  "pay_modes_h": "付款方式",
  "pay_modes_note": "每行一个。第一个为默认。",
  "s_security": "安全",
