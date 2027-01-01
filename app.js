@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.20.5';
+const VER = '4.20.6';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -425,9 +425,9 @@ function render() {
 function renderBooks() {
   $('#ttl').textContent = C.APP_NAME;
   const bl = bookList(), act = bl.filter(b => !b.archived), arch = bl.filter(b => b.archived);
-  const per = S.homePer || 'month', wd0 = (new Date().getDay() + 6) % 7;
-  const [a, z] = per === 'today' ? [today(), today()] : per === 'week' ? [addDays(-wd0), addDays(6 - wd0)] : monthRange(0), byC = {};
-  $('#hPer').innerHTML = [['today', t('today')], ['week', t('this_week')], ['month', t('this_month')]].map(([k, l]) => `<button type="button" data-per="${k}" class="${k === per ? 'on' : ''}" aria-pressed="${k === per}">${esc(l)}</button>`).join('');
+  const per = S.homePer === 'today' ? 'all' : S.homePer || 'month', wd0 = (new Date().getDay() + 6) % 7;
+  const [a, z] = per === 'all' ? ['', '9999'] : per === 'year' ? [today().slice(0, 4) + '-01-01', today().slice(0, 4) + '-12-31'] : per === 'week' ? [addDays(-wd0), addDays(6 - wd0)] : monthRange(0), byC = {};
+  $('#hPer').innerHTML = [['all', t('all_time')], ['week', t('this_week')], ['month', t('this_month')], ['year', t('this_year')]].map(([k, l]) => `<button type="button" data-per="${k}" class="${k === per ? 'on' : ''}" aria-pressed="${k === per}">${esc(l)}</button>`).join('');
   for (const e of all('entry')) {
     const b = items[e.book];
     if (!b || b.archived || !inTotal(b) || e.xfer || e.bf || !counts(e) || e.date < a || e.date > z || !dirsOf(b).includes(e.dir)) continue;
