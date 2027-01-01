@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.20.6';
+const VER = '4.21.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -24,10 +24,15 @@ const LANG_LIST = [
 ];
 const LANGS = { en: window.STR_EN };
 const langVar = c => 'STR_' + c.toUpperCase().replace(/-/g, '_');
+// ask the offline helper to keep this language's file on the phone
+function keepLang(c) { if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => { const w = r.active; if (w) w.postMessage({ lang: c }); }).catch(() => { }); }
 async function loadLang(c) {
   if (!c || LANGS[c]) return;
   if (!LANG_LIST.some(l => l.code === c)) return;
-  try { await loadScript('lang/' + c + '.js'); LANGS[c] = window[langVar(c)] || {}; } catch (e) { }
+  // on a dead connection the app opens in English after a few seconds rather than waiting for ever
+  const f = loadScript('lang/' + c + '.js').then(() => { LANGS[c] = window[langVar(c)] || {}; }, () => { });
+  await Promise.race([f, new Promise(r => setTimeout(r, 4000))]);
+  keepLang(c);
 }
 // which country the phone is in: its time zone first (most reliable), then the region in its language setting
 function detectRegion() {
@@ -130,8 +135,10 @@ const locale = () => {
   return l === 'en' ? 'en-GB' : l;
 };
 const mf = {};
+// a currency is three capital letters; anything else (a damaged or doctored record) is shown with the general sign
+const okCur = c => typeof c === 'string' && /^[A-Z]{3}$/.test(c);
 function money(n, c) {
-  c = c || S.currency;
+  c = c || S.currency; if (!okCur(c)) c = 'XXX';
   if (!mf[c]) {
     const o = { style: 'currency', currency: c, minimumFractionDigits: 0, maximumFractionDigits: 2 };
     try { mf[c] = new Intl.NumberFormat(NL, Object.assign({ currencyDisplay: 'narrowSymbol' }, o)); }
@@ -179,6 +186,35 @@ function econ(kmL) {
     case 'mpgUK': return nf1.format(kmL * 2.824809) + ' mpg (UK)';
     default: return nf1.format(kmL) + ' km/L';
   }
+}
+
+/* ---------- records from outside (shared books, backups): every field is brought to the type the app expects ---------- */
+const NUMF = ['amt', 'odo', 'qty', 'start', 'dueKm', 'everyKm', 'everyMonths', 'day', 'ts', 'upd', 'created', 'budget'];
+const DATEF = ['date', 'dueDate', 'next', 'sd'];
+const PICKF = { dir: ['in', 'out'], mode: ['in', 'out', 'ie', 'mixed'], status: ['', 'pending', 'approved', 'rejected'], every: ['week', 'month', 'year'], unit: ['km', 'mi'] };
+const ymdOk = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v));
+function tidy(o) {
+  const n = v => { const x = typeof v === 'number' ? v : parseFloat(v); return isFinite(x) ? x : 0; }, str = v => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
+  const strs = l => Array.isArray(l) ? l.map(str).filter(Boolean) : [];
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (NUMF.includes(k)) { if (v != null && typeof v !== 'number') o[k] = n(v); }
+    else if (DATEF.includes(k)) { if (v && !ymdOk(v)) o[k] = k === 'date' ? today() : ''; }
+    else if (k === 'time') { if (v && !/^\d\d:\d\d$/.test(v)) o[k] = ''; }
+    else if (PICKF[k]) { if (v != null && (v !== '' || k === 'dir') && !PICKF[k].includes(v)) o[k] = k === 'dir' ? 'out' : k === 'mode' ? 'mixed' : k === 'every' ? 'month' : k === 'unit' ? 'km' : 'pending'; }
+    else if (k === 'reads') o[k] = (Array.isArray(v) ? v : []).filter(x => x && ymdOk(x.d)).map(x => ({ d: x.d, o: n(x.o) }));
+    else if (o.kind === 'book') {
+      if (k === 'currency') { if (!okCur(v)) o[k] = 'XXX'; }
+      else if (k === 'cats') o[k] = { in: strs(v && v.in), out: strs(v && v.out) };
+      else if (k === 'catBudgets') o[k] = Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([a, b]) => [a, n(b)]));
+      else if (k === 'goal') o[k] = v && typeof v === 'object' ? { amt: n(v.amt), date: ymdOk(v.date) ? v.date : '' } : null;
+      else if (k === 'approval') o[k] = v && typeof v === 'object' ? { on: !!v.on, threshold: n(v.threshold) } : {};
+      else if (['name', 'tpl', 'owner'].includes(k)) o[k] = str(v);
+      else if (k === 'vehicles' || k === 'archived') o[k] = !!v;
+    }
+    else if (v && typeof v === 'object') o[k] = '';
+  }
+  return o;
 }
 
 /* ---------- data ---------- */
@@ -1078,7 +1114,7 @@ ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('a
       if (toCloud) {
         Object.assign(rec, { cloud: true, role: 'owner', owner: me.uid, members: { [me.uid]: 'owner' }, memberUids: [me.uid], names: { [me.uid]: me.name } });
         items[rec.id] = rec;
-        Cloud.uploadBook(rec, [], [], t('log_created')).catch(e => toast(cloudErr(e)));
+        Cloud.uploadBook(rec, t('log_created')).catch(e => toast(cloudErr(e)));
       } else put(rec);
       openBook(rec.id);
     };
@@ -1143,7 +1179,7 @@ ${inBook ? '' : `<div class="acts col"><button class="primary" id="mO">${esc(t('
     on('mD', () => {
       const kids = Object.values(items).filter(x => x.book === id);
       ask(t(b.cloud && shared(b) ? 'delete_shared_q' : 'delete_book_q', { b: b.name, n: kids.length }), t('delete'), () => {
-        if (!b.cloud) { if (cur === id) cur = null; remove([id, ...kids.map(x => x.id)]); toast(t('book_deleted')); return; }
+        if (!b.cloud) { if (cur === id) cur = null; if (moving.has(id) && cloudOn && me) Cloud.deleteBook(id).catch(() => { }); remove([id, ...kids.map(x => x.id)]); toast(t('book_deleted')); return; }
         if (!navigator.onLine) { toast(t('need_online')); return; }
         toast(t('deleting'));
         Cloud.deleteBook(id).then(() => { purgeBook(id); render(); toast(t('book_deleted')); }).catch(e => toast(cloudErr(e)));
@@ -1783,11 +1819,8 @@ ${cloudOK ? sw('cfCloud', t('keep_cloud'), shared(b) ? t('cf_members_note') : ''
       }
       if (moveR) rcs.forEach(r => kids.push(strip(Object.assign({}, r, { id: uid(), book: nb.id }))));
       closeSheet();
-      if (toCloud) {
-        Object.assign(nb, { cloud: true, role: 'owner', owner: me.uid, members: { [me.uid]: 'owner' }, memberUids: [me.uid], names: { [me.uid]: me.name } });
-        items[nb.id] = nb; kids.forEach(k => { items[k.id] = k; });
-        Cloud.uploadBook(nb, kids, [], t('cf_log', { b: b.name })).catch(e => toast(cloudErr(e)));
-      } else save([nb, ...kids]);
+      save([nb, ...kids]); // on this phone first, then to the cloud, so nothing is lost if the connection drops
+      if (toCloud) moveToCloud([nb.id], t('cf_log', { b: b.name }));
       if (moveR) remove(rcs.map(r => r.id), t('cf_log_old', { b: name }));
       if (arch) put(Object.assign({}, b, { archived: true }), t('cf_log_old', { b: name }));
       openBook(nb.id);
@@ -1913,25 +1946,65 @@ ${up ? `<label class="f">${esc(t('your_name'))}<input id="aN" autocomplete="name
   });
 }
 function signOutAsk() {
-  ask(t('sign_out_q'), t('sign_out'), async () => { try { await Cloud.signOut(); } catch (e) { } location.reload(); });
+  ask(t('sign_out_q'), t('sign_out'), async () => {
+    // signing out clears this phone's copy of cloud books, so everything must have reached the cloud first
+    toast(t('please_wait'));
+    if (!await Cloud.allSent(navigator.onLine ? 10000 : 1500)) { $('#toast').hidden = true; openSheet(`<h2>${esc(t('sign_out_wait_h'))}</h2><p>${esc(t('sign_out_wait'))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`); return; }
+    try { await Cloud.signOut(); } catch (e) { } location.reload(); });
 }
-async function moveToCloud(ids) {
+const moving = new Set(), movingNow = new Set();
+const bookKids = id => Object.values(items).filter(x => x.book === id);
+// Moves one phone-only book. It stays a phone book until the cloud has all of it; if this stops part-way, doing it again carries on.
+async function moveOne(id, logText) {
+  let live = true, tm, no;
+  const stop = new Promise((_, rej) => { no = rej; }), beat = () => { clearTimeout(tm); tm = setTimeout(() => { live = false; no({ code: 'unavailable' }); }, 30000); };
+  const step = p => { beat(); return Promise.race([p, stop]); };
+  stop.catch(() => { });
+  try {
+    const there = await step(Cloud.startMove(items[id])); if (!there) throw { code: 'aborted' };
+    const sent = new Map();
+    for (let first = true; ; first = false) { // goes round again if something was added or changed meanwhile
+      const kids = bookKids(id), now = new Set(kids.map(k => k.id)), todo = kids.filter(k => sent.get(k.id) !== (k.upd || 0)), rc = [];
+      const gone = (first ? there : [...sent.keys()]).filter(x => !now.has(x));
+      if (!first && !todo.length && !gone.length) break;
+      for (const k of todo) if (k.hasReceipt) { const d = await DB.getFile(k.id).catch(() => null); if (okImg(d)) rc.push({ id: k.id, data: d }); }
+      todo.forEach(k => sent.set(k.id, k.upd || 0)); gone.forEach(x => sent.delete(x));
+      await step(Cloud.moveItems(id, todo, rc, gone, () => { if (live) beat(); return live; }));
+    }
+    await step(Cloud.finishMove(id, logText));
+    const kids = bookKids(id).map(k => k.id);
+    if (items[id]) Object.assign(items[id], { cloud: true, role: 'owner', owner: me.uid, members: Object.assign({ [me.uid]: 'owner' }, items[id].members || {}), memberUids: items[id].memberUids || [me.uid], names: items[id].names || { [me.uid]: me.name } });
+    await DB.delMany([id, ...kids]);
+    kids.forEach(k => DB.delFile(k).catch(() => { }));
+  } finally { clearTimeout(tm); live = false; }
+}
+// A book that is in the cloud while this phone still holds its own copy: a move by an older version stopped part-way.
+// Whatever the cloud is missing is sent up, and the phone's copy goes only after that.
+async function leftover(id, owner) {
+  if (movingNow.has(id) || !me || owner !== me.uid) return; movingNow.add(id);
+  const mine = bookKids(id);
+  try {
+    const there = new Set(await Cloud.serverIds(id)), miss = mine.filter(k => !there.has(k.id)), rc = [];
+    for (const k of mine) if (k.hasReceipt) { const d = await DB.getFile(k.id).catch(() => null); if (okImg(d)) rc.push({ id: k.id, data: d }); }
+    if (miss.length || rc.length) await Cloud.moveItems(id, miss, rc, [], () => true);
+    await DB.delMany([id, ...mine.map(k => k.id)]);
+    rc.forEach(r => DB.delFile(r.id).catch(() => { }));
+    if (miss.length) toast(t('moved', { n: 1 }));
+  } catch (e) { /* offline or refused: the copy stays, and this runs again next time */ }
+  finally { movingNow.delete(id); }
+}
+async function moveToCloud(ids, logText) {
   if (!me) { signInSheet(); return; }
   if (!navigator.onLine) { toast(t('need_online')); return; }
   if (!syncAllowed()) return;
   let moved = 0;
   for (const id of ids) {
-    const b = items[id]; if (!b || b.cloud) continue;
+    const b = items[id]; if (!b || b.cloud || movingNow.has(id)) continue;
     toast(t('moving', { b: b.name }));
-    const kids = Object.values(items).filter(x => x.book === id), rc = [];
-    for (const k of kids) if (k.hasReceipt) { const d = await DB.getFile(k.id).catch(() => null); if (okImg(d)) rc.push({ id: k.id, data: d }); }
-    try {
-      await Cloud.uploadBook(b, kids, rc, t('log_moved'));
-      await DB.delMany([id, ...kids.map(k => k.id)]);
-      rc.forEach(r => DB.delFile(r.id).catch(() => { }));
-      if (items[id]) Object.assign(items[id], { cloud: true, role: 'owner', owner: me.uid, members: Object.assign({ [me.uid]: 'owner' }, items[id].members || {}), memberUids: items[id].memberUids || [me.uid], names: items[id].names || { [me.uid]: me.name } });
-      moved++;
-    } catch (e) { toast(cloudErr(e)); break; }
+    movingNow.add(id);
+    try { await moveOne(id, logText || t('log_moved')); moved++; }
+    catch (e) { movingNow.delete(id); relist(); $('#toast').hidden = true; openSheet(`<h2>${esc(t('move_stop_h'))}</h2><p>${esc(t('move_stop', { b: b.name }))}</p><p class="note">${esc(cloudErr(e))}</p><div class="acts"><button class="primary" data-close>${esc(t('ok'))}</button></div>`); break; }
+    movingNow.delete(id);
   }
   relist();
   if (moved) toast(t('moved', { n: moved }));
@@ -2036,6 +2109,7 @@ async function handleJoin() {
   if (!inv) { toast(t('join_bad')); return; }
   if (inv.expired) { toast(t('join_expired')); return; }
   if (items[inv.book]) { openBook(inv.book); return; }
+  if (inv.used) { toast(t('join_used')); return; }
   openSheet(`<h2>${esc(t('join_title'))}</h2><p>${esc(t('join_q', { n: inv.byName || t('member'), b: inv.bookName, r: t('role_' + inv.role + '_s') }))}</p><div class="acts"><button data-close>${esc(t('cancel'))}</button><button class="primary" id="jY">${esc(t('join'))}</button></div>`, s => {
     s.querySelector('#jY').onclick = async () => {
       closeSheet();
@@ -2056,13 +2130,17 @@ function onCloud(type, d) {
     if (!d && was) { for (const x of Object.values(items)) { const bk = x.kind === 'book' ? x : items[x.book]; if (bk && bk.cloud) delete items[x.id]; } }
     relist(); if (d) handleJoin(); handleUnlock(true);
   } else if (type === 'books') {
+    // a book still on its way to the cloud: this phone keeps showing its own full copy, other phones wait for the whole book
+    moving.clear();
+    d = d.filter(b => { if (!b.moving) return true; moving.add(b.id); return !(items[b.id] && !items[b.id].cloud) && Date.now() - (b.upd || 0) > 864e5; });
     const ids = new Set(d.map(b => b.id));
     for (const x of all('book')) if (x.cloud && !ids.has(x.id)) purgeBook(x.id);
-    d.forEach(b => { items[b.id] = Object.assign({}, b, { kind: 'book', cloud: true, role: (b.members || {})[me && me.uid] || 'viewer' }); });
+    d.forEach(b => { const was = items[b.id]; if (was && !was.cloud && !movingNow.has(b.id)) leftover(b.id, b.owner); items[b.id] = tidy(Object.assign({}, b, { kind: 'book' })); Object.assign(items[b.id], { cloud: true, role: (b.members || {})[me && me.uid] || 'viewer' }); });
     if (!cur && view === 'settings') relist(); else soon();
     if (!splashDone) { if (!d.length) hideSplash(); else setTimeout(hideSplash, 350); }
   } else if (type === 'items') {
-    d.up.forEach(o => { items[o.id] = o; }); d.rm.forEach(id => { delete items[id]; });
+    if (items[d.book] && !items[d.book].cloud) return;
+    d.up.forEach(o => { const x = items[o.id]; if (!['entry', 'vehicle', 'rem', 'recur'].includes(o.kind) || (x && x.book !== d.book)) return; items[o.id] = tidy(o); }); d.rm.forEach(id => { delete items[id]; });
     soon(); recurSoon();
   } else if (type === 'bookRemoved') { purgeBook(d); soon(); }
   else if (type === 'sync') { syncPending = d.pending; status(); }
@@ -2484,7 +2562,7 @@ async function restore(ev) {
   try {
     const d = JSON.parse(await f.text());
     const src = Array.isArray(d.items) ? d.items : Object.values(d.items || {});
-    const list = src.filter(x => x && x.id && x.kind && !items[x.id]).map(x => { const o = Object.assign({}, x); ['cloud', 'role', 'members', 'memberUids', 'owner', 'names', 'joinCode', 'approval'].forEach(k => delete o[k]); return o; });
+    const list = src.filter(x => x && x.id && x.kind && !items[x.id]).map(x => { const o = Object.assign({}, x); ['cloud', 'role', 'members', 'memberUids', 'owner', 'names', 'joinCode', 'approval', 'moving', 'invEpoch'].forEach(k => delete o[k]); return tidy(o); });
     const pics = d.receipts && typeof d.receipts === 'object' ? d.receipts : {};
     list.forEach(o => items[o.id] = o);
     if (list.length) await DB.putMany(list);
