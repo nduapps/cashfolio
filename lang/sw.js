@@ -113,7 +113,7 @@ window.STR_SW = {
   ],
   [
    "Ninaonaje jumla ya vitabu kadhaa pamoja, kama benki zangu zote?",
-   "Gusa ⋮ kwenye kitabu, kisha Chaguo zaidi, kisha Ongeza kwenye kikundi, na andika jina kama Benki. Fanya hivyo kwa vitabu vingine. Kikundi kinaonekana kwenye skrini ya Vitabu na pesa zinazoingia, zinazotoka na salio vikiwa vimejumlishwa. Gusa ⋮ ya kikundi kuona ripoti yake, kutengeneza taarifa moja ya PDF, au kuacha kuhesabu vitabu hivyo kwenye jumla kuu. Ukiwa na vikundi viwili au zaidi, gusa Vikundi vya vitabu juu yake ili kuvificha au kuvionyesha vyote."
+   "Gusa ⋮ kwenye kitabu, kisha Chaguo zaidi, kisha Ongeza kwenye kikundi, na andika jina kama Benki. Fanya hivyo kwa vitabu vingine. Kikundi kinaonekana kwenye skrini ya Vitabu na pesa zinazoingia, zinazotoka na salio vikiwa vimejumlishwa. Gusa ⋮ ya kikundi kuona ripoti yake, kutengeneza taarifa moja ya PDF, au kuacha kuhesabu vitabu hivyo kwenye jumla kuu. Ukiwa na vikundi viwili au zaidi, gusa Vikundi vya vitabu juu yake ili kuvificha au kuvionyesha vyote. Gusa Vitabu vingine ili kuficha au kuonyesha vitabu visivyo kwenye kikundi."
   ],
   [
    "Ninaonaje takwimu za kila siku au kila mwezi?",
@@ -460,6 +460,7 @@ window.STR_SW = {
  "n_of_t": "{n} kati ya {t}",
  "tot_n": "Vitabu {n} kati ya {t} vinahesabiwa",
  "grp_all": "Vikundi vya vitabu ({n})",
+ "grp_other_n": "Vitabu vingine ({n})",
  "pay_modes_h": "Njia za malipo",
  "pay_modes_note": "Moja kwa kila mstari. Ya kwanza ndiyo ya msingi.",
  "s_security": "Usalama",

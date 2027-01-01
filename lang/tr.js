@@ -113,7 +113,7 @@ window.STR_TR = {
   ],
   [
    "Tüm banka hesaplarım gibi birkaç defterin toplamını birlikte nasıl görürüm?",
-   "Bir defterde ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine, sonra Gruba ekle'ye dokunun ve Bankalar gibi bir ad yazın. Diğer defterler için de aynısını yapın. Grup, Defterler ekranında toplanmış giren, çıkan ve bakiyeyle görünür. Raporunu görmek, tek bir PDF dökümü almak veya bu defterleri genel toplamdan çıkarmak için grubun ⋮ simgesine dokunun. İki veya daha fazla grup varsa, hepsini gizlemek veya göstermek için üstlerindeki Defter grupları satırına dokunun."
+   "Bir defterde ⋮ simgesine, sonra “Diğer seçenekler” seçeneğine, sonra Gruba ekle'ye dokunun ve Bankalar gibi bir ad yazın. Diğer defterler için de aynısını yapın. Grup, Defterler ekranında toplanmış giren, çıkan ve bakiyeyle görünür. Raporunu görmek, tek bir PDF dökümü almak veya bu defterleri genel toplamdan çıkarmak için grubun ⋮ simgesine dokunun. İki veya daha fazla grup varsa, hepsini gizlemek veya göstermek için üstlerindeki Defter grupları satırına dokunun. Bir grupta olmayan defterleri gizlemek veya göstermek için Diğer defterler satırına dokunun."
   ],
   [
    "Günlük veya aylık rakamları nasıl görürüm?",
@@ -460,6 +460,7 @@ window.STR_TR = {
  "n_of_t": "{n} / {t}",
  "tot_n": "{t} defterden {n} tanesi sayılıyor",
  "grp_all": "Defter grupları ({n})",
+ "grp_other_n": "Diğer defterler ({n})",
  "pay_modes_h": "Ödeme şekilleri",
  "pay_modes_note": "Her satıra bir tane. İlki varsayılandır.",
  "s_security": "Güvenlik",

@@ -4,7 +4,7 @@
 const C = window.CONFIG, EN = window.STR_EN;
 // The version shown in Settings and Help. It travels with each update, so VERSION in config.js is no longer used.
 // Keep it the same as the number in sw.js.
-const VER = '4.25.0';
+const VER = '4.26.0';
 const R = window.REGION || { TZ: {}, CUR: {}, PAY: {}, MILES: [] };
 // Languages the app can show. To add one: put its file in lang/ (for example lang/pt.js, which sets window.STR_PT) and add a line here.
 // partial: true marks a translation that is not finished yet (it is never picked automatically). dir: 'rtl' for right-to-left scripts.
@@ -345,10 +345,12 @@ function grpSums(g, a, z) {
   const cs = Object.keys(by).sort((x, y) => (cnt[y] - cnt[x]) || (x === S.currency ? -1 : y === S.currency ? 1 : 0));
   return { by, main: cs[0] || S.currency, cs };
 }
+// a hidden list on the Books screen opens when a book is added to it, so the book never seems to be missing
+function reveal(g) { if (g) S.grpHide = false; else S.othHide = false; saveS(); }
 function setGroup(ids, g) {
   const m = Object.assign({}, S.groups || {});
   ids.forEach(id => { if (g) m[id] = g; else delete m[id]; });
-  S.groups = m; saveS();
+  S.groups = m; reveal(g);
 }
 
 // a "month" runs from the chosen start day (payday) to the day before it next month
@@ -565,7 +567,8 @@ ${open ? `<div class="gk"><div><span>${esc(t('money_in'))}</span><b class="in">$
     };
     // with two or more groups, one line shows or hides them all; the choice is remembered on this phone
     const many = gs.length > 1, gOpen = !many || !S.grpHide;
-    $('#books').innerHTML = (many ? `<li class="gall"><div class="rech" id="grpT" role="button" tabindex="0" aria-expanded="${gOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('grp_all', { n: nf.format(gs.length) }))}</b></div></li>` : '') + (gOpen ? gs.map(ghead).join('') : '') + (gs.length && shownA.some(b => !grpOf(b)) ? `<li class="glbl">${esc(t('grp_other'))}</li>` : '') + shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))).map(row).join('');
+    const oth = shownA.filter(b => !grpOf(b) || !gs.includes(grpOf(b))), oOpen = !gs.length || !S.othHide;
+    $('#books').innerHTML = (many ? `<li class="gall"><div class="rech" id="grpT" role="button" tabindex="0" aria-expanded="${gOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('grp_all', { n: nf.format(gs.length) }))}</b></div></li>` : '') + (gOpen ? gs.map(ghead).join('') : '') + (gs.length && oth.length ? `<li class="gall"><div class="rech" id="othT" role="button" tabindex="0" aria-expanded="${oOpen}"><span class="chev" aria-hidden="true">›</span><b>${esc(t('grp_other_n', { n: nf.format(oth.length) }))}</b></div></li>` : '') + (oOpen ? oth.map(row).join('') : '');
   }
   $('#hEmpty').hidden = bl.length > 0;
   // quick add and recent transactions
@@ -1211,7 +1214,7 @@ ${b.cloud ? `<label class="sw"><span>${esc(t('approval_rule'))}<small>${esc(t('a
       rec.tpl = tpl; rec.vehicles = veh; rec.archived = false;
       rec.cats = { in: (tpls[tpl].in || []).slice(), out: (tpls[tpl].out || []).slice() };
       const cb = s.querySelector('#bCloud'), toCloud = !!(cb && cb.checked);
-      closeSheet();
+      reveal(''); closeSheet();
       if (toCloud) {
         Object.assign(rec, { cloud: true, role: 'owner', owner: me.uid, members: { [me.uid]: 'owner' }, memberUids: [me.uid], names: { [me.uid]: me.name } });
         items[rec.id] = rec;
@@ -1275,7 +1278,7 @@ ${inBook ? '' : `<div class="acts col"><button class="primary" id="mO">${esc(t('
       S.noTotal = l; saveS(); closeSheet(); render();
       toast(t(was ? 'total_excluded' : 'total_included', { b: b.name }));
     });
-    on('mA', () => { closeSheet(); put(Object.assign({}, b, { archived: !b.archived }), t(b.archived ? 'unarchived' : 'archived')); toast(t(b.archived ? 'unarchived' : 'archived')); });
+    on('mA', () => { closeSheet(); if (b.archived) reveal(grpOf(b)); put(Object.assign({}, b, { archived: !b.archived }), t(b.archived ? 'unarchived' : 'archived')); toast(t(b.archived ? 'unarchived' : 'archived')); });
     on('mX', () => leaveBook(id));
     on('mD', () => {
       const kids = Object.values(items).filter(x => x.book === id);
@@ -1338,7 +1341,7 @@ function groupMenu(g) {
     });
     on('gU', () => ask(t('grp_ungroup_q', { g }), t('grp_ungroup'), () => {
       const m = Object.assign({}, S.groups || {}); Object.keys(m).forEach(id => { if (m[id] === g) delete m[id]; });
-      S.groups = m; saveS(); if (rptBook === 'g:' + g) rptBook = ''; render(); toast(t('grp_ungrouped', { g }));
+      S.groups = m; reveal(''); if (rptBook === 'g:' + g) rptBook = ''; render(); toast(t('grp_ungrouped', { g }));
     }));
   });
 }
@@ -1926,7 +1929,7 @@ ${cloudOK ? sw('cfCloud', t('keep_cloud'), shared(b) ? t('cf_members_note') : ''
         rs.forEach(r => { if (map[r.veh]) kids.push(strip(Object.assign({}, r, { id: uid(), book: nb.id, veh: map[r.veh] }))); });
       }
       if (moveR) rcs.forEach(r => kids.push(strip(Object.assign({}, r, { id: uid(), book: nb.id }))));
-      closeSheet();
+      closeSheet(); reveal('');
       save([nb, ...kids]); // on this phone first, then to the cloud, so nothing is lost if the connection drops
       if (toCloud) moveToCloud([nb.id], t('cf_log', { b: b.name }));
       if (moveR) remove(rcs.map(r => r.id), t('cf_log_old', { b: name }));
@@ -2228,7 +2231,7 @@ async function handleJoin() {
   openSheet(`<h2>${esc(t('join_title'))}</h2><p>${esc(t('join_q', { n: inv.byName || t('member'), b: inv.bookName, r: t('role_' + inv.role + '_s') }))}</p><div class="acts"><button data-close>${esc(t('cancel'))}</button><button class="primary" id="jY">${esc(t('join'))}</button></div>`, s => {
     s.querySelector('#jY').onclick = async () => {
       closeSheet();
-      try { await Cloud.joinBook(inv); Cloud.logJoin(inv.book, t('log_joined', { r: t('role_' + inv.role + '_s') })); toast(t('joined', { b: inv.bookName })); }
+      try { await Cloud.joinBook(inv); reveal(''); render(); Cloud.logJoin(inv.book, t('log_joined', { r: t('role_' + inv.role + '_s') })); toast(t('joined', { b: inv.bookName })); }
       catch (e) { toast(cloudErr(e)); }
     };
   });
@@ -2799,6 +2802,7 @@ $('#vBooks').onclick = ev => {
   // recent transactions: folded or open, remembered on this phone; opening brings the list into view above the bottom bar
   if (ev.target.closest('#recT')) { S.recOpen = !S.recOpen; saveS(); render(); $('#recT').focus({ preventScroll: true }); if (S.recOpen) [...document.querySelectorAll('#hRecent .ent')].pop().scrollIntoView({ block: 'nearest' }); return; }
   if (ev.target.closest('#grpT')) { S.grpHide = !S.grpHide; saveS(); render(); $('#grpT').focus({ preventScroll: true }); return; }
+  if (ev.target.closest('#othT')) { S.othHide = !S.othHide; saveS(); render(); $('#othT').focus({ preventScroll: true }); return; }
   const re = ev.target.closest('[data-re]');
   if (re) { const e = items[re.dataset.re]; if (e && items[e.book]) { openBook(e.book); entryView(e); } return; }
   const o = ev.target.closest('[data-open]'), m = ev.target.closest('[data-menu]');
@@ -2812,7 +2816,7 @@ $('#vBooks').onclick = ev => {
   else if (ev.target.id === 'instBtn2') doInstall();
   else if (ev.target.id === 'iosOk') { S.iosHintOff = true; saveS(); render(); }
 };
-$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT,#grpT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
+$('#vBooks').onkeydown = ev => { const gt = ev.target.closest('[data-gtog],#recT,#grpT,#othT'); if (gt && ev.target === gt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gt.click(); return; } const o = ev.target.closest('[data-open]'); if (o && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBook(o.dataset.open); } };
 $('#btabs').onclick = ev => { const b = ev.target.closest('[data-s]'); if (b) { sub = b.dataset.s; render(); } };
 const fQTop = () => { if (document.activeElement === $('#fQ')) $('#fQ').scrollIntoView({ block: 'start' }); };
 $('#fQ').onfocus = () => { $('#pEntries').classList.add('srch'); fQTop(); setTimeout(fQTop, 350); };

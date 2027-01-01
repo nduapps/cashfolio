@@ -113,7 +113,7 @@ window.STR_ES = {
   ],
   [
    "¿Cómo veo los totales de varios libros juntos, como todos mis bancos?",
-   "Toca ⋮ en un libro, luego Más opciones, luego Agregar a un grupo, y escribe un nombre como Bancos. Haz lo mismo con los otros libros. El grupo aparece en la pantalla Libros con sus entradas, salidas y saldo sumados. Toca el ⋮ del grupo para ver su informe, crear un solo estado de cuenta en PDF o dejar de contar esos libros en tus totales generales. Con dos o más grupos, toca Grupos de libros, encima de ellos, para ocultarlos o mostrarlos todos."
+   "Toca ⋮ en un libro, luego Más opciones, luego Agregar a un grupo, y escribe un nombre como Bancos. Haz lo mismo con los otros libros. El grupo aparece en la pantalla Libros con sus entradas, salidas y saldo sumados. Toca el ⋮ del grupo para ver su informe, crear un solo estado de cuenta en PDF o dejar de contar esos libros en tus totales generales. Con dos o más grupos, toca Grupos de libros, encima de ellos, para ocultarlos o mostrarlos todos. Toca Otros libros para ocultar o mostrar los libros que no están en un grupo."
   ],
   [
    "¿Cómo veo cifras diarias o mensuales?",
@@ -460,6 +460,7 @@ window.STR_ES = {
  "n_of_t": "{n} de {t}",
  "tot_n": "Se cuentan {n} de {t} libros",
  "grp_all": "Grupos de libros ({n})",
+ "grp_other_n": "Otros libros ({n})",
  "pay_modes_h": "Formas de pago",
  "pay_modes_note": "Una por línea. La primera es la predeterminada.",
  "s_security": "Seguridad",

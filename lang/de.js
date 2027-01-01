@@ -113,7 +113,7 @@ window.STR_DE = {
   ],
   [
    "Wie sehe ich die Summen mehrerer Bücher zusammen, zum Beispiel aller Bankkonten?",
-   "Tippe bei einem Buch auf ⋮, dann auf Weitere Optionen, dann auf Zu einer Gruppe hinzufügen, und gib einen Namen wie Banken ein. Mach das Gleiche mit den anderen Büchern. Die Gruppe erscheint auf dem Bildschirm Kassenbücher mit summierten Einnahmen, Ausgaben und Saldo. Über das ⋮ der Gruppe siehst du ihren Bericht, erstellst einen gemeinsamen PDF-Auszug oder nimmst die Bücher aus den Gesamtsummen. Ab zwei Gruppen tippst du darüber auf Buchgruppen, um alle aus- oder einzublenden."
+   "Tippe bei einem Buch auf ⋮, dann auf Weitere Optionen, dann auf Zu einer Gruppe hinzufügen, und gib einen Namen wie Banken ein. Mach das Gleiche mit den anderen Büchern. Die Gruppe erscheint auf dem Bildschirm Kassenbücher mit summierten Einnahmen, Ausgaben und Saldo. Über das ⋮ der Gruppe siehst du ihren Bericht, erstellst einen gemeinsamen PDF-Auszug oder nimmst die Bücher aus den Gesamtsummen. Ab zwei Gruppen tippst du darüber auf Buchgruppen, um alle aus- oder einzublenden. Tippe auf Weitere Bücher, um die Bücher ohne Gruppe aus- oder einzublenden."
   ],
   [
    "Wie sehe ich Tages- oder Monatswerte?",
@@ -460,6 +460,7 @@ window.STR_DE = {
  "n_of_t": "{n} von {t}",
  "tot_n": "{n} von {t} Büchern gezählt",
  "grp_all": "Buchgruppen ({n})",
+ "grp_other_n": "Weitere Bücher ({n})",
  "pay_modes_h": "Zahlungsarten",
  "pay_modes_note": "Eine pro Zeile. Die erste ist Standard.",
  "s_security": "Sicherheit",

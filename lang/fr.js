@@ -113,7 +113,7 @@ window.STR_FR = {
   ],
   [
    "Comment voir les totaux de plusieurs carnets ensemble, comme toutes mes banques ?",
-   "Touchez ⋮ sur un carnet, puis Plus d'options, puis Ajouter à un groupe, et tapez un nom comme Banques. Faites de même pour les autres carnets. Le groupe apparaît sur l'écran Carnets avec ses entrées, ses sorties et son solde additionnés. Touchez le ⋮ du groupe pour voir son rapport, créer un seul relevé PDF ou ne plus compter ces carnets dans vos totaux généraux. Avec deux groupes ou plus, touchez Groupes de carnets, au-dessus, pour tous les masquer ou les afficher."
+   "Touchez ⋮ sur un carnet, puis Plus d'options, puis Ajouter à un groupe, et tapez un nom comme Banques. Faites de même pour les autres carnets. Le groupe apparaît sur l'écran Carnets avec ses entrées, ses sorties et son solde additionnés. Touchez le ⋮ du groupe pour voir son rapport, créer un seul relevé PDF ou ne plus compter ces carnets dans vos totaux généraux. Avec deux groupes ou plus, touchez Groupes de carnets, au-dessus, pour tous les masquer ou les afficher. Touchez Autres carnets pour masquer ou afficher les carnets qui ne sont dans aucun groupe."
   ],
   [
    "Comment voir les chiffres par jour ou par mois ?",
@@ -460,6 +460,7 @@ window.STR_FR = {
  "n_of_t": "{n} sur {t}",
  "tot_n": "{n} carnets comptés sur {t}",
  "grp_all": "Groupes de carnets ({n})",
+ "grp_other_n": "Autres carnets ({n})",
  "pay_modes_h": "Modes de paiement",
  "pay_modes_note": "Un par ligne. Le premier est celui par défaut.",
  "s_security": "Sécurité",

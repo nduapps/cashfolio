@@ -113,7 +113,7 @@ window.STR_ID = {
   ],
   [
    "Bagaimana melihat total beberapa buku sekaligus, misalnya semua rekening bank saya?",
-   "Ketuk ⋮ pada buku, lalu Opsi lainnya, lalu Tambah ke grup, dan ketik nama seperti Bank. Lakukan hal sama untuk buku lainnya. Grup muncul di layar Buku dengan uang masuk, uang keluar, dan saldo yang dijumlahkan. Ketuk ⋮ grup untuk melihat laporannya, membuat satu laporan PDF, atau mengeluarkan buku-buku itu dari total keseluruhan. Jika ada dua grup atau lebih, ketuk Grup buku di atasnya untuk menyembunyikan atau menampilkan semuanya."
+   "Ketuk ⋮ pada buku, lalu Opsi lainnya, lalu Tambah ke grup, dan ketik nama seperti Bank. Lakukan hal sama untuk buku lainnya. Grup muncul di layar Buku dengan uang masuk, uang keluar, dan saldo yang dijumlahkan. Ketuk ⋮ grup untuk melihat laporannya, membuat satu laporan PDF, atau mengeluarkan buku-buku itu dari total keseluruhan. Jika ada dua grup atau lebih, ketuk Grup buku di atasnya untuk menyembunyikan atau menampilkan semuanya. Ketuk Buku lainnya untuk menyembunyikan atau menampilkan buku yang tidak ada dalam grup."
   ],
   [
    "Bagaimana melihat angka harian atau bulanan?",
@@ -460,6 +460,7 @@ window.STR_ID = {
  "n_of_t": "{n} dari {t}",
  "tot_n": "{n} dari {t} buku dihitung",
  "grp_all": "Grup buku ({n})",
+ "grp_other_n": "Buku lainnya ({n})",
  "pay_modes_h": "Cara bayar",
  "pay_modes_note": "Satu per baris. Yang pertama adalah bawaan.",
  "s_security": "Keamanan",
